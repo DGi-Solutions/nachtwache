@@ -88,6 +88,14 @@ table.ws td.pj{border-left:3px solid transparent;padding-left:7px}
 .ic.re{background:color-mix(in srgb,var(--mut) 22%,transparent);color:var(--mut)}.ar.eingereiht .az{color:var(--tx)}.ar.eingereiht .as{color:var(--mut)}
 .vlbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:14px 0 8px}.vlbar .cp{padding:4px 11px}.vlbar #vlinfo{margin-left:8px}
 .ax{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-top:3px;font-variant-numeric:tabular-nums}
+
+.gw{position:relative;touch-action:pan-y}.gw .ya{position:absolute;inset:0;pointer-events:none}
+.gw .ya span{position:absolute;font-size:10px;line-height:12px;color:var(--mut);font-variant-numeric:tabular-nums;padding:0 3px;border-radius:3px;background:color-mix(in srgb,var(--card) 72%,transparent)}
+.gw .ya .yl{left:0}.gw .ya .yr{right:0}
+.gw .xh{position:absolute;top:0;bottom:0;width:1px;background:var(--mut);opacity:.7;pointer-events:none;display:none}
+.gw .tp{position:absolute;top:4px;z-index:5;pointer-events:none;display:none;background:var(--card);border:1px solid var(--ln);border-radius:8px;padding:6px 10px;font-size:12px;line-height:1.5;box-shadow:0 4px 14px rgba(0,0,0,.22);white-space:nowrap;font-variant-numeric:tabular-nums}
+.gw .tp .tz{color:var(--mut);margin-bottom:2px}.gw .tp b{display:inline-block;width:10px;height:3px;margin:0 6px 2px 0;vertical-align:middle}.gw .tp i{font-style:normal;font-weight:600;margin-left:6px}
+.leg{flex-wrap:wrap;row-gap:4px}.leg .li{white-space:nowrap}.leg .lv{color:var(--tx);font-weight:600;font-variant-numeric:tabular-nums}.leg .ls{font-size:11px;font-variant-numeric:tabular-nums}
 </style></head><body>
 <h1>Nachtwache</h1><div class="sub"><span id="sub">lädt …</span><span id="abruf"></span></div><div id="kd">keine Daten</div>
 <div class="grid" id="kacheln"></div>
@@ -95,9 +103,9 @@ table.ws td.pj{border-left:3px solid transparent;padding-left:7px}
 <div class="row"><details class="card sek" id="s-ki" open><summary>KI-Zustand</summary><div id="ki"></div></details><details class="card sek" id="s-nacht" open><summary>Nachtvorrat</summary><pre id="nacht"></pre></details></div>
 <details class="card sek" id="s-ws" open style="margin-bottom:12px"><summary>Warteschlange</summary><div id="ws"></div></details>
 <div class="vlbar" id="vlbar"></div>
-<div class="row"><details class="card sek" id="s-g1" open><summary>Tokens pro Sekunde (<span class="vlt">2 h</span>)</summary><div class="leg"><b style="background:var(--ac)"></b>aus<b style="background:var(--ac2)"></b>ein</div><svg id="g1" viewBox="0 0 600 120" preserveAspectRatio="none"></svg><div class="ax"><span class="a0">–</span><span class="am"></span><span class="a1">jetzt</span></div></details>
-<details class="card sek" id="s-g2" open><summary>GPU °C, Auslastung und Lüfter (<span class="vlt">2 h</span>)</summary><div class="leg"><b style="background:var(--bad)"></b>°C<b style="background:var(--ac)"></b>Auslastung %<b style="background:var(--ok)"></b>Lüfter %</div><svg id="g2" viewBox="0 0 600 120" preserveAspectRatio="none"></svg><div class="ax"><span class="a0">–</span><span class="am"></span><span class="a1">jetzt</span></div></details></div>
-<details class="card sek" id="s-g3" open><summary>CPU-Last und Druck (<span class="vlt">2 h</span>)</summary><div class="leg"><b style="background:var(--warn)"></b>Last<b style="background:var(--ac2)"></b>Druck %</div><svg id="g3" viewBox="0 0 600 120" preserveAspectRatio="none"></svg><div class="ax"><span class="a0">–</span><span class="am"></span><span class="a1">jetzt</span></div></details>
+<div class="row"><details class="card sek" id="s-g1" open><summary>Tokens pro Sekunde (<span class="vlt">2 h</span>)</summary><div class="leg"><b style="background:var(--ac)"></b>aus<b style="background:var(--ac2)"></b>ein</div><div class="gw" id="w1"><svg id="g1" viewBox="0 0 600 120" preserveAspectRatio="none"></svg><div class="ya"></div><div class="xh"></div><div class="tp"></div></div><div class="ax"><span class="a0">–</span><span class="am"></span><span class="a1">jetzt</span></div></details>
+<details class="card sek" id="s-g2" open><summary>GPU °C, Auslastung und Lüfter (<span class="vlt">2 h</span>)</summary><div class="leg"><b style="background:var(--bad)"></b>°C<b style="background:var(--ac)"></b>Auslastung %<b style="background:var(--ok)"></b>Lüfter %</div><div class="gw" id="w2"><svg id="g2" viewBox="0 0 600 120" preserveAspectRatio="none"></svg><div class="ya"></div><div class="xh"></div><div class="tp"></div></div><div class="ax"><span class="a0">–</span><span class="am"></span><span class="a1">jetzt</span></div></details></div>
+<details class="card sek" id="s-g3" open><summary>CPU-Last und Druck (<span class="vlt">2 h</span>)</summary><div class="leg"><b style="background:var(--warn)"></b>Last<b style="background:var(--ac2)"></b>Druck %</div><div class="gw" id="w3"><svg id="g3" viewBox="0 0 600 120" preserveAspectRatio="none"></svg><div class="ya"></div><div class="xh"></div><div class="tp"></div></div><div class="ax"><span class="a0">–</span><span class="am"></span><span class="a1">jetzt</span></div></details>
 <script>
 const $=id=>document.getElementById(id);
 const WORKER=(window.CFG&&window.CFG.arbeiter)||'Arbeiter';
@@ -190,15 +198,45 @@ wsBau();
 /* Zeitbereich der Diagramme: Daten aus dem lokalen Langzeit-Verlauf (/api/verlauf) */
 const VLB=[['30m','30 min'],['1h','1 h'],['2h','2 h'],['6h','6 h'],['12h','12 h'],['24h','24 h'],['7d','7 Tage']];
 let VL=localStorage.getItem('vl-bereich');if(!VLB.some(b=>b[0]===VL))VL='2h';
-function lineT(svg,pts,von,bis,schritt,serien,max){
- const W=600,H=120,span=bis-von;let o='';
- for(const[key,c,m0]of serien){
-  const m=m0||Math.max(1,...pts.map(p=>p[key]||0))*1.1;let seg=[];
+const CH={};   /* Zustand je Diagramm für die Mausanzeige */
+const EINH={tok:{f:v=>n(v,1)+' tok/s',u:'tok/s'},c:{f:v=>n(v,0)+' °C',u:'°C'},p:{f:v=>n(v,0)+' %',u:'%'},l:{f:v=>n(v,2),u:''}};
+const schoen=v=>{if(!(v>0))return 1;const e=Math.pow(10,Math.floor(Math.log10(v))),f=v/e;return([1,1.2,1.5,2,3,4,5,6,8,10].find(x=>f<=x+1e-9)||10)*e};
+/* serien: [Schlüssel, Farbe, feste Obergrenze (0 = automatisch), Name, Einheit (EINH), Achse 'l'|'r'] – je Achse eine gemeinsame Skala */
+function lineT(svg,pts,von,bis,schritt,serien){
+ const W=600,H=120,span=bis-von,w=svg.parentNode,id=svg.id;let o='';
+ const M={};for(const a of['l','r']){const ss=serien.filter(s=>(s[5]||'l')===a);if(!ss.length)continue;const fix=ss.find(s=>s[2]);
+  M[a]=fix?fix[2]:schoen(Math.max(0,...pts.flatMap(p=>ss.map(s=>p[s[0]]||0)))*1.05)}
+ for(const f of[0,.5,1]){const y=(H*(1-f)).toFixed(1);o+=`<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="var(--ln)" stroke-width="1" vector-effect="non-scaling-stroke"/>`}
+ for(const[key,c,,,,ax]of serien){
+  const m=M[ax||'l'];let seg=[];
   const flush=()=>{if(seg.length>1)o+=`<polyline fill="none" stroke="var(${c})" stroke-width="2" vector-effect="non-scaling-stroke" points="${seg.join(' ')}"/>`;else if(seg.length===1){const[x,y]=seg[0].split(',');o+=`<circle cx="${x}" cy="${y}" r="1.5" fill="var(${c})"/>`}seg=[]};
   let last=null;
   for(const p of pts){const v=p[key];if(v==null)continue;if(last!==null&&p.t-last>schritt*3)flush();last=p.t;seg.push(((p.t-von)/span*W).toFixed(1)+','+(H-Math.min(v,m)/m*H).toFixed(1))}
   flush()}
- svg.innerHTML=o||'<text x="10" y="60" fill="var(--mut)">noch keine Messpunkte in diesem Zeitraum</text>'}
+ svg.innerHTML=o;
+ /* Skala: Beschriftung an 0, 50 und 100 % der Achse (HTML, damit der Text nicht verzerrt wird) */
+ const ya=w.querySelector('.ya');ya.innerHTML=pts.length?Object.keys(M).map(a=>{const ss=serien.filter(s=>(s[5]||'l')===a),farbe=Object.keys(M).length>1?`;color:var(${ss[0][1]})`:'';
+  const unit=[...new Set(ss.map(s=>EINH[s[4]].u).filter(Boolean))].join('/');
+  return[1,.5,0].map(f=>{const top=f===1?'0':f===.5?'calc(50% - 6px)':'calc(100% - 12px)';
+   return`<span class="y${a}" style="top:${top}${farbe}">${n(M[a]*f,M[a]<10&&f?1:0)}${f===1&&unit?' '+esc(unit):''}</span>`}).join('')}).join(''):'<span class="yl" style="top:calc(50% - 6px);left:8px">noch keine Messpunkte in diesem Zeitraum</span>';
+ /* Legende mit Werten: aktuell, Durchschnitt, Höchstwert im gewählten Zeitraum */
+ const leg=svg.closest('details').querySelector('.leg');
+ leg.innerHTML=serien.map(([key,c,,name,ek])=>{const vs=pts.map(p=>p[key]).filter(v=>v!=null),f=EINH[ek].f;
+  if(!vs.length)return`<span class="li"><b style="background:var(${c})"></b>${esc(name)} <span class="ls">keine Werte</span></span>`;
+  const avg=vs.reduce((x,y)=>x+y,0)/vs.length;
+  return`<span class="li"><b style="background:var(${c})"></b>${esc(name)} <span class="lv">${f(vs[vs.length-1])}</span> <span class="ls">aktuell · Ø ${f(avg)} · max ${f(Math.max(...vs))}</span></span>`}).join('');
+ CH[id]={pts,von,bis,schritt,serien};chartHover(w,id)}
+/* Mausanzeige: Fadenkreuz und Werte des nächsten Messpunkts (Maus und Touch) */
+function chartHover(w,id){if(w._h)return;w._h=1;const tp=w.querySelector('.tp'),xh=w.querySelector('.xh');
+ const hide=()=>{tp.style.display=xh.style.display='none'};w.addEventListener('pointerleave',hide);
+ w.addEventListener('pointermove',e=>{const C=CH[id];if(!C||!C.pts.length)return hide();
+  const r=w.getBoundingClientRect(),f=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),t=C.von+f*(C.bis-C.von);
+  let lo=0,hi=C.pts.length-1;while(lo<hi){const m=(lo+hi)>>1;if(C.pts[m].t<t)lo=m+1;else hi=m}
+  let p=C.pts[lo];if(lo>0&&Math.abs(C.pts[lo-1].t-t)<Math.abs(p.t-t))p=C.pts[lo-1];
+  const x=(p.t-C.von)/(C.bis-C.von)*r.width;xh.style.left=x+'px';xh.style.display='block';
+  const zeit=new Date(p.t*1000).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:C.schritt<60?'2-digit':undefined});
+  tp.innerHTML=`<div class="tz">${esc(zeit)}${C.schritt>=60?' (Mittel)':''}</div>`+C.serien.map(([key,c,,name,ek])=>`<div><b style="background:var(${c})"></b>${esc(name)}<i>${p[key]==null?'–':EINH[ek].f(p[key])}</i></div>`).join('');
+  tp.style.display='block';if(x>r.width*.55){tp.style.left='auto';tp.style.right=(r.width-x+10)+'px'}else{tp.style.right='auto';tp.style.left=(x+10)+'px'}})}
 function vlZeit(t,bereich){const d=new Date(t*1000);return bereich==='7d'||bereich==='24h'?d.toLocaleString('de-DE',{weekday:'short',hour:'2-digit',minute:'2-digit'}):d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}
 function vlBau(){const el=$('vlbar');if(!el)return;
  el.innerHTML='<span class="mut sm">Zeitraum</span>'+VLB.map(([k,l])=>`<button class="cp ${VL===k?'on':''}" data-vl="${k}">${l}</button>`).join('')+'<span class="mut sm" id="vlinfo"></span>';
@@ -207,9 +245,9 @@ function vlBau(){const el=$('vlbar');if(!el)return;
 async function ladeVerlauf(){try{
  const r=await (await fetch('/api/verlauf?bereich='+VL,{cache:'no-store'})).json();if(r.bereich!==VL)return;
  const P=r.punkte||[];
- lineT($('g1'),P,r.von,r.bis,r.schritt,[['aus_tok_s','--ac'],['ein_tok_s','--ac2']]);
- lineT($('g2'),P,r.von,r.bis,r.schritt,[['gpu_c','--bad',100],['gpu_pct','--ac',100],['gpu_luefter','--ok',100]]);
- lineT($('g3'),P,r.von,r.bis,r.schritt,[['last','--warn'],['cpu_druck','--ac2']]);
+ lineT($('g1'),P,r.von,r.bis,r.schritt,[['aus_tok_s','--ac',0,'aus','tok'],['ein_tok_s','--ac2',0,'ein','tok']]);
+ lineT($('g2'),P,r.von,r.bis,r.schritt,[['gpu_c','--bad',100,'°C','c'],['gpu_pct','--ac',100,'Auslastung','p'],['gpu_luefter','--ok',100,'Lüfter','p']]);
+ lineT($('g3'),P,r.von,r.bis,r.schritt,[['last','--warn',0,'Last','l','l'],['cpu_druck','--ac2',100,'Druck','p','r']]);
  const a0=vlZeit(r.von,VL),mitte=vlZeit((r.von+r.bis)/2,VL);
  document.querySelectorAll('.ax').forEach(x=>{x.querySelector('.a0').textContent=a0;x.querySelector('.am').textContent=mitte});
  const frueh=r.aelteste&&r.aelteste>r.von+r.schritt*3;
