@@ -55,6 +55,7 @@ if [ "$PREFIX" = "$HOME/.local/share/nachtwache" ] && [ ! -e "$PREFIX" ] && [ -f
   echo "Übernehme die bisherige Installation (clawbot-dashboard → nachtwache) …"
   alte_dienste_entfernen "$LEGACY_PREFIX"
   mkdir -p "$(dirname "$PREFIX")"; mv "$LEGACY_PREFIX" "$PREFIX"
+  MIGRIERT=1
 fi
 [ -f "$PREFIX/.clawbot-dashboard-install" ] && mv "$PREFIX/.clawbot-dashboard-install" "$PREFIX/.nachtwache-install"
 # Nur in einen neuen oder leeren Ordner installieren (oder in einen früheren Installationsordner mit Markierung):
@@ -89,6 +90,36 @@ mkdir -p "$APP/demo"; [ -f "$SRC/demo/erzeuge_demo.py" ] && install -m 644 "$SRC
 # bestehende Einstellungen behalten (Update): preise.json neben config.json hat Vorrang vor der mitgelieferten
 [ -f "$PREFIX/preise.json" ] || cp "$APP/preise.json" "$PREFIX/preise.json"
 
+# Nach der Übernahme: absolute Pfade der config.json, die in den alten Ordner zeigen, auf den neuen Ordner umstellen
+if [ "${MIGRIERT:-0}" = 1 ] && [ -f "$PREFIX/config.json" ]; then
+  "$PY" -I - "$PREFIX/config.json" "$LEGACY_PREFIX" "$PREFIX" "$HOME" <<'PYEOF'
+import json, os, sys
+p, alt, neu, home = sys.argv[1:5]
+alte = [alt]
+if alt.startswith(home + "/"):
+    alte.append("~" + alt[len(home):])
+def ersetze(x):
+    if isinstance(x, str):
+        for a in alte:
+            if x == a or x.startswith(a + "/"):
+                return neu + x[len(a):]
+        return x
+    if isinstance(x, list):
+        return [ersetze(v) for v in x]
+    if isinstance(x, dict):
+        return {k: ersetze(v) for k, v in x.items()}
+    return x
+try:
+    d = json.load(open(p))
+except Exception:
+    sys.exit(0)
+n = ersetze(d)
+if n != d:
+    json.dump(n, open(p, "w"), indent=2, ensure_ascii=False)
+    os.chmod(p, 0o600)
+    print("Pfade in config.json zeigen jetzt auf den neuen Ordner.")
+PYEOF
+fi
 CFG="$PREFIX/config.json"; CONFIG_READY=0
 if [ ! -f "$CFG" ]; then
   if [ "$DEMO" = 1 ]; then
@@ -115,10 +146,25 @@ fi
 # Menüleisten-App (App-Paket): fertiges, signiertes Paket aus dem Release, sonst aus dem Quelltext bauen
 MB=0; MBAPP="$PREFIX/menubar/Nachtwache.app"; MBEXE="$MBAPP/Contents/MacOS/nachtwache"
 VERSION_TXT="$(cat "$SRC/VERSION" 2>/dev/null || echo dev)"
+# Das mitgelieferte Paket wird nur installiert, wenn es mit einer Developer ID dieses Teams signiert ist und Gatekeeper es
+# akzeptiert (sonst würde ein verändertes Archiv still installiert). Eigene Builds: NACHTWACHE_TEAM_ID=IHRE_TEAM_ID setzen,
+# oder NACHTWACHE_TEAM_ID= (leer), um die Prüfung bewusst auszuschalten.
+TEAM="${NACHTWACHE_TEAM_ID-8CNF936D98}"
+case "$TEAM" in *[!A-Z0-9]*) echo "NACHTWACHE_TEAM_ID darf nur Großbuchstaben und Ziffern enthalten." >&2; exit 2 ;; esac
+app_signatur_ok() {   # $1 = App-Paket
+  [ -z "$TEAM" ] && return 0
+  codesign --verify --deep --strict -R="anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = \"$TEAM\"" "$1" >/dev/null 2>&1 \
+    && spctl -a -t exec "$1" >/dev/null 2>&1
+}
 if [ "$MENUBAR" = 1 ]; then
   mkdir -p "$PREFIX/menubar"
   RELAPP="$SRC/menubar/Nachtwache.app"
+  RELAPP_OK=0
   if [ "$BUILD_MB" = 0 ] && [ -d "$RELAPP" ] && lipo -archs "$RELAPP/Contents/MacOS/nachtwache" 2>/dev/null | grep -qw "$(uname -m)"; then
+    if app_signatur_ok "$RELAPP"; then RELAPP_OK=1
+    else echo "Hinweis: Die mitgelieferte Menüleisten-App trägt keine gültige Signatur des erwarteten Teams ($TEAM) und wird nicht installiert." >&2; fi
+  fi
+  if [ "$RELAPP_OK" = 1 ]; then
     rm -rf "$MBAPP"; /usr/bin/ditto "$RELAPP" "$MBAPP"; MB=1
   elif [ -f "$SRC/menubar/main.swift" ] && [ -f "$SRC/menubar/Info.plist.in" ] && command -v swiftc >/dev/null 2>&1; then
     echo "Baue Menüleisten-App …"
@@ -180,4 +226,12 @@ if [ "$LAUNCHD" = 1 ]; then
 else
   echo "Dateien installiert (ohne Dienste). Start von Hand: NACHTWACHE_CONFIG=$CFG $PY $APP/server.py"
 fi
+# Alte Dienste (bis 0.1.x), die nicht zu dieser Installation gehören, laufen eventuell weiter (z. B. nach einer Installation mit
+# eigenem --prefix) und belegen dann denselben Port: melden statt stillschweigend zu lassen.
+for l in $LEGACY_LABELS; do
+  [ -f "$LA/$l.plist" ] || continue
+  wd="$(/usr/bin/plutil -extract WorkingDirectory raw -o - "$LA/$l.plist" 2>/dev/null || true)"
+  echo "Hinweis: Der alte Dienst $l ist noch eingerichtet (Arbeitsordner: ${wd:-unbekannt}). Er kann denselben Port belegen." >&2
+  echo "  Entfernen: ${wd:+uninstall.sh --prefix ${wd%/app} oder }launchctl bootout gui/$UID_/$l && rm \"$LA/$l.plist\"" >&2
+done
 echo "Entfernen: $(basename "$0" | sed 's/install/uninstall/') (im selben Ordner) oder uninstall.sh --prefix $PREFIX"

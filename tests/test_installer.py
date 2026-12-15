@@ -1,5 +1,5 @@
 """Tests der Installationsskripte: Schutz vor gefährlichen Zielordnern (keine echten Dienste, kein echtes Home)."""
-import os, subprocess, tempfile, unittest
+import json, os, shutil, subprocess, tempfile, unittest
 
 WURZEL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKRIPT = lambda n: os.path.join(WURZEL, "installer", n)
@@ -132,7 +132,8 @@ class Installer(unittest.TestCase):
         alt = os.path.join(home, ".local", "share", "clawbot-dashboard")
         for d in ("app", "daten"): os.makedirs(os.path.join(alt, d))
         open(os.path.join(alt, ".clawbot-dashboard-install"), "w").close()
-        open(os.path.join(alt, "config.json"), "w").write('{"port": 8787, "quelle": "lokal", "pfade": {"status_json": "x", "warteschlange": "y"}, "projekte": [], "datenordner": "daten"}')
+        open(os.path.join(alt, "config.json"), "w").write(json.dumps({"port": 8787, "quelle": "ssh", "ssh": {"host": "h", "key": alt + "/schluessel"},
+            "pfade": {"status_json": "x", "warteschlange": "y"}, "projekte": [], "datenordner": alt + "/daten", "zusatz": ["~/.local/share/clawbot-dashboard/x", "/anderswo/clawbot-dashboard-x"]}))
         open(os.path.join(alt, "daten", "verlauf.db"), "w").write("meine daten")
         la = os.path.join(home, "Library", "LaunchAgents"); os.makedirs(la)
         for l in ("local.clawbot-dashboard", "local.clawbot-menue"):
@@ -144,7 +145,11 @@ class Installer(unittest.TestCase):
         neu = os.path.join(home, ".local", "share", "nachtwache")
         self.assertFalse(os.path.exists(alt), "alter Ordner besteht noch")
         self.assertEqual(open(os.path.join(neu, "daten", "verlauf.db")).read(), "meine daten")
-        self.assertIn('"port": 8787', open(os.path.join(neu, "config.json")).read())
+        cfg = json.load(open(os.path.join(neu, "config.json")))
+        self.assertEqual(cfg["port"], 8787)
+        self.assertEqual(cfg["datenordner"], neu + "/daten"); self.assertEqual(cfg["ssh"]["key"], neu + "/schluessel")   # U2
+        self.assertEqual(cfg["zusatz"], [neu + "/x", "/anderswo/clawbot-dashboard-x"])                                  # ~-Form ja, fremder Pfad nein
+        self.assertEqual(oct(os.stat(os.path.join(neu, "config.json")).st_mode & 0o777), "0o600")
         self.assertTrue(os.path.exists(os.path.join(neu, ".nachtwache-install")))
         self.assertFalse(os.path.exists(os.path.join(neu, ".clawbot-dashboard-install")))
         self.assertFalse(os.path.exists(os.path.join(la, "local.clawbot-dashboard.plist")))
@@ -152,6 +157,54 @@ class Installer(unittest.TestCase):
         self.assertTrue(os.path.exists(fremd), "Dienst einer anderen Installation wurde entfernt")
         log = open(logdatei).read()
         self.assertIn("local.clawbot-dashboard", log); self.assertNotIn("local.clawbot-demo", log)
+
+    def _paket_mit_attrappe(self):
+        """Kopie des Projekts mit einer vorgebauten Attrappe-App und Attrappen für lipo/codesign/spctl/swiftc."""
+        quelle = os.path.join(tempfile.mkdtemp(), "paket")
+        shutil.copytree(WURZEL, quelle, ignore=shutil.ignore_patterns(".git", "dist", "__pycache__", "*.png"))
+        exe = os.path.join(quelle, "menubar", "Nachtwache.app", "Contents", "MacOS"); os.makedirs(exe)
+        open(os.path.join(exe, "nachtwache"), "w").write("#!/bin/sh\n"); os.chmod(os.path.join(exe, "nachtwache"), 0o755)
+        bin_ = os.path.join(tempfile.mkdtemp(), "bin"); os.makedirs(bin_)
+        log = os.path.join(bin_, "aufrufe.log")
+        skripte = {"lipo": 'echo "$(uname -m)"', "spctl": "exit 0", "swiftc": "exit 1",
+                   "codesign": f'echo "$@" >> "{log}"\ncase "$*" in *-R=*) [ "${{FAKE_SIG_OK:-0}}" = 1 ] || exit 1 ;; esac\nexit 0'}
+        for name, text in skripte.items():
+            open(os.path.join(bin_, name), "w").write("#!/bin/sh\n" + text + "\n"); os.chmod(os.path.join(bin_, name), 0o755)
+        return quelle, bin_, log
+
+    def _install_paket(self, quelle, bin_, zusatz_env=None):
+        home = tempfile.mkdtemp(); ziel = os.path.join(home, "inst")
+        env = dict(os.environ, HOME=home, PATH=bin_ + ":" + os.environ["PATH"]); env.update(zusatz_env or {})
+        r = subprocess.run(["bash", os.path.join(quelle, "installer", "install.sh"), "--demo", "--no-launchd", "--prefix", ziel],
+                           env=env, capture_output=True, text=True, timeout=60)
+        return r, os.path.exists(os.path.join(ziel, "menubar", "Nachtwache.app"))
+
+    def test_s1_fremd_signierte_app_wird_nicht_installiert(self):
+        """S1: ein verändertes Archiv mit anders signierter App darf nicht still installiert werden."""
+        quelle, bin_, log = self._paket_mit_attrappe()
+        r, da = self._install_paket(quelle, bin_)                       # Signaturprüfung schlägt fehl
+        self.assertEqual(r.returncode, 0, r.stderr); self.assertFalse(da)
+        self.assertIn("Signatur", r.stderr + r.stdout)
+        r, da = self._install_paket(quelle, bin_, {"FAKE_SIG_OK": "1"})  # richtiges Team: wird installiert
+        self.assertEqual(r.returncode, 0, r.stderr); self.assertTrue(da)
+        self.assertIn('subject.OU] = "8CNF936D98"', open(log).read())
+        r, da = self._install_paket(quelle, bin_, {"NACHTWACHE_TEAM_ID": "ABCDE12345", "FAKE_SIG_OK": "1"})
+        self.assertIn('subject.OU] = "ABCDE12345"', open(log).read())    # eigene Team-ID
+        r, da = self._install_paket(quelle, bin_, {"NACHTWACHE_TEAM_ID": ""})   # Prüfung bewusst aus
+        self.assertTrue(da)
+        r, da = self._install_paket(quelle, bin_, {"NACHTWACHE_TEAM_ID": 'X" or true or "'})   # keine Einschleusung in die Anforderung
+        self.assertNotEqual(r.returncode, 0)
+
+    def test_u1_verbliebene_alte_dienste_werden_gemeldet(self):
+        """U1: eine 0.1.x-Installation mit eigenem Ordner behält ihre Dienste: der Installer weist darauf hin."""
+        import plistlib
+        home = tempfile.mkdtemp(); la = os.path.join(home, "Library", "LaunchAgents"); os.makedirs(la)
+        eigen = os.path.join(home, "eigener-ordner")
+        plistlib.dump({"Label": "local.clawbot-dashboard", "WorkingDirectory": eigen + "/app"}, open(os.path.join(la, "local.clawbot-dashboard.plist"), "wb"))
+        r = lauf("install.sh", "--demo", "--no-launchd", "--no-menubar", home=home)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("local.clawbot-dashboard", r.stderr); self.assertIn(eigen, r.stderr)
+        self.assertTrue(os.path.exists(os.path.join(la, "local.clawbot-dashboard.plist")), "fremder Dienst darf nicht entfernt werden")
 
     def test_plist_mit_sonderzeichen_ist_gueltig(self):
         import plistlib, shutil

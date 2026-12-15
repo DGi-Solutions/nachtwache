@@ -55,8 +55,9 @@ Anmeldezeitpunkt ein (Dashboard, Menüleisten-App, bei `--demo` der Datengenerat
 (Einstellungen und Daten bleiben; `--purge` entfernt alles, was der Installer angelegt hat, und danach den leeren Ordner).
 
 Die Menüleisten-App (`Nachtwache.app`) im Release-Archiv ist mit einer **Developer ID signiert und von Apple notarisiert**
-(Hardened Runtime, Ticket angeheftet). Prüfen: `spctl -a -vv ~/.local/share/nachtwache/menubar/Nachtwache.app` und
-`codesign -dv --verbose=2 …`. Sie ist derzeit nur für Apple Silicon vorgebaut; auf Intel-Macs baut der Installer sie aus dem
+(Hardened Runtime, Ticket angeheftet). Der Installer installiert das mitgelieferte Paket nur, wenn es von genau diesem Team (8CNF936D98) signiert ist und Gatekeeper es akzeptiert;
+sonst baut er die App aus dem Quelltext. Wer selbst mit eigener Developer ID baut, setzt `NACHTWACHE_TEAM_ID=<Ihre Team-ID>` (leer = Prüfung aus).
+Nachprüfen: `spctl -a -vv ~/.local/share/nachtwache/menubar/Nachtwache.app` und `codesign -dv --verbose=2 …`. Sie ist derzeit nur für Apple Silicon vorgebaut; auf Intel-Macs baut der Installer sie aus dem
 Quelltext (ad hoc signiert), wenn ein Swift-Compiler (Xcode-Kommandozeilenwerkzeuge) vorhanden ist, oder bei `--build-menubar`.
 
 Das Release-Archiv selbst bauen: `installer/build-release.sh <Version>`. Ohne Angaben wird die App nur ad hoc signiert. Mit
