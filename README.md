@@ -1,0 +1,65 @@
+# Clawbot Dashboard
+
+Ein kleines, rein lesendes Dashboard für lokale KI-Arbeiter („Clawbot“): Es zeigt Auslastung und Temperatur der GPU,
+Tokens pro Sekunde, die Warteschlange der Aufträge (wartend, läuft, fertig, Fehler, zurückgestellt) und rechnet aus,
+was die lokal erzeugten Tokens zu Claude-API-Listenpreisen gekostet hätten. Dazu gibt es eine Menüleisten-App für macOS.
+
+*English in short: a read-only local web dashboard (Python standard library only, no dependencies) plus a macOS menu-bar
+app. It polls a `status.json` and a job-queue folder (over SSH or locally), stores a short history in SQLite and serves
+everything on `127.0.0.1`. The UI is in German. Try it without any setup: see "Demo" below.*
+
+## Eigenschaften
+
+- Nur Python 3 und seine Standardbibliothek, keine Abhängigkeiten, kein Build-Schritt.
+- Nur lesend: Das Dashboard schreibt nichts auf die Quelle. Es lauscht ausschließlich auf `127.0.0.1`.
+- Quelle per SSH (ein Rechner mit dem Sammler) oder lokal (Dateien auf demselben Rechner, z. B. für die Demo).
+- Diagramme mit Zeitbereich 30 min bis 7 Tage; der Verlauf wird lokal in SQLite gespeichert (8 Tage).
+- Warteschlange mit Reitern, Projektfilter, Suche und Einzelansicht; wieder eingereihte Aufträge gelten nicht als Fehler.
+- „Ersparnis“-Rechnung: Gegenwert der lokalen Tokens zu Listenpreisen (`preise.json`), ausdrücklich keine Barersparnis.
+- Menüleisten-App (Swift/AppKit) mit Kurzstatus.
+
+## Demo (ohne eigene Daten)
+
+```bash
+python3 demo/erzeuge_demo.py &                                   # erzeugt laufend Testdaten in demo/daten/
+CLAWBOT_DASHBOARD_CONFIG=demo/config.demo.json python3 server.py
+```
+
+Dann `http://127.0.0.1:8799/` öffnen. Die Demo-Daten sind frei erfunden.
+
+## Einrichten
+
+1. `config.example.json` nach `config.json` kopieren und anpassen:
+   - `quelle`: `"ssh"` oder `"lokal"`.
+   - `ssh.host`, `ssh.key`, `ssh.known_hosts`: Zugang zum Rechner mit dem Sammler. Der Host muss in `known_hosts` stehen
+     (es wird mit `StrictHostKeyChecking=yes` verbunden). Ein Schlüssel nur für diesen Zweck ist sinnvoll.
+   - `pfade.status_json` und `pfade.warteschlange`: Ort der Status-Datei und der Auftragsordner auf der Quelle.
+   - `projekte`: Liste aus `key` und Anzeigename (bis zu sechs Farben); alles andere erscheint als „Sonstige“.
+2. `preise.json` prüfen (Modell, Preise je 1 Mio. Token, Wechselkurs, Preis des Abos).
+3. Starten: `python3 server.py` und `http://127.0.0.1:8787/` öffnen.
+4. Optional als Dienst: `launchd/dashboard.plist.example` (macOS) anpassen und nach `~/Library/LaunchAgents/` legen.
+
+Menüleisten-App bauen (macOS, Swift-Compiler aus den Command Line Tools):
+
+```bash
+cd menubar && swiftc -swift-version 5 -O main.swift -o clawbot-menue && ./clawbot-menue
+```
+
+Sie liest `http://127.0.0.1:8787/status`; bei anderem Port die Adresse in `main.swift` anpassen.
+
+## Datenformat
+
+Das Dashboard erwartet eine `status.json` und Auftragsdateien in einem festen Format, beschrieben in
+[docs/datenformat.md](docs/datenformat.md). Einen passenden Sammler bringt dieses Projekt nicht mit; das Format ist
+bewusst einfach gehalten, und `demo/erzeuge_demo.py` zeigt ein vollständiges Beispiel.
+
+## Sicherheit
+
+- Das Dashboard bindet nur an `127.0.0.1`. Wer es im Netz zeigen will, stellt einen Reverse-Proxy mit Anmeldung davor.
+- `config.json` enthält Zugangsdaten-Pfade und gehört nicht ins Repository (steht in `.gitignore`).
+- Die Anzeige reicht Auftragstexte und Antworten (bis 6000 Zeichen) an den Browser durch. Das sind Ihre Daten; denken Sie
+  daran, wenn Sie Bildschirmfotos teilen.
+
+## Lizenz
+
+MIT, siehe [LICENSE](LICENSE).

@@ -1,0 +1,10 @@
+{
+  "port": 8799,
+  "quelle": "lokal",
+  "pfade": {"status_json": "daten/status.json", "warteschlange": "daten/queue"},
+  "projekte": [
+    {"key": "projekt-a", "name": "Projekt A"},
+    {"key": "projekt-b", "name": "Projekt B"}
+  ],
+  "datenordner": "daten/dashboard"
+}

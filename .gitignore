@@ -1,0 +1,10 @@
+config.json
+daten/
+demo/daten/
+__pycache__/
+*.db
+ssh-ctl
+*.bak*
+menubar/clawbot-menue
+menubar/*.neu
+.DS_Store

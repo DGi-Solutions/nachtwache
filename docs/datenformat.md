@@ -1,0 +1,41 @@
+# Datenformat
+
+Das Dashboard liest zwei Quellen. Pfade stehen in `config.json` (`pfade.status_json`, `pfade.warteschlange`).
+
+## status.json
+
+Eine JSON-Datei, die Ihr Sammler etwa alle 5 Sekunden aktualisiert (atomar schreiben: Datei schreiben, dann umbenennen).
+Zeiten sind ISO-8601 mit Zeitzone. Ein vollständiges Beispiel erzeugt `python3 demo/erzeuge_demo.py --einmal`.
+
+| Feld | Inhalt |
+|---|---|
+| `stand` | Zeitpunkt der Datei |
+| `ki` | `active_generations`, `queued_generations`, `emergency` (bool), `modell` (Liste aus `name`, `kontext`); weitere Textfelder (z. B. `ollama: "active"`) erscheinen als Status-Plaketten |
+| `tokens` | `live_aus_tok_s`, `kontext_token`, `letzte_ein` / `letzte_aus` (je `token`, `tok_s`, `zeit`), `heute_ein`, `heute_aus`, `heute_anfragen` (wachsen über den Tag) |
+| `gpu` | `temp_c`, `auslastung_pct`, `vram_mib`, `vram_gesamt_mib`, `leistung_w`, `takt_mhz`, `luefter_pct` |
+| `system` | `last` (Liste: 1/5/15 min), `kerne`, `cpu_druck_pct`, `ram_frei_gib`, `ram_gesamt_gib`, `swap_belegt_gib` |
+| `nas_luefter` | optional: `stufe`, `rpm`, `grund`, `system_c`, `nvme_c`, `hdd_c`, `stand` |
+| `warteschlange` | `pausiert`, `laeuft` (Liste), `wartend` (Zahl), `wartend_liste` (Reihenfolge der Tagesaufträge), `heute_fertig`, `heute_fehler`, `heute_zurueckgestellt`, `letzte`, `projekte` (je Projekt-Key: `wartend`, `laeuft`, `heute_fertig`, `heute_fehler`, `heute_zurueckgestellt`) |
+| `nacht` | Freitext zur Nachtplanung |
+| `verlauf` | Liste von Messpunkten `{t (Unix-Sekunden), ein_tok_s, aus_tok_s, gpu_c, gpu_pct, gpu_luefter, last, cpu_druck}`, etwa alle 12 s, die letzten ca. 2 Stunden |
+
+Einträge in `laeuft`, `wartend_liste` und `letzte`: `id`, `von`, `projekt`, `modus`, `ziel`, `frist_s`, `gestartet`, `fertig`,
+`rc`, `dauer_s` (bei `laeuft` zusätzlich `laeuft_s`).
+
+## Warteschlange
+
+Drei Ordner unter `pfade.warteschlange`: `laeuft/`, `neu/`, `fertig/`. Pro Auftrag eine Datei `<id>.json`,
+die `id` hat die Form `wJJJJMMTT-HHMMSS-xxxxxx` (sechs Hexziffern).
+
+| Feld | Inhalt |
+|---|---|
+| `id`, `prio`, `fenster` | `fenster: "nacht"` markiert Aufträge für die Nachtschicht (Ordner `neu/`) |
+| `von` | Absender; der Teil nach dem letzten `/` ist der Projekt-Key (z. B. `Tag/projekt-a`) |
+| `modus`, `repo`, `frist` (Sekunden), `erstellt`, `gestartet`, `fertig`, `dauer_s`, `versuch`, `wiederholt` | Metadaten |
+| `text` | Auftragstext; eine Zeile `Ziel: …` dient als Titel |
+| `antwort` | Ergebnis des Arbeiters |
+| `rc` | 0 = fertig; `-15` = abgebrochen (Frist oder Stopp); jeder andere Wert = Fehler |
+
+Zuordnung der Kategorien: `laeuft/` → läuft; `neu/` → wartend (oder Nacht); `fertig/` mit `rc` 0 → fertig, sonst Fehler.
+**Zurückgestellt** (kein Fehler) sind Aufträge mit `rc` 5 und dem Antworttext „zurück in den Vorrat“ sowie Fehlschläge, zu denen
+derselbe Auftrag erneut eingereicht wurde und wartet, läuft oder erfolgreich war (siehe `_bereinige` in `auftraege.py`).

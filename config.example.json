@@ -1,0 +1,19 @@
+{
+  "_hinweis": "Kopieren Sie diese Datei nach config.json und passen Sie sie an. config.json gehört nicht ins Repository.",
+  "port": 8787,
+  "quelle": "ssh",
+  "ssh": {
+    "host": "mein-server",
+    "key": "~/.ssh/id_ed25519",
+    "known_hosts": "~/.ssh/known_hosts"
+  },
+  "pfade": {
+    "status_json": "/srv/clawbot/status.json",
+    "warteschlange": "/srv/clawbot/queue"
+  },
+  "projekte": [
+    {"key": "projekt-a", "name": "Projekt A"},
+    {"key": "projekt-b", "name": "Projekt B"}
+  ],
+  "datenordner": "~/.local/share/clawbot-dashboard"
+}
