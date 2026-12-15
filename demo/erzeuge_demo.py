@@ -73,11 +73,19 @@ def kurz(j):
             "frist_s": j["frist"], "gestartet": j["gestartet"], "fertig": j["fertig"], "rc": j["rc"], "dauer_s": j["dauer_s"]}
 
 
+def _rausch(t, k):
+    """Gleichmäßiges, wiederholbares Pseudo-Rauschen zwischen -1 und 1 (keine Zufallszahlen: gleiche Zeit, gleicher Wert)."""
+    return math.sin(t * 0.37 + k * 12.9898) * math.cos(t * 0.11 + k * 78.233)
+
+
 def messpunkt(t):
-    x = t / 90.0
-    return {"t": int(t), "ein_tok_s": round(3 + 2 * math.sin(x * 1.7) ** 2, 1), "aus_tok_s": round(42 + 6 * math.sin(x), 1),
-            "gpu_c": int(66 + 5 * math.sin(x / 2)), "gpu_pct": int(88 + 8 * math.sin(x * 1.3)), "gpu_luefter": int(70 + 12 * math.sin(x / 3)),
-            "last": round(1.6 + 0.4 * math.sin(x * 0.8), 2), "cpu_druck": round(0.8 + 0.3 * math.sin(x * 0.5), 2)}
+    """Langsame Wellen (Perioden von 20 bis 60 Minuten) mit etwas Rauschen, damit die Diagramme natürlich aussehen."""
+    a = math.sin(t / 1900.0) + 0.5 * math.sin(t / 650.0 + 1.0)       # Auslastung der Arbeit
+    return {"t": int(t), "ein_tok_s": round(max(0.5, 4 + 2 * a + 0.8 * _rausch(t, 1)), 1),
+            "aus_tok_s": round(44 + 4 * a + 1.5 * _rausch(t, 2), 1),
+            "gpu_c": int(67 + 3 * a + _rausch(t, 3)), "gpu_pct": int(max(40, min(100, 85 + 8 * a + 3 * _rausch(t, 4)))),
+            "gpu_luefter": int(max(20, min(100, 66 + 9 * a + 2 * _rausch(t, 5)))),
+            "last": round(max(0.2, 1.7 + 0.5 * a + 0.15 * _rausch(t, 6)), 2), "cpu_druck": round(max(0, 1.0 + 0.4 * a + 0.1 * _rausch(t, 7)), 2)}
 
 
 def status(verlauf, zaehler):

@@ -8,6 +8,15 @@ was die lokal erzeugten Tokens zu Claude-API-Listenpreisen gekostet hätten. Daz
 app. It polls a `status.json` and a job-queue folder (over SSH or locally), stores a short history in SQLite and serves
 everything on `127.0.0.1`. The UI is in German. Try it without any setup: see "Demo" below.*
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/ueberblick-dunkel.png">
+    <img alt="Dashboard mit Kennzahlen, Warteschlange und Diagrammen (Demo-Daten)" src="docs/ueberblick-hell.png" width="900">
+  </picture>
+</p>
+
+*Die Bilder zeigen die Demo mit erfundenen Daten, in hellem und dunklem Erscheinungsbild.*
+
 ## Eigenschaften
 
 - Nur Python 3 und seine Standardbibliothek, keine Abhängigkeiten, kein Build-Schritt.
