@@ -118,7 +118,10 @@ if [ "$LAUNCHD" = 1 ]; then
     for l in local.clawbot-demo local.clawbot-dashboard local.clawbot-menue; do
       [ -f "$LA/$l.plist" ] || continue
       launchctl bootout "gui/$UID_/$l" 2>/dev/null || true
-      launchctl bootstrap "gui/$UID_" "$LA/$l.plist"
+      # bootout arbeitet asynchron: erst warten, bis der Dienst wirklich weg ist, sonst scheitert bootstrap mit "Input/output error"
+      for _ in 1 2 3 4 5 6 7 8 9 10; do launchctl print "gui/$UID_/$l" >/dev/null 2>&1 || break; sleep 0.5; done
+      ok=0; for _ in 1 2 3 4 5; do launchctl bootstrap "gui/$UID_" "$LA/$l.plist" 2>/dev/null && { ok=1; break; }; sleep 1; done
+      [ "$ok" = 1 ] || echo "Dienst $l konnte nicht gestartet werden; von Hand: launchctl bootstrap gui/$UID_ $LA/$l.plist" >&2
     done
     echo "Fertig. Dashboard: http://127.0.0.1:$PORT/"
   else
