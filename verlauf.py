@@ -1,4 +1,4 @@
-"""Lokaler Langzeit-Verlauf für die Clawbot-Diagramme (SQLite, nur auf diesem Rechner).
+"""Lokaler Langzeit-Verlauf für die Diagramme (SQLite, nur auf diesem Rechner).
 
 Der Poller übergibt bei jedem Abruf die 'verlauf'-Liste aus status.json; neue Messpunkte werden
 gespeichert (7 Tage + 1 Tag Puffer). Abfrage nach Zeitbereich mit Mittelung in ~700 Schritte.

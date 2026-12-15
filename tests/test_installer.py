@@ -30,11 +30,11 @@ class Installer(unittest.TestCase):
         home = tempfile.mkdtemp(); ziel = os.path.join(home, "mit leerzeichen & <sonderzeichen>")
         r = lauf("install.sh", "--demo", "--no-launchd", "--no-menubar", "--prefix", ziel, home=home)
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertTrue(os.path.exists(os.path.join(ziel, ".clawbot-dashboard-install")))
+        self.assertTrue(os.path.exists(os.path.join(ziel, ".nachtwache-install")))
         self.assertEqual(os.stat(os.path.join(ziel, "config.json")).st_mode & 0o077, 0)
         r = lauf("uninstall.sh", "--purge", "--prefix", ziel, home=home)
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertFalse(os.path.exists(ziel))
+        self.assertFalse(os.path.exists(ziel))   # nur eigene Einträge entfernt, danach der leere Ordner
 
     def test_uninstall_beruehrt_fremde_dienste_nicht(self):
         """Regression: uninstall.sh darf Dienste einer anderen Installation (gleiche Dienstnamen) nie abmelden."""
@@ -50,12 +50,108 @@ class Installer(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         # fremde Installation: gleiche Dienstnamen, aber anderer Zielordner
         la = os.path.join(home, "Library", "LaunchAgents"); os.makedirs(la, exist_ok=True)
-        fremd = os.path.join(la, "local.clawbot-dashboard.plist")
+        fremd = os.path.join(la, "local.nachtwache.plist")
         open(fremd, "w").write("<plist>/Users/jemand/.local/share/clawbot-dashboard/app/server.py</plist>")
         r = subprocess.run(["bash", SKRIPT("uninstall.sh"), "--purge", "--prefix", ziel], env=env, capture_output=True, text=True, timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertTrue(os.path.exists(fremd), "fremde Plist wurde gelöscht")
         self.assertFalse(os.path.exists(logdatei), "launchctl wurde für einen fremden Dienst aufgerufen")
+
+    def test_install_nur_in_neue_oder_leere_ordner(self):
+        """R2: kein Installieren in einen vorhandenen, fremden Ordner (sonst würde --purge später fremde Dateien betreffen)."""
+        home = tempfile.mkdtemp(); fremd = os.path.join(home, "Documents"); os.makedirs(fremd)
+        open(os.path.join(fremd, "wichtig.txt"), "w").write("x")
+        r = lauf("install.sh", "--demo", "--no-launchd", "--no-menubar", "--prefix", fremd, home=home)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertFalse(os.path.exists(os.path.join(fremd, ".nachtwache-install")))
+        leer = os.path.join(home, "leer"); os.makedirs(leer)       # ein leerer Ordner ist erlaubt
+        r = lauf("install.sh", "--demo", "--no-launchd", "--no-menubar", "--prefix", leer, home=home)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_purge_loescht_nur_eigene_eintraege(self):
+        """R2: --purge entfernt nie den ganzen Ordner; fremde Dateien im Zielordner bleiben."""
+        home = tempfile.mkdtemp(); ziel = os.path.join(home, "inst")
+        self.assertEqual(lauf("install.sh", "--demo", "--no-launchd", "--no-menubar", "--prefix", ziel, home=home).returncode, 0)
+        fremd = os.path.join(ziel, "meine-notizen.txt"); open(fremd, "w").write("x")
+        r = lauf("uninstall.sh", "--purge", "--prefix", ziel, home=home)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue(os.path.exists(fremd)); self.assertFalse(os.path.exists(os.path.join(ziel, "app")))
+        self.assertFalse(os.path.exists(os.path.join(ziel, ".nachtwache-install")))
+
+    def test_symlink_und_schreibweise_des_home_werden_erkannt(self):
+        """R2: Symlink auf das Home und andere Groß-/Kleinschreibung dürfen die Prüfung nicht umgehen."""
+        home = tempfile.mkdtemp(); link = os.path.join(tempfile.mkdtemp(), "meinhome"); os.symlink(home, link)
+        for ziel in (link, home.upper(), home.lower()):
+            r = lauf("install.sh", "--demo", "--no-launchd", "--no-menubar", "--prefix", ziel, home=home)
+            self.assertNotEqual(r.returncode, 0, ziel)
+
+    def test_verschachtelte_installationen_stoeren_sich_nicht(self):
+        """R1: uninstall von A darf den Dienst von B (liegt in A) nicht anfassen (Teilstring-Vergleich war falsch)."""
+        import plistlib
+        home = tempfile.mkdtemp(); bin_ = os.path.join(home, "bin"); os.makedirs(bin_)
+        logdatei = os.path.join(home, "launchctl.log")
+        with open(os.path.join(bin_, "launchctl"), "w") as f: f.write(f'#!/bin/sh\necho "$@" >> "{logdatei}"\n')
+        os.chmod(os.path.join(bin_, "launchctl"), 0o755)
+        env = dict(os.environ, HOME=home, PATH=bin_ + ":" + os.environ["PATH"])
+        a = os.path.join(home, "x", "a"); b = os.path.join(a, "b")
+        for p in (a, b):
+            r = subprocess.run(["bash", SKRIPT("install.sh"), "--demo", "--no-launchd", "--no-menubar", "--prefix", p], env=env, capture_output=True, text=True, timeout=60)
+            self.assertEqual(r.returncode, 0, r.stderr)
+        la = os.path.join(home, "Library", "LaunchAgents")      # Dienst gehört zu B
+        for l in ("local.nachtwache", "local.nachtwache-menue"):
+            plistlib.dump({"Label": l, "WorkingDirectory": b + "/app"}, open(os.path.join(la, l + ".plist"), "wb"))
+        r = subprocess.run(["bash", SKRIPT("uninstall.sh"), "--prefix", a], env=env, capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue(os.path.exists(os.path.join(la, "local.nachtwache.plist")), "Dienst von B wurde entfernt")
+        self.assertFalse(os.path.exists(logdatei), "launchctl wurde für den Dienst von B aufgerufen")
+        # und der eigene Dienst wird sehr wohl entfernt
+        plistlib.dump({"Label": "local.nachtwache", "WorkingDirectory": b + "/app"}, open(os.path.join(la, "local.nachtwache.plist"), "wb"))
+        r = subprocess.run(["bash", SKRIPT("uninstall.sh"), "--prefix", b], env=env, capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertFalse(os.path.exists(os.path.join(la, "local.nachtwache.plist")))
+        self.assertIn("bootout", open(logdatei).read())
+
+    def test_app_paket_vorlage_ist_gueltig(self):
+        import shutil
+        if not shutil.which("plutil"): self.skipTest("nur macOS")
+        vorlage = os.path.join(WURZEL, "menubar", "Info.plist.in")
+        r = subprocess.run(["plutil", "-lint", vorlage], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        text = open(vorlage).read()
+        for schluessel in ("CFBundleIdentifier", "CFBundleExecutable", "LSUIElement", "@VERSION@"):
+            self.assertIn(schluessel, text)
+
+    def test_uebernahme_der_alten_installation(self):
+        """Bis 0.1.x hieß das Programm clawbot-dashboard: Ordner, Daten und Einstellungen werden übernommen, alte Dienste entfernt."""
+        import plistlib
+        home = tempfile.mkdtemp(); bin_ = os.path.join(home, "bin"); os.makedirs(bin_)
+        logdatei = os.path.join(home, "launchctl.log")
+        with open(os.path.join(bin_, "launchctl"), "w") as f: f.write(f'#!/bin/sh\necho "$@" >> "{logdatei}"\n')
+        os.chmod(os.path.join(bin_, "launchctl"), 0o755)
+        env = dict(os.environ, HOME=home, PATH=bin_ + ":" + os.environ["PATH"])
+        alt = os.path.join(home, ".local", "share", "clawbot-dashboard")
+        for d in ("app", "daten"): os.makedirs(os.path.join(alt, d))
+        open(os.path.join(alt, ".clawbot-dashboard-install"), "w").close()
+        open(os.path.join(alt, "config.json"), "w").write('{"port": 8787, "quelle": "lokal", "pfade": {"status_json": "x", "warteschlange": "y"}, "projekte": [], "datenordner": "daten"}')
+        open(os.path.join(alt, "daten", "verlauf.db"), "w").write("meine daten")
+        la = os.path.join(home, "Library", "LaunchAgents"); os.makedirs(la)
+        for l in ("local.clawbot-dashboard", "local.clawbot-menue"):
+            plistlib.dump({"Label": l, "WorkingDirectory": alt + "/app"}, open(os.path.join(la, l + ".plist"), "wb"))
+        fremd = os.path.join(la, "local.clawbot-demo.plist")      # gehört einer anderen Installation: bleibt
+        plistlib.dump({"Label": "local.clawbot-demo", "WorkingDirectory": "/anderswo/app"}, open(fremd, "wb"))
+        r = subprocess.run(["bash", SKRIPT("install.sh"), "--no-launchd", "--no-menubar"], env=env, capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        neu = os.path.join(home, ".local", "share", "nachtwache")
+        self.assertFalse(os.path.exists(alt), "alter Ordner besteht noch")
+        self.assertEqual(open(os.path.join(neu, "daten", "verlauf.db")).read(), "meine daten")
+        self.assertIn('"port": 8787', open(os.path.join(neu, "config.json")).read())
+        self.assertTrue(os.path.exists(os.path.join(neu, ".nachtwache-install")))
+        self.assertFalse(os.path.exists(os.path.join(neu, ".clawbot-dashboard-install")))
+        self.assertFalse(os.path.exists(os.path.join(la, "local.clawbot-dashboard.plist")))
+        self.assertFalse(os.path.exists(os.path.join(la, "local.clawbot-menue.plist")))
+        self.assertTrue(os.path.exists(fremd), "Dienst einer anderen Installation wurde entfernt")
+        log = open(logdatei).read()
+        self.assertIn("local.clawbot-dashboard", log); self.assertNotIn("local.clawbot-demo", log)
 
     def test_plist_mit_sonderzeichen_ist_gueltig(self):
         import plistlib, shutil

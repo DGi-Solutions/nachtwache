@@ -8,13 +8,14 @@
     "known_hosts": "~/.ssh/known_hosts"
   },
   "pfade": {
-    "status_json": "/srv/clawbot/status.json",
-    "warteschlange": "/srv/clawbot/queue"
+    "status_json": "/pfad/zur/status.json",
+    "warteschlange": "/pfad/zur/warteschlange"
   },
   "projekte": [
     {"key": "projekt-a", "name": "Projekt A"},
     {"key": "projekt-b", "name": "Projekt B"}
   ],
-  "datenordner": "~/.local/share/clawbot-dashboard",
+  "arbeiter": "Arbeiter",
+  "datenordner": "~/.local/share/nachtwache",
   "erlaubte_hosts": []
 }

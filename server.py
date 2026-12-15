@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Clawbot-Dashboard: nur lesend, nur 127.0.0.1. Holt status.json (per SSH oder lokal) alle 5 s."""
+"""Nachtwache: nur lesend, nur 127.0.0.1. Holt status.json (per SSH oder lokal) alle 5 s."""
 import json, os, re, secrets, sys, subprocess, threading, time, http.server, datetime, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import konfig, auftraege, verlauf
@@ -32,8 +32,16 @@ def poll():
         time.sleep(POLL_PAUSE)
 
 def tage_lokal():
-    try: return json.load(open(TAGE))
+    """Gespeicherte Tageswerte; nur Schlüssel JJJJ-MM-TT mit Zählern >= 0 werden übernommen (Altlasten und Fremdes fallen weg)."""
+    try: d = json.load(open(TAGE))
     except Exception: return {}
+    if not isinstance(d, dict): return {}
+    out = {}
+    for k, v in d.items():
+        if not (isinstance(k, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", k) and isinstance(v, dict)): continue
+        try: out[k] = {f: max(0, int(v.get(f, 0) or 0)) for f in ("ein", "aus", "anfragen")}
+        except (TypeError, ValueError, OverflowError): continue
+    return out
 
 def tage_laden():
     return tage_lokal()

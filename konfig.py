@@ -1,7 +1,7 @@
 """Konfiguration des Dashboards (config.json) und Aufbau der Abruf-Befehle.
 
 Das Dashboard liest zwei Dinge, nur lesend:
-  1. die Status-Datei (status.json) des Clawbot-Sammlers und
+  1. die Status-Datei (status.json) des Sammlers und
   2. die Auftragsordner der Warteschlange (laeuft/, neu/, fertig/).
 Beides liegt entweder auf einem anderen Rechner (Quelle "ssh") oder lokal (Quelle "lokal", z. B. Demo).
 """
@@ -12,15 +12,16 @@ STANDARD = {
     "port": 8787,
     "quelle": "ssh",
     "ssh": {"host": "", "key": "", "known_hosts": "~/.ssh/known_hosts"},
-    "pfade": {"status_json": "/srv/clawbot/status.json", "warteschlange": "/srv/clawbot/queue"},
+    "pfade": {"status_json": "/pfad/zur/status.json", "warteschlange": "/pfad/zur/warteschlange"},
     "projekte": [],
-    "datenordner": "~/.local/share/clawbot-dashboard",
+    "arbeiter": "Arbeiter",
+    "datenordner": "~/.local/share/nachtwache",
     "erlaubte_hosts": [],
 }
 
 
 def _lade():
-    pfad = os.environ.get("CLAWBOT_DASHBOARD_CONFIG") or os.path.join(HERE, "config.json")
+    pfad = os.environ.get("NACHTWACHE_CONFIG") or os.environ.get("CLAWBOT_DASHBOARD_CONFIG") or os.path.join(HERE, "config.json")
     cfg = json.loads(json.dumps(STANDARD))
     try:
         with open(pfad, encoding="utf-8") as f:
@@ -79,4 +80,4 @@ def befehl(*args):
 
 def seiten_konfig():
     """Das, was die Seite wissen darf (keine Zugangsdaten, keine Hostnamen)."""
-    return {"projekte": PROJEKTE, "warteschlange": WARTESCHLANGE}
+    return {"projekte": PROJEKTE, "warteschlange": WARTESCHLANGE, "arbeiter": str(CFG.get("arbeiter") or "Arbeiter")[:40]}

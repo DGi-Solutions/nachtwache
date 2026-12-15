@@ -1,4 +1,4 @@
-"""Vollständige Auftragsliste der Clawbot-Warteschlange (nur lesend, per SSH oder lokal).
+"""Vollständige Auftragsliste der Warteschlange des Arbeiters (nur lesend, per SSH oder lokal).
 
 Liest die drei Ordner laeuft/neu/fertig der konfigurierten Warteschlange und liefert eine
 kompakte Liste. Die Einzelansicht (Antwort, Auftragstext) wird erst auf Anfrage geholt.

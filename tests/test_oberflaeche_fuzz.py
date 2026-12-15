@@ -2,7 +2,9 @@
 
 Jeder Abschnitt der status.json (und die Auftragsdateien) werden vollständig mit Nutzlasten gefüllt. Danach darf im
 fertig gezeichneten DOM weder ein eingeschleustes Element stehen (Beweis für fehlendes Maskieren) noch ein Skript
-gelaufen sein (Beweis für eine wirkungslose Sicherheitsrichtlinie). Beides wird getrennt geprüft.
+gelaufen sein. Die Prüfung auf das Element (pwn-i) ist die eigentliche: Mit der Nonce-Richtlinie blockiert der Browser
+onerror ohnehin, die Skript-Prüfung schlägt bei einer neuen Maskierungslücke deshalb nicht an. Nicht abgedeckt: die
+Einzelansicht eines Auftrags (erst nach einem Klick; im Code gelesen).
 """
 import copy, json, os, socket, subprocess, sys, tempfile, threading, time, unittest, http.server
 
@@ -27,7 +29,7 @@ def fuelle(x, nutzlast):
 class OberflaecheFuzz(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp(prefix="clawbot-fuzz-")
+        cls.tmp = tempfile.mkdtemp(prefix="nachtwache-fuzz-")
         cls.port = frei()
         daten = os.path.join(cls.tmp, "daten")
         os.makedirs(daten)
@@ -49,7 +51,7 @@ class OberflaecheFuzz(unittest.TestCase):
         starter = ("import sys; sys.path.insert(0, %r); import server, auftraege; server.POLL_PAUSE = 0.5; auftraege.LISTE_PAUSE = 1; "
                    "auftraege.start(); import threading; threading.Thread(target=server.poll, daemon=True).start(); "
                    "import http.server; http.server.ThreadingHTTPServer(('127.0.0.1', %d), server.H).serve_forever()") % (WURZEL, cls.port)
-        env = dict(os.environ, CLAWBOT_DASHBOARD_CONFIG=os.path.join(cls.tmp, "config.json"))
+        env = dict(os.environ, NACHTWACHE_CONFIG=os.path.join(cls.tmp, "config.json"))
         cls.proc = subprocess.Popen([sys.executable, "-I", "-c", starter], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for _ in range(50):
             try: socket.create_connection(("127.0.0.1", cls.port), timeout=0.2).close(); break
@@ -64,13 +66,13 @@ class OberflaecheFuzz(unittest.TestCase):
 
     def dom(self):
         time.sleep(2)   # Abruf und Auftragsliste laufen im Test sekündlich
-        r = subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-sandbox", "--user-data-dir=" + os.path.join(self.tmp, "chrome"),
+        r = subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--user-data-dir=" + os.path.join(self.tmp, "chrome"),
                             "--virtual-time-budget=9000", "--dump-dom", f"http://127.0.0.1:{self.port}/"],
                            capture_output=True, timeout=90)
         return r.stdout.decode("utf-8", "replace")
 
     def pruefe(self, name, dom):
-        self.assertIn("Clawbot live", dom, name + ": Seite nicht geladen")
+        self.assertIn("Nachtwache", dom, name + ": Seite nicht geladen")
         self.assertNotIn('<i id="pwn-i">', dom, f"{name}: eingeschleustes Element im DOM (Maskierung fehlt)")
         self.assertNotIn("data-pwn", dom, f"{name}: eingeschleustes Skript wurde ausgeführt")
 

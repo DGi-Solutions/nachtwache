@@ -1,15 +1,15 @@
 import AppKit
 
 // Menüleisten-Anzeige: liest nur http://127.0.0.1:<Port>/status (lokal, nur lesend).
-// Port: Umgebungsvariable CLAWBOT_PORT, sonst 8787.
-let port = ProcessInfo.processInfo.environment["CLAWBOT_PORT"] ?? "8787"
+// Port: Umgebungsvariable NACHTWACHE_PORT (früher CLAWBOT_PORT), sonst 8787.
+let port = ProcessInfo.processInfo.environment["NACHTWACHE_PORT"] ?? ProcessInfo.processInfo.environment["CLAWBOT_PORT"] ?? "8787"
 final class App: NSObject, NSApplicationDelegate {
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     let menu = NSMenu()
     var timer: Timer?
 
     func applicationDidFinishLaunching(_ n: Notification) {
-        item.button?.title = "Clawbot …"
+        item.button?.title = "Nachtwache …"
         item.menu = menu
         rebuild(lines: ["lädt …"])
         timer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in self?.poll() }
@@ -44,11 +44,11 @@ final class App: NSObject, NSApplicationDelegate {
     func show(_ data: Data?) {
         guard let data, let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let d = j["daten"] as? [String: Any] else {
-            set("Clawbot –", .systemRed); rebuild(lines: ["keine Daten (Anzeige-Dienst oder SSH)"]); return
+            set("Nachtwache –", .systemRed); rebuild(lines: ["keine Daten (Anzeige-Dienst oder SSH)"]); return
         }
         let jetzt = j["jetzt"] as? Double ?? Date().timeIntervalSince1970
         let geholt = j["geholt"] as? Double ?? 0
-        if jetzt - geholt > 30 { set("Clawbot –", .systemRed); rebuild(lines: ["keine Daten – letzter Abruf vor \(Int(jetzt - geholt)) s", (j["fehler"] as? String) ?? ""]); return }
+        if jetzt - geholt > 30 { set("Nachtwache –", .systemRed); rebuild(lines: ["keine Daten – letzter Abruf vor \(Int(jetzt - geholt)) s", (j["fehler"] as? String) ?? ""]); return }
         let t = d["tokens"] as? [String: Any] ?? [:], g = d["gpu"] as? [String: Any] ?? [:]
         let s = d["system"] as? [String: Any] ?? [:], ki = d["ki"] as? [String: Any] ?? [:]
         let w = d["warteschlange"] as? [String: Any] ?? [:]

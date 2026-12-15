@@ -1,6 +1,6 @@
-# Clawbot Dashboard
+# Nachtwache
 
-Ein kleines, rein lesendes Dashboard für lokale KI-Arbeiter („Clawbot“): Es zeigt Auslastung und Temperatur der GPU,
+Nachtwache ist ein kleines, rein lesendes Dashboard für lokale KI-Arbeiter (Programme, die Aufträge aus einer Warteschlange mit einem lokalen Modell abarbeiten, etwa über Nacht): Es zeigt Auslastung und Temperatur der GPU,
 Tokens pro Sekunde, die Warteschlange der Aufträge (wartend, läuft, fertig, Fehler, zurückgestellt) und rechnet aus,
 was die lokal erzeugten Tokens zu Claude-API-Listenpreisen gekostet hätten. Dazu gibt es eine Menüleisten-App für macOS.
 
@@ -32,29 +32,36 @@ everything on `127.0.0.1`. The UI is in German. Try it without any setup: see "D
 
 ```bash
 python3 demo/erzeuge_demo.py &                                   # erzeugt laufend Testdaten in demo/daten/
-CLAWBOT_DASHBOARD_CONFIG=demo/config.demo.json python3 server.py
+NACHTWACHE_CONFIG=demo/config.demo.json python3 server.py
 ```
 
 Dann `http://127.0.0.1:8799/` öffnen. Die Demo-Daten sind frei erfunden.
 
 ## Installieren (macOS, ohne Administratorrechte)
 
-Laden Sie unter [Releases](https://github.com/DGi-Solutions/clawbot-dashboard/releases) das Archiv
-`clawbot-dashboard-<Version>-macos.zip` (Prüfsumme: `.sha256` daneben), entpacken Sie es und führen Sie im Terminal aus:
+Laden Sie unter [Releases](https://github.com/DGi-Solutions/nachtwache/releases) das Archiv
+`nachtwache-<Version>-macos.zip` (Prüfsumme: `.sha256` daneben), entpacken Sie es und führen Sie im Terminal aus:
 
 ```bash
 ./install.sh --demo     # mit Testdaten, sofort sichtbar unter http://127.0.0.1:8787/
-./install.sh            # mit eigener Quelle: Einstellungen in ~/.local/share/clawbot-dashboard/config.json anpassen
+./install.sh            # mit eigener Quelle: Einstellungen in ~/.local/share/nachtwache/config.json anpassen
 ```
 
-Der Installer legt alles in Ihrem Benutzerordner ab (`~/.local/share/clawbot-dashboard`), richtet Dienste für den
+Frühere Stände hießen „Clawbot Dashboard“; der Installer übernimmt eine solche Installation samt Einstellungen und Daten und richtet die Dienste neu ein. Der Name des Arbeiters in der Oberfläche lässt sich in `config.json` (`"arbeiter"`) einstellen.
+
+Der Installer legt alles in Ihrem Benutzerordner ab (`~/.local/share/nachtwache`), richtet Dienste für den
 Anmeldezeitpunkt ein (Dashboard, Menüleisten-App, bei `--demo` der Datengenerator) und behält bei einem erneuten Lauf Ihre
 `config.json`. Optionen: `--port N`, `--no-menubar`, `--prefix ORDNER`, `--no-launchd`. Entfernen: `./uninstall.sh`
-(Einstellungen und Daten bleiben; `--purge` löscht alles).
+(Einstellungen und Daten bleiben; `--purge` entfernt alles, was der Installer angelegt hat, und danach den leeren Ordner).
 
-Die mitgelieferte Menüleisten-App ist **nur „ad hoc“ signiert** (ohne Entwicklerzertifikat, nicht notarisiert) und derzeit
-nur für Apple Silicon vorgebaut. Auf Intel-Macs baut der Installer sie aus dem Quelltext, wenn ein Swift-Compiler
-(Xcode-Kommandozeilenwerkzeuge) vorhanden ist. Das Release-Archiv selbst bauen: `installer/build-release.sh <Version>`.
+Die Menüleisten-App (`Nachtwache.app`) im Release-Archiv ist mit einer **Developer ID signiert und von Apple notarisiert**
+(Hardened Runtime, Ticket angeheftet). Prüfen: `spctl -a -vv ~/.local/share/nachtwache/menubar/Nachtwache.app` und
+`codesign -dv --verbose=2 …`. Sie ist derzeit nur für Apple Silicon vorgebaut; auf Intel-Macs baut der Installer sie aus dem
+Quelltext (ad hoc signiert), wenn ein Swift-Compiler (Xcode-Kommandozeilenwerkzeuge) vorhanden ist, oder bei `--build-menubar`.
+
+Das Release-Archiv selbst bauen: `installer/build-release.sh <Version>`. Ohne Angaben wird die App nur ad hoc signiert. Mit
+`NACHTWACHE_SIGN_IDENTITY` (Developer-ID-Identität im Schlüsselbund) wird sie signiert, mit zusätzlich `NACHTWACHE_NOTARY_PROFILE`
+(Profil von `xcrun notarytool store-credentials`) notarisiert. Beides wird nie im Repository gespeichert.
 
 ## Einrichten (von Hand)
 
@@ -71,7 +78,7 @@ nur für Apple Silicon vorgebaut. Auf Intel-Macs baut der Installer sie aus dem 
 Menüleisten-App bauen (macOS, Swift-Compiler aus den Command Line Tools):
 
 ```bash
-cd menubar && swiftc -swift-version 5 -O main.swift -o clawbot-menue && ./clawbot-menue
+cd menubar && swiftc -swift-version 5 -O main.swift -o nachtwache && ./nachtwache
 ```
 
 Sie liest `http://127.0.0.1:8787/status`; bei anderem Port die Adresse in `main.swift` anpassen.

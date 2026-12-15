@@ -1,5 +1,5 @@
 {
-  "_hinweis": "Annahmen fuer die Ersparnis-Rechnung. Preise in US-Dollar je 1 Mio. Token (Stand 03.11.2026, Anthropic-Preisliste). Kurs USD->EUR: Stand 11.12.2026 (frankfurter.dev). 'modell' waehlt, zu welchem Claude-Preis die Clawbot-Token gerechnet werden. Haiku-Cache-Preis 0,005 ist geschaetzt (5 % wie bei den anderen), nicht aus der Preisliste.",
+  "_hinweis": "Annahmen fuer die Ersparnis-Rechnung. Preise in US-Dollar je 1 Mio. Token (Stand 03.11.2026, Anthropic-Preisliste). Kurs USD->EUR: Stand 11.12.2026 (frankfurter.dev). 'modell' waehlt, zu welchem Claude-Preis die lokal erzeugten Token gerechnet werden. Haiku-Cache-Preis 0,005 ist geschaetzt (5 % wie bei den anderen), nicht aus der Preisliste.",
   "modell": "sonnet-5-5",
   "plan_eur_pro_monat": 100,
   "usd_eur": 0.924,

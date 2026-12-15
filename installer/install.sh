@@ -1,5 +1,5 @@
 #!/bin/bash
-# Clawbot Dashboard – Installer für macOS (ohne Administratorrechte, nur im eigenen Benutzerordner).
+# Nachtwache – Installer für macOS (ohne Administratorrechte, nur im eigenen Benutzerordner).
 #
 #   ./install.sh                 installiert Dateien und Dienste; Dashboard startet, sobald config.json angepasst ist
 #   ./install.sh --demo          installiert mit Testdaten (sofort sichtbar, keine eigene Quelle nötig)
@@ -8,7 +8,7 @@
 set -euo pipefail
 
 DEMO=0; PORT=8787; MENUBAR=1; LAUNCHD=1; BUILD_MB=0
-PREFIX="${CLAWBOT_PREFIX:-$HOME/.local/share/clawbot-dashboard}"
+PREFIX="${NACHTWACHE_PREFIX:-${CLAWBOT_PREFIX:-$HOME/.local/share/nachtwache}}"
 while [ $# -gt 0 ]; do
   case "$1" in
     --demo) DEMO=1 ;;
@@ -27,7 +27,41 @@ case "$PORT" in ''|*[!0-9]*) echo "Port muss eine Zahl sein." >&2; exit 2 ;; esa
 case "$PREFIX" in /*) ;; *) echo "--prefix muss ein absoluter Pfad sein." >&2; exit 2 ;; esac
 case "$PREFIX" in *"/../"*|*"/.."|*"/./"*|*$'\n'*) echo "--prefix: ungültiger Pfad." >&2; exit 2 ;; esac
 while [ "${PREFIX%/}" != "$PREFIX" ]; do PREFIX="${PREFIX%/}"; done
-case "$HOME/" in "$PREFIX"/*) echo "--prefix darf nicht der Benutzerordner oder ein Oberordner davon sein." >&2; exit 2 ;; esac
+# Zielordner physisch auflösen (Symlinks) und ohne Beachtung der Groß-/Kleinschreibung vergleichen (APFS):
+# weder "/" noch der Benutzerordner noch ein Oberordner davon.
+pfad_aufloesen() {
+  local d="$1" rest=""
+  while [ ! -d "$d" ] && [ "$d" != "/" ]; do rest="/$(basename "$d")$rest"; d="$(dirname "$d")"; done
+  printf '%s%s' "$(cd -P "$d" && pwd -P)" "$rest" | tr '[:upper:]' '[:lower:]'
+}
+pfad_pruefen() {
+  local p h; p="$(pfad_aufloesen "$1")"; h="$(pfad_aufloesen "$HOME")"
+  p="${p%/}"; [ -n "$p" ] || { echo "--prefix darf nicht / sein." >&2; exit 2; }
+  case "$h/" in "$p"/*) echo "--prefix darf nicht der Benutzerordner oder ein Oberordner davon sein." >&2; exit 2 ;; esac
+}
+pfad_pruefen "$PREFIX"
+
+# --- Übernahme früherer Stände (bis 0.1.x hieß das Programm "Clawbot Dashboard") ---
+LEGACY_PREFIX="$HOME/.local/share/clawbot-dashboard"
+LEGACY_LABELS="local.clawbot-dashboard local.clawbot-menue local.clawbot-demo"
+alte_dienste_entfernen() {   # Dienste mit den alten Namen nur entfernen, wenn ihr Arbeitsordner exakt zu diesem Ordner gehört
+  local dir="$1" l wd
+  for l in $LEGACY_LABELS; do
+    wd="$(/usr/bin/plutil -extract WorkingDirectory raw -o - "$HOME/Library/LaunchAgents/$l.plist" 2>/dev/null || true)"
+    if [ "$wd" = "$dir/app" ]; then launchctl bootout "gui/$(id -u)/$l" 2>/dev/null || true; rm -f "$HOME/Library/LaunchAgents/$l.plist"; fi
+  done
+}
+if [ "$PREFIX" = "$HOME/.local/share/nachtwache" ] && [ ! -e "$PREFIX" ] && [ -f "$LEGACY_PREFIX/.clawbot-dashboard-install" ]; then
+  echo "Übernehme die bisherige Installation (clawbot-dashboard → nachtwache) …"
+  alte_dienste_entfernen "$LEGACY_PREFIX"
+  mkdir -p "$(dirname "$PREFIX")"; mv "$LEGACY_PREFIX" "$PREFIX"
+fi
+[ -f "$PREFIX/.clawbot-dashboard-install" ] && mv "$PREFIX/.clawbot-dashboard-install" "$PREFIX/.nachtwache-install"
+# Nur in einen neuen oder leeren Ordner installieren (oder in einen früheren Installationsordner mit Markierung):
+# sonst würde ein späteres "uninstall --purge" fremde Dateien im gewählten Ordner betreffen.
+if [ -d "$PREFIX" ] && [ ! -f "$PREFIX/.nachtwache-install" ] && [ -n "$(ls -A "$PREFIX" 2>/dev/null)" ]; then
+  echo "$PREFIX ist nicht leer und stammt nicht von diesem Installer. Bitte einen neuen oder leeren Ordner wählen (z. B. --prefix \"$PREFIX/nachtwache\")." >&2; exit 2
+fi
 
 [ "$(uname)" = "Darwin" ] || { echo "Dieser Installer ist für macOS. Unter Linux: python3 server.py (siehe README)." >&2; exit 1; }
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -46,7 +80,7 @@ done
 APP="$PREFIX/app"; LA="$HOME/Library/LaunchAgents"; UID_="$(id -u)"
 echo "Installiere nach: $PREFIX (Python: $PY)"
 mkdir -p "$APP" "$PREFIX/daten" "$LA"; chmod 700 "$PREFIX/daten"
-touch "$PREFIX/.clawbot-dashboard-install"   # Markierung: nur dann entfernt uninstall.sh den Ordner
+touch "$PREFIX/.nachtwache-install"   # Markierung: nur dann entfernt uninstall.sh den Ordner
 for f in server.py auftraege.py verlauf.py konfig.py index.html preise.json LICENSE; do
   [ -f "$SRC/$f" ] && install -m 644 "$SRC/$f" "$APP/$f"
 done
@@ -78,24 +112,37 @@ else
   CONFIG_READY=1; echo "Bestehende config.json bleibt unverändert."
 fi
 
-# Menüleisten-App: fertige Datei aus dem Release, sonst aus dem Quelltext bauen
-MB=0
+# Menüleisten-App (App-Paket): fertiges, signiertes Paket aus dem Release, sonst aus dem Quelltext bauen
+MB=0; MBAPP="$PREFIX/menubar/Nachtwache.app"; MBEXE="$MBAPP/Contents/MacOS/nachtwache"
+VERSION_TXT="$(cat "$SRC/VERSION" 2>/dev/null || echo dev)"
 if [ "$MENUBAR" = 1 ]; then
   mkdir -p "$PREFIX/menubar"
-  if [ "$BUILD_MB" = 0 ] && [ -f "$SRC/menubar/clawbot-menue" ] && lipo -archs "$SRC/menubar/clawbot-menue" 2>/dev/null | grep -qw "$(uname -m)"; then
-    install -m 755 "$SRC/menubar/clawbot-menue" "$PREFIX/menubar/clawbot-menue"; MB=1
-  elif [ -f "$SRC/menubar/main.swift" ] && command -v swiftc >/dev/null 2>&1; then
+  RELAPP="$SRC/menubar/Nachtwache.app"
+  if [ "$BUILD_MB" = 0 ] && [ -d "$RELAPP" ] && lipo -archs "$RELAPP/Contents/MacOS/nachtwache" 2>/dev/null | grep -qw "$(uname -m)"; then
+    rm -rf "$MBAPP"; /usr/bin/ditto "$RELAPP" "$MBAPP"; MB=1
+  elif [ -f "$SRC/menubar/main.swift" ] && [ -f "$SRC/menubar/Info.plist.in" ] && command -v swiftc >/dev/null 2>&1; then
     echo "Baue Menüleisten-App …"
-    (cd "$SRC/menubar" && swiftc -swift-version 5 -O main.swift -o "$PREFIX/menubar/clawbot-menue") && MB=1 || echo "Hinweis: Menüleisten-App konnte nicht gebaut werden (übersprungen)."
+    T="$(mktemp -d)"
+    if (cd "$SRC/menubar" && swiftc -swift-version 5 -O main.swift -o "$T/nachtwache"); then
+      rm -rf "$MBAPP"; mkdir -p "$MBAPP/Contents/MacOS"
+      install -m 755 "$T/nachtwache" "$MBEXE"
+      sed "s/@VERSION@/$VERSION_TXT/g" "$SRC/menubar/Info.plist.in" > "$MBAPP/Contents/Info.plist"
+      codesign --force --sign - "$MBAPP" 2>/dev/null && MB=1 || echo "Hinweis: Menüleisten-App konnte nicht signiert werden (übersprungen)."
+    else
+      echo "Hinweis: Menüleisten-App konnte nicht gebaut werden (übersprungen)."
+    fi
+    rm -rf "$T"
   else
     echo "Hinweis: keine Menüleisten-App gefunden und kein Swift-Compiler vorhanden (übersprungen)."
   fi
+  rm -f "$PREFIX/menubar/nachtwache"   # Stand vor 0.2.0 (einzelne Datei statt App-Paket)
 fi
 # Aus dem Internet geladene Dateien tragen eine Quarantäne-Markierung; sie wird nur von den installierten Programmdateien
-# entfernt (nicht vom ganzen Zielordner). Die Echtheit der fertigen Menüleisten-App stützt sich auf die Prüfsumme des Releases
-# (shasum -a 256 -c ...sha256); wer ihr nicht traut, nutzt --build-menubar.
+# entfernt (nicht vom ganzen Zielordner). Das Release-Paket der Menüleisten-App ist mit einer Developer ID signiert und
+# notarisiert (prüfbar mit: spctl -a -vv ~/.local/share/nachtwache/menubar/Nachtwache.app); wer lieber selbst
+# baut, nutzt --build-menubar.
 xattr -dr com.apple.quarantine "$APP" 2>/dev/null || true
-[ -f "$PREFIX/menubar/clawbot-menue" ] && xattr -d com.apple.quarantine "$PREFIX/menubar/clawbot-menue" 2>/dev/null || true
+[ -d "$MBAPP" ] && xattr -dr com.apple.quarantine "$MBAPP" 2>/dev/null || true
 
 plist() { # Label, Programm und Argumente; geschrieben mit plistlib (maskiert Sonderzeichen korrekt)
   local label="$1"; shift
@@ -104,18 +151,19 @@ import plistlib, sys
 pfad, label, cfg, port, app, err, *args = sys.argv[1:]
 d = {"Label": label, "ProgramArguments": args, "WorkingDirectory": app, "RunAtLoad": True, "KeepAlive": True,
      "ProcessType": "Background", "StandardErrorPath": err,
-     "EnvironmentVariables": {"CLAWBOT_DASHBOARD_CONFIG": cfg, "CLAWBOT_PORT": port}}
+     "EnvironmentVariables": {"NACHTWACHE_CONFIG": cfg, "NACHTWACHE_PORT": port}}
 with open(pfad, "wb") as f:
     plistlib.dump(d, f)
 PYEOF
 }
 
 if [ "$LAUNCHD" = 1 ]; then
-  plist local.clawbot-dashboard "$PY" -I "$APP/server.py"
-  [ "$DEMO" = 1 ] && plist local.clawbot-demo "$PY" -I "$APP/demo/erzeuge_demo.py"
-  [ "$MB" = 1 ] && plist local.clawbot-menue "$PREFIX/menubar/clawbot-menue"
+  alte_dienste_entfernen "$PREFIX"
+  plist local.nachtwache "$PY" -I "$APP/server.py"
+  [ "$DEMO" = 1 ] && plist local.nachtwache-demo "$PY" -I "$APP/demo/erzeuge_demo.py"
+  [ "$MB" = 1 ] && plist local.nachtwache-menue "$MBEXE"
   if [ "$CONFIG_READY" = 1 ]; then
-    for l in local.clawbot-demo local.clawbot-dashboard local.clawbot-menue; do
+    for l in local.nachtwache-demo local.nachtwache local.nachtwache-menue; do
       [ -f "$LA/$l.plist" ] || continue
       launchctl bootout "gui/$UID_/$l" 2>/dev/null || true
       # bootout arbeitet asynchron: erst warten, bis der Dienst wirklich weg ist, sonst scheitert bootstrap mit "Input/output error"
@@ -126,10 +174,10 @@ if [ "$LAUNCHD" = 1 ]; then
     echo "Fertig. Dashboard: http://127.0.0.1:$PORT/"
   else
     echo "Fertig – aber noch nicht gestartet: Bitte zuerst $CFG anpassen (Quelle, Pfade, Projekte), dann:"
-    echo "  launchctl bootstrap gui/$UID_ $LA/local.clawbot-dashboard.plist"
-    [ "$MB" = 1 ] && echo "  launchctl bootstrap gui/$UID_ $LA/local.clawbot-menue.plist"
+    echo "  launchctl bootstrap gui/$UID_ $LA/local.nachtwache.plist"
+    [ "$MB" = 1 ] && echo "  launchctl bootstrap gui/$UID_ $LA/local.nachtwache-menue.plist"
   fi
 else
-  echo "Dateien installiert (ohne Dienste). Start von Hand: CLAWBOT_DASHBOARD_CONFIG=$CFG $PY $APP/server.py"
+  echo "Dateien installiert (ohne Dienste). Start von Hand: NACHTWACHE_CONFIG=$CFG $PY $APP/server.py"
 fi
 echo "Entfernen: $(basename "$0" | sed 's/install/uninstall/') (im selben Ordner) oder uninstall.sh --prefix $PREFIX"

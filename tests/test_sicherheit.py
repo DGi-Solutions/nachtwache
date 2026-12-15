@@ -7,7 +7,7 @@ import http.client, http.server, json, os, sys, threading, unittest
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 WURZEL = os.path.dirname(HIER)
-os.environ["CLAWBOT_DASHBOARD_CONFIG"] = os.path.join(WURZEL, "demo", "config.demo.json")
+os.environ["NACHTWACHE_CONFIG"] = os.path.join(WURZEL, "demo", "config.demo.json")
 sys.path.insert(0, WURZEL)
 import auftraege, konfig, server  # noqa: E402
 
@@ -130,6 +130,19 @@ class Sicherheit(unittest.TestCase):
         for i in ("3", "4", "5", "6"): self.assertIsNone(f["w20260101-000000-00000" + i], i)
         z = f["w20260101-000000-000007"]; self.assertEqual((z["pct"], z["rest_s"]), (0, None))
         self.assertIsNone(f["w20260101-000000-000008"])     # nur laufende Aufträge tragen den Fortschritt
+
+    def test_altlasten_in_tageswerten_werden_gefiltert(self):
+        """R3: Schlüssel aus früheren Ständen (kein Datum) oder negative Zähler dürfen nicht in Summen einfließen."""
+        import json, os, tempfile
+        alt = server.TAGE; server.TAGE = os.path.join(tempfile.mkdtemp(), "t.json")
+        try:
+            json.dump({"2026-12-15": {"ein": 5, "aus": 7, "anfragen": 1}, "!<b>XSS</b>": {"ein": 9, "aus": 9, "anfragen": 9},
+                       "2026-12-14": {"ein": -5, "aus": "x", "anfragen": 2}, "2026-12-13": "kein-objekt", "1999-1-1": {"ein": 1}},
+                      open(server.TAGE, "w"))
+            self.assertEqual(server.tage_lokal(), {"2026-12-15": {"ein": 5, "aus": 7, "anfragen": 1}})
+            open(server.TAGE, "w").write("[1, 2]"); self.assertEqual(server.tage_lokal(), {})
+        finally:
+            server.TAGE = alt
 
     def test_ssh_host_darf_nicht_mit_minus_beginnen(self):
         alt = dict(konfig.CFG["ssh"]), konfig.QUELLE

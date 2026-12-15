@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><!--CFG--><title>Clawbot live</title>
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><!--CFG--><title>Nachtwache</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{--p1:#2a5bd7;--p2:#d9622b;--p3:#1f9d8b;--p4:#8a5cd6;--p5:#c58a00;--p6:#c2417a;--bg:#f6f6f4;--card:#fff;--tx:#1d1d1b;--mut:#76766f;--ln:#e4e4de;--ok:#2f8f4e;--warn:#c58a00;--bad:#c23b2e;--ac:#2a5bd7;--ac2:#8a5cd6}
@@ -89,9 +89,9 @@ table.ws td.pj{border-left:3px solid transparent;padding-left:7px}
 .vlbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:14px 0 8px}.vlbar .cp{padding:4px 11px}.vlbar #vlinfo{margin-left:8px}
 .ax{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-top:3px;font-variant-numeric:tabular-nums}
 </style></head><body>
-<h1>Clawbot live</h1><div class="sub"><span id="sub">lädt …</span><span id="abruf"></span></div><div id="kd">keine Daten</div>
+<h1>Nachtwache</h1><div class="sub"><span id="sub">lädt …</span><span id="abruf"></span></div><div id="kd">keine Daten</div>
 <div class="grid" id="kacheln"></div>
-<details class="card sek" id="s-spar" open style="margin-bottom:12px"><summary>Ersparnis durch Clawbot</summary><div id="spar"></div></details>
+<details class="card sek" id="s-spar" open style="margin-bottom:12px"><summary>Ersparnis durch den Arbeiter</summary><div id="spar"></div></details>
 <div class="row"><details class="card sek" id="s-ki" open><summary>KI-Zustand</summary><div id="ki"></div></details><details class="card sek" id="s-nacht" open><summary>Nachtvorrat</summary><pre id="nacht"></pre></details></div>
 <details class="card sek" id="s-ws" open style="margin-bottom:12px"><summary>Warteschlange</summary><div id="ws"></div></details>
 <div class="vlbar" id="vlbar"></div>
@@ -100,6 +100,8 @@ table.ws td.pj{border-left:3px solid transparent;padding-left:7px}
 <details class="card sek" id="s-g3" open><summary>CPU-Last und Druck (<span class="vlt">2 h</span>)</summary><div class="leg"><b style="background:var(--warn)"></b>Last<b style="background:var(--ac2)"></b>Druck %</div><svg id="g3" viewBox="0 0 600 120" preserveAspectRatio="none"></svg><div class="ax"><span class="a0">–</span><span class="am"></span><span class="a1">jetzt</span></div></details>
 <script>
 const $=id=>document.getElementById(id);
+const WORKER=(window.CFG&&window.CFG.arbeiter)||'Arbeiter';
+if(WORKER!=='Arbeiter')document.querySelector('#s-spar summary').textContent='Ersparnis durch '+WORKER;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mio=x=>x==null?'–':n(x/1e6,2)+' Mio.';
 const n=(x,d=0)=>x==null?'–':Number(x).toLocaleString('de-DE',{maximumFractionDigits:d,minimumFractionDigits:d});
@@ -142,17 +144,17 @@ function renderLauf(w){
  const fz=(AUF.find(x=>x.id===a.id)||{}).fortschritt;
  $('wsLauf').innerHTML=`<div class="hero" style="--pc:var(${PJ[k][1]})"><div class="hk"><span>LÄUFT JETZT</span>${dot(k)} ${PJ[k][0]}</div><div class="ht">${esc(a.ziel)}</div><div class="bar"><i style="width:${pr}%;background:${spät?'var(--warn)':'var(--pc)'}"></i></div><div class="hm"><span>seit ${mm(a.laeuft_s)} von ${mm(a.frist_s)} min · ${esc(a.modus)}</span><b class="${spät?'warn':''}">${n(pr,0)} %</b></div>${fortHtml(fz)}</div>`}
 function fortHtml(f){
- if(!f)return'<div class="fort leer">Clawbot meldet noch keinen eigenen Fortschritt.</div>';
+ if(!f)return`<div class="fort leer">${esc(WORKER)} meldet noch keinen eigenen Fortschritt.</div>`;
  const t=Date.parse(f.stand),alt=isNaN(t)?null:Math.max(0,Math.round((Date.now()-t)/60000)),veraltet=alt!=null&&alt>=10;
  const rest=f.rest_s==null?'Restdauer unbekannt':'noch ca. '+(f.rest_s>=3600?n(f.rest_s/3600,1)+' h':Math.max(1,Math.round(f.rest_s/60))+' min');
  const eta=f.rest_s!=null&&alt!=null&&!veraltet?' · fertig gegen '+new Date(t+f.rest_s*1000).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr':'';
- return`<div class="fort${veraltet?' alt':''}"><div class="fk"><span>Fortschritt laut Clawbot</span><b>${n(f.pct)} %</b></div><div class="fb"><i style="width:${n(f.pct)}%"></i></div>`+
+ return`<div class="fort${veraltet?' alt':''}"><div class="fk"><span>Fortschritt laut ${esc(WORKER)}</span><b>${n(f.pct)} %</b></div><div class="fb"><i style="width:${n(f.pct)}%"></i></div>`+
   `<div class="fs">${f.schritt?esc(f.schritt):'<span class="mut">kein Schritt genannt</span>'}</div><div class="fm">${esc(rest)}${esc(eta)}${alt==null?'':esc(' · letzte Meldung vor '+(alt<1?'weniger als 1':alt)+' min')}${veraltet?' · <b class="warn">Meldung veraltet</b>':''}</div></div>`}
 function detailHtml(j){
  const d=DET[j.id];if(!d)return'<div class="dt mut">lädt …</div>';if(d.fehler)return`<div class="dt mut">${esc(d.fehler)}</div>`;
  const zeilen=[['Auftrags-ID',d.id],['Projekt',PJ[pjOf(d)][0]+' ('+esc(d.von||'–')+')'],['Modus',d.modus],['Repository',d.repo||'–'],['Priorität',d.prio],['Frist',d.frist?mm(+d.frist)+' min':'–'],['Versuch',(d.versuch||1)+(d.wiederholt?' (wiederholt)':'')],...(d.grund?[['Einordnung',d.grund+(d.ersetzt_durch?' – Nachfolger: '+d.ersetzt_durch:'')]]:[]),['Erstellt',voll(d.erstellt)],['Gestartet',voll(d.gestartet)],['Fertig',voll(d.fertig)],['Dauer',d.dauer_s!=null?mm(+d.dauer_s)+' min':'–'],['Ergebnis-Code',d.fertig?rcText(d.rc==null?null:+d.rc):'–']];
  return`<div class="dt"><dl class="dg">${zeilen.map(([a,b])=>`<dt>${a}</dt><dd>${esc(String(b??'–'))}</dd>`).join('')}</dl>`+
-  (d.antwort?`<h5>Antwort von Clawbot</h5><div class="dp">${esc(d.antwort)}</div>`:'')+
+  (d.antwort?`<h5>Antwort von ${esc(WORKER)}</h5><div class="dp">${esc(d.antwort)}</div>`:'')+
   `<details><summary class="mut sm">Auftragstext anzeigen</summary><div class="dp">${esc(d.text||'')}</div></details><div class="mut sm" style="margin-top:8px">Datei: ${esc(((window.CFG||{}).warteschlange||'')+'/'+d.status+'/'+d.id+'.json')}</div></div>`}
 function zeile(j,heute){
  const k=j.kategorie;let ico,meta,sub='';
