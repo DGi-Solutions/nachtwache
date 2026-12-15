@@ -3,24 +3,31 @@
 #
 #   ./install.sh                 installiert Dateien und Dienste; Dashboard startet, sobald config.json angepasst ist
 #   ./install.sh --demo          installiert mit Testdaten (sofort sichtbar, keine eigene Quelle nötig)
-#   Optionen: --port N (Standard 8787)  --no-menubar  --prefix ORDNER  --no-launchd
+#   Optionen: --port N (Standard 8787)  --no-menubar  --build-menubar (aus Quelltext bauen statt fertige Datei)
+#             --prefix ORDNER  --no-launchd
 set -euo pipefail
 
-DEMO=0; PORT=8787; MENUBAR=1; LAUNCHD=1
+DEMO=0; PORT=8787; MENUBAR=1; LAUNCHD=1; BUILD_MB=0
 PREFIX="${CLAWBOT_PREFIX:-$HOME/.local/share/clawbot-dashboard}"
 while [ $# -gt 0 ]; do
   case "$1" in
     --demo) DEMO=1 ;;
     --port) PORT="${2:?--port braucht eine Zahl}"; shift ;;
     --no-menubar) MENUBAR=0 ;;
+    --build-menubar) BUILD_MB=1 ;;
     --no-launchd) LAUNCHD=0 ;;
     --prefix) PREFIX="${2:?--prefix braucht einen Ordner}"; shift ;;
-    -h|--help) sed -n '2,8p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,9p' "$0"; exit 0 ;;
     *) echo "Unbekannte Option: $1" >&2; exit 2 ;;
   esac
   shift
 done
 case "$PORT" in ''|*[!0-9]*) echo "Port muss eine Zahl sein." >&2; exit 2 ;; esac
+# Zielordner prüfen: absolut, ohne ".." und weder / noch der Benutzerordner noch ein Oberordner davon
+case "$PREFIX" in /*) ;; *) echo "--prefix muss ein absoluter Pfad sein." >&2; exit 2 ;; esac
+case "$PREFIX" in *"/../"*|*"/.."|*"/./"*|*$'\n'*) echo "--prefix: ungültiger Pfad." >&2; exit 2 ;; esac
+while [ "${PREFIX%/}" != "$PREFIX" ]; do PREFIX="${PREFIX%/}"; done
+case "$HOME/" in "$PREFIX"/*) echo "--prefix darf nicht der Benutzerordner oder ein Oberordner davon sein." >&2; exit 2 ;; esac
 
 [ "$(uname)" = "Darwin" ] || { echo "Dieser Installer ist für macOS. Unter Linux: python3 server.py (siehe README)." >&2; exit 1; }
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -39,6 +46,7 @@ done
 APP="$PREFIX/app"; LA="$HOME/Library/LaunchAgents"; UID_="$(id -u)"
 echo "Installiere nach: $PREFIX (Python: $PY)"
 mkdir -p "$APP" "$PREFIX/daten" "$LA"; chmod 700 "$PREFIX/daten"
+touch "$PREFIX/.clawbot-dashboard-install"   # Markierung: nur dann entfernt uninstall.sh den Ordner
 for f in server.py auftraege.py verlauf.py konfig.py index.html preise.json LICENSE; do
   [ -f "$SRC/$f" ] && install -m 644 "$SRC/$f" "$APP/$f"
 done
@@ -74,7 +82,7 @@ fi
 MB=0
 if [ "$MENUBAR" = 1 ]; then
   mkdir -p "$PREFIX/menubar"
-  if [ -f "$SRC/menubar/clawbot-menue" ] && lipo -archs "$SRC/menubar/clawbot-menue" 2>/dev/null | grep -qw "$(uname -m)"; then
+  if [ "$BUILD_MB" = 0 ] && [ -f "$SRC/menubar/clawbot-menue" ] && lipo -archs "$SRC/menubar/clawbot-menue" 2>/dev/null | grep -qw "$(uname -m)"; then
     install -m 755 "$SRC/menubar/clawbot-menue" "$PREFIX/menubar/clawbot-menue"; MB=1
   elif [ -f "$SRC/menubar/main.swift" ] && command -v swiftc >/dev/null 2>&1; then
     echo "Baue Menüleisten-App …"
@@ -83,23 +91,23 @@ if [ "$MENUBAR" = 1 ]; then
     echo "Hinweis: keine Menüleisten-App gefunden und kein Swift-Compiler vorhanden (übersprungen)."
   fi
 fi
-# Aus dem Internet geladene Dateien tragen eine Quarantäne-Markierung; für unsere eigenen Dateien entfernen
-xattr -dr com.apple.quarantine "$PREFIX" 2>/dev/null || true
+# Aus dem Internet geladene Dateien tragen eine Quarantäne-Markierung; sie wird nur von den installierten Programmdateien
+# entfernt (nicht vom ganzen Zielordner). Die Echtheit der fertigen Menüleisten-App stützt sich auf die Prüfsumme des Releases
+# (shasum -a 256 -c ...sha256); wer ihr nicht traut, nutzt --build-menubar.
+xattr -dr com.apple.quarantine "$APP" 2>/dev/null || true
+[ -f "$PREFIX/menubar/clawbot-menue" ] && xattr -d com.apple.quarantine "$PREFIX/menubar/clawbot-menue" 2>/dev/null || true
 
-plist() { # Label, Argumente..., optional Umgebung via ENV_PORT
+plist() { # Label, Programm und Argumente; geschrieben mit plistlib (maskiert Sonderzeichen korrekt)
   local label="$1"; shift
-  { echo '<?xml version="1.0" encoding="UTF-8"?>'
-    echo '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">'
-    echo '<plist version="1.0"><dict>'
-    echo "  <key>Label</key><string>$label</string>"
-    echo '  <key>ProgramArguments</key><array>'
-    for a in "$@"; do echo "    <string>$a</string>"; done
-    echo '  </array>'
-    echo "  <key>EnvironmentVariables</key><dict><key>CLAWBOT_DASHBOARD_CONFIG</key><string>$CFG</string><key>CLAWBOT_PORT</key><string>$PORT</string></dict>"
-    echo "  <key>WorkingDirectory</key><string>$APP</string>"
-    echo '  <key>RunAtLoad</key><true/><key>KeepAlive</key><true/><key>ProcessType</key><string>Background</string>'
-    echo "  <key>StandardErrorPath</key><string>$PREFIX/daten/$label.err</string>"
-    echo '</dict></plist>'; } > "$LA/$label.plist"
+  "$PY" -I - "$LA/$label.plist" "$label" "$CFG" "$PORT" "$APP" "$PREFIX/daten/$label.err" "$@" <<'PYEOF'
+import plistlib, sys
+pfad, label, cfg, port, app, err, *args = sys.argv[1:]
+d = {"Label": label, "ProgramArguments": args, "WorkingDirectory": app, "RunAtLoad": True, "KeepAlive": True,
+     "ProcessType": "Background", "StandardErrorPath": err,
+     "EnvironmentVariables": {"CLAWBOT_DASHBOARD_CONFIG": cfg, "CLAWBOT_PORT": port}}
+with open(pfad, "wb") as f:
+    plistlib.dump(d, f)
+PYEOF
 }
 
 if [ "$LAUNCHD" = 1 ]; then

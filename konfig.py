@@ -72,7 +72,9 @@ def befehl(*args):
            "-o", "UserKnownHostsFile=" + os.path.expanduser(s["known_hosts"]), "-o", "StrictHostKeyChecking=yes"]
     if s["key"]:
         cmd += ["-i", os.path.expanduser(s["key"]), "-o", "IdentitiesOnly=yes"]
-    return cmd + [s["host"], " ".join(shlex.quote(a) for a in args)]
+    if s["host"].startswith("-"):
+        raise SystemExit("config.json: ssh.host darf nicht mit \"-\" beginnen.")
+    return cmd + ["--", s["host"], " ".join(shlex.quote(a) for a in args)]
 
 
 def seiten_konfig():

@@ -34,6 +34,7 @@ die `id` hat die Form `wJJJJMMTT-HHMMSS-xxxxxx` (sechs Hexziffern).
 | `modus`, `repo`, `frist` (Sekunden), `erstellt`, `gestartet`, `fertig`, `dauer_s`, `versuch`, `wiederholt` | Metadaten |
 | `text` | Auftragstext; eine Zeile `Ziel: …` dient als Titel |
 | `antwort` | Ergebnis des Arbeiters |
+| `fortschritt` | Optional, nur im Ordner `laeuft/`: vom Arbeiter selbst gemeldeter Stand `{"pct": 35, "schritt": "Entwurf geschrieben", "rest_s": 900, "stand": "2026-12-15T14:31:00+01:00"}`. `pct` ganze Zahl 0–100, `schritt` Text (max. 120 Zeichen), `rest_s` geschätzte Restdauer in Sekunden oder `null`, `stand` Zeitpunkt der Meldung mit Zeitzone. Alle Felder sind optional; ungültige Werte werden verworfen. Das Dashboard zeigt sie unter dem Zeitbalken (ab 10 Minuten ohne neue Meldung als „veraltet“ markiert). Der Arbeiter sollte atomar schreiben (temporäre Datei, dann umbenennen) |
 | `rc` | 0 = fertig; `-15` = abgebrochen (Frist oder Stopp); jeder andere Wert = Fehler |
 
 Zuordnung der Kategorien: `laeuft/` → läuft; `neu/` → wartend (oder Nacht); `fertig/` mit `rc` 0 → fertig, sonst Fehler.

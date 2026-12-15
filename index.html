@@ -53,6 +53,16 @@ table.ws td.pj{border-left:3px solid transparent;padding-left:7px}
 .hero .hk{display:flex;align-items:center;gap:6px;font-size:11px;letter-spacing:.08em;font-weight:700;color:var(--pc);margin-bottom:4px}.hero .hk span{margin-right:6px}
 .hero .ht{font-size:17px;font-weight:600;line-height:1.3;margin-bottom:10px}
 .hero .hm{display:flex;justify-content:space-between;color:var(--mut);font-size:12px;margin-top:6px}.hero .hm b{color:var(--tx)}.hero .hm b.warn{color:var(--warn)}
+.fort{margin-top:12px;padding-top:10px;border-top:1px dashed var(--ln)}
+.fort .fk{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:12px;color:var(--mut)}
+.fort .fk b{color:var(--tx);font-size:15px}
+.fort .fb{position:relative;height:14px;background:var(--ln);border-radius:7px;overflow:hidden;margin:6px 0 4px}
+.fort .fb i{display:block;height:100%;border-radius:7px;background:linear-gradient(90deg,color-mix(in srgb,var(--pc) 70%,transparent),var(--pc));transition:width 1.2s ease}
+.fort .fb::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.28) 50%,transparent 70%);background-size:200% 100%;animation:fglanz 2.2s linear infinite}
+.fort.alt .fb::after{animation:none}.fort.alt .fb i{opacity:.45}
+@keyframes fglanz{from{background-position:200% 0}to{background-position:-200% 0}}
+.fort .fs{font-size:13px;line-height:1.4}.fort .fm{font-size:12px;color:var(--mut);margin-top:2px}
+.fort.leer{color:var(--mut);font-size:12px}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--ln);margin-bottom:10px;overflow-x:auto}
 .tb{appearance:none;background:none;border:0;border-bottom:2px solid transparent;color:var(--mut);font:inherit;font-size:14px;padding:8px 14px;cursor:pointer;display:flex;gap:8px;align-items:baseline;white-space:nowrap;margin-bottom:-1px}
 .tb b{font-size:12px;background:var(--ln);color:var(--tx);border-radius:10px;padding:0 8px;font-weight:600}.tb.on{color:var(--tx);border-bottom-color:var(--ac);font-weight:600}
@@ -90,11 +100,12 @@ table.ws td.pj{border-left:3px solid transparent;padding-left:7px}
 <details class="card sek" id="s-g3" open><summary>CPU-Last und Druck (<span class="vlt">2 h</span>)</summary><div class="leg"><b style="background:var(--warn)"></b>Last<b style="background:var(--ac2)"></b>Druck %</div><svg id="g3" viewBox="0 0 600 120" preserveAspectRatio="none"></svg><div class="ax"><span class="a0">–</span><span class="am"></span><span class="a1">jetzt</span></div></details>
 <script>
 const $=id=>document.getElementById(id);
-const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mio=x=>x==null?'–':n(x/1e6,2)+' Mio.';
 const n=(x,d=0)=>x==null?'–':Number(x).toLocaleString('de-DE',{maximumFractionDigits:d,minimumFractionDigits:d});
 const mm=s=>s==null?'–':Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');
-function kachel(l,v,s,c,big){return `<div class="card${big?' big':''}"><div class="l">${l}</div><div class="v ${c||''}">${v}</div><div class="s">${s||''}</div></div>`}
+/* kachel(): l wird maskiert; v und s enthalten absichtlich HTML – dynamische Werte dort nur über n(), mio(), eur() oder esc() einsetzen. */
+function kachel(l,v,s,c,big){return `<div class="card${big?' big':''}"><div class="l">${esc(l)}</div><div class="v ${c||''}">${v}</div><div class="s">${s||''}</div></div>`}
 function line(svg,series,max){const W=600,H=120;let o='';for(const[s,c]of series){if(s.length<2)continue;const m=max||Math.max(1,...s)*1.1;
 o+=`<polyline fill="none" stroke="var(${c})" stroke-width="2" vector-effect="non-scaling-stroke" points="${s.map((y,i)=>(i/(s.length-1)*W).toFixed(1)+','+(H-Math.min(y,m)/m*H).toFixed(1)).join(' ')}"/>`}
 svg.innerHTML=o||'<text x="10" y="60" fill="var(--mut)">noch zu wenig Verlauf</text>'}
@@ -128,7 +139,15 @@ function renderLauf(w){
  const a=(w.laeuft||[])[0];
  if(!a){$('wsLauf').innerHTML='<div class="hero leer">Läuft gerade nichts.</div>';return}
  const k=pjOf(a),pr=Math.min(100,a.laeuft_s/a.frist_s*100),spät=pr>=85;
- $('wsLauf').innerHTML=`<div class="hero" style="--pc:var(${PJ[k][1]})"><div class="hk"><span>LÄUFT JETZT</span>${dot(k)} ${PJ[k][0]}</div><div class="ht">${esc(a.ziel)}</div><div class="bar"><i style="width:${pr}%;background:${spät?'var(--warn)':'var(--pc)'}"></i></div><div class="hm"><span>seit ${mm(a.laeuft_s)} von ${mm(a.frist_s)} min · ${esc(a.modus)}</span><b class="${spät?'warn':''}">${n(pr,0)} %</b></div></div>`}
+ const fz=(AUF.find(x=>x.id===a.id)||{}).fortschritt;
+ $('wsLauf').innerHTML=`<div class="hero" style="--pc:var(${PJ[k][1]})"><div class="hk"><span>LÄUFT JETZT</span>${dot(k)} ${PJ[k][0]}</div><div class="ht">${esc(a.ziel)}</div><div class="bar"><i style="width:${pr}%;background:${spät?'var(--warn)':'var(--pc)'}"></i></div><div class="hm"><span>seit ${mm(a.laeuft_s)} von ${mm(a.frist_s)} min · ${esc(a.modus)}</span><b class="${spät?'warn':''}">${n(pr,0)} %</b></div>${fortHtml(fz)}</div>`}
+function fortHtml(f){
+ if(!f)return'<div class="fort leer">Clawbot meldet noch keinen eigenen Fortschritt.</div>';
+ const t=Date.parse(f.stand),alt=isNaN(t)?null:Math.max(0,Math.round((Date.now()-t)/60000)),veraltet=alt!=null&&alt>=10;
+ const rest=f.rest_s==null?'Restdauer unbekannt':'noch ca. '+(f.rest_s>=3600?n(f.rest_s/3600,1)+' h':Math.max(1,Math.round(f.rest_s/60))+' min');
+ const eta=f.rest_s!=null&&alt!=null&&!veraltet?' · fertig gegen '+new Date(t+f.rest_s*1000).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr':'';
+ return`<div class="fort${veraltet?' alt':''}"><div class="fk"><span>Fortschritt laut Clawbot</span><b>${n(f.pct)} %</b></div><div class="fb"><i style="width:${n(f.pct)}%"></i></div>`+
+  `<div class="fs">${f.schritt?esc(f.schritt):'<span class="mut">kein Schritt genannt</span>'}</div><div class="fm">${esc(rest)}${esc(eta)}${alt==null?'':esc(' · letzte Meldung vor '+(alt<1?'weniger als 1':alt)+' min')}${veraltet?' · <b class="warn">Meldung veraltet</b>':''}</div></div>`}
 function detailHtml(j){
  const d=DET[j.id];if(!d)return'<div class="dt mut">lädt …</div>';if(d.fehler)return`<div class="dt mut">${esc(d.fehler)}</div>`;
  const zeilen=[['Auftrags-ID',d.id],['Projekt',PJ[pjOf(d)][0]+' ('+esc(d.von||'–')+')'],['Modus',d.modus],['Repository',d.repo||'–'],['Priorität',d.prio],['Frist',d.frist?mm(+d.frist)+' min':'–'],['Versuch',(d.versuch||1)+(d.wiederholt?' (wiederholt)':'')],...(d.grund?[['Einordnung',d.grund+(d.ersetzt_durch?' – Nachfolger: '+d.ersetzt_durch:'')]]:[]),['Erstellt',voll(d.erstellt)],['Gestartet',voll(d.gestartet)],['Fertig',voll(d.fertig)],['Dauer',d.dauer_s!=null?mm(+d.dauer_s)+' min':'–'],['Ergebnis-Code',d.fertig?rcText(d.rc==null?null:+d.rc):'–']];
@@ -210,7 +229,7 @@ function draw(r){
   kachel('Ø Ausgabe Tok/s, Stundenmittel',st.length?n(mw(st,'aus_tok_s'),1):'–','letzte '+mins+' min (inkl. Leerlauf) · nur aktiv Ø '+(akt.length?n(mw(akt,'aus_tok_s'),1):'–')+' (aktiv '+n(st.length?akt.length/st.length*100:0,0)+' % der Zeit)<br>Einlesen Ø '+(st.length?n(mw(st,'ein_tok_s'),0):'–')+' tok/s')+
   kachel('Einlesen Tok/s (letzte)',n(t.letzte_ein.tok_s,0),n(t.letzte_ein.token)+' Token')+
   kachel('Tokens heute',mio(t.heute_ein)+' / '+mio(t.heute_aus),'ein / aus · '+n(t.heute_anfragen)+' Anfragen')+
-  kachel('Tokens gesamt',r.gesamt?mio(r.gesamt.ein)+' / '+mio(r.gesamt.aus):'–',r.gesamt&&r.gesamt.seit?'ein / aus · '+n(r.gesamt.anfragen)+' Anfragen · ab '+r.gesamt.seit.split('-').reverse().join('.')+' ('+r.gesamt.tage+' Tage, Untergrenze: Ausfälle zählen zu wenig)':'')+
+  kachel('Tokens gesamt',r.gesamt?mio(r.gesamt.ein)+' / '+mio(r.gesamt.aus):'–',r.gesamt&&r.gesamt.seit?'ein / aus · '+n(r.gesamt.anfragen)+' Anfragen · ab '+esc(r.gesamt.seit.split('-').reverse().join('.'))+' ('+n(r.gesamt.tage)+' Tage, Untergrenze: Ausfälle zählen zu wenig)':'')+
   kachel('Kontext (letzte Anfrage)',n(t.kontext_token),'von '+n((k.modell[0]||{}).kontext)+' Token')+
   kachel('GPU °C',n(g.temp_c)+' °C',`grün <72, gelb <83, rot ≥83; ab 86 bricht der Proxy ab`,gc)+
   kachel('GPU Auslastung',n(g.auslastung_pct)+' %',`VRAM ${n(g.vram_mib)} / ${n(g.vram_gesamt_mib)} MiB · ${n(g.leistung_w,0)} W · ${n(g.takt_mhz)} MHz`)+
@@ -219,7 +238,7 @@ function draw(r){
     if(nl.fehler)return kachel('NAS-Lüfter','–','Abruf-Fehler: '+esc(nl.fehler),'warn');
     const col={normal:'',warm:'warn',capped:'warn',notfall:'bad'}[nl.stufe]||'';const bg={normal:'var(--ln)',warm:'color-mix(in srgb,var(--warn) 25%,transparent)',capped:'color-mix(in srgb,#e8742a 30%,transparent)',notfall:'color-mix(in srgb,var(--bad) 30%,transparent)'}[nl.stufe]||'var(--ln)';
     return `<div class="card" title="${esc(nl.grund||'')}"><div class="l">NAS-Lüfter</div><div class="v ${col}">${n(nl.rpm)} <span style="font-size:14px;font-weight:400">U/min</span></div><div class="s"><span class="pill" style="background:${bg}">${esc(nl.stufe)}</span> System ${n(nl.system_c)} °C · NVMe ${n(nl.nvme_c)} °C · HDD ${n(nl.hdd_c)} °C<br>Stand ${new Date(nl.stand).toLocaleTimeString('de-DE')}${nl.grund?' · '+esc(nl.grund):''}</div></div>`})()+
-  kachel('CPU-Last',n(s.last[0],1)+' / '+s.kerne,`5 min ${n(s.last[1],1)} · 15 min ${n(s.last[2],1)} · Druck ${n(s.cpu_druck_pct,0)} %`,cc)+
+  kachel('CPU-Last',n(s.last[0],1)+' / '+n(s.kerne),`5 min ${n(s.last[1],1)} · 15 min ${n(s.last[2],1)} · Druck ${n(s.cpu_druck_pct,0)} %`,cc)+
   kachel('RAM frei',n(s.ram_frei_gib,1)+' GiB','von '+n(s.ram_gesamt_gib,1)+' GiB · Swap '+n(s.swap_belegt_gib,1)+' GiB',s.swap_belegt_gib>4?'warn':'');
  const e=r.ersparnis,eur=v=>n(v,2)+' €';
  const teile=t=>`Ausgabetokens ${eur(t.aus)} + Eingabetokens ${eur(t.ein_cache)}<br>Eingabetokens zum vollen Preis ${eur(t.ein_voll)} → Summe ${eur(t.aus+t.ein_voll)}`;
@@ -227,12 +246,12 @@ function draw(r){
   `<div class="s" style="color:var(--mut);margin-bottom:8px">Gegenwert zu Claude-API-Preisen (${esc(e.modell)})</div>
   <div class="grid" style="margin:0 0 8px">
    ${kachel('Heute (seit 0 Uhr)',eur(e.heute[0]),teile(e.teile_heute),'ok')}
-   ${kachel('Dieser Monat bisher',eur(e.monat[0]),teile(e.teile_monat)+'<br>seit '+e.monat_seit.split('-').reverse().join('.')+', '+e.tage+' Tag'+(e.tage==1?'':'e')+' erfasst','ok')}
+   ${kachel('Dieser Monat bisher',eur(e.monat[0]),teile(e.teile_monat)+'<br>seit '+esc(e.monat_seit.split('-').reverse().join('.'))+', '+n(e.tage)+' Tag'+(e.tage==1?'':'e')+' erfasst','ok')}
    ${kachel('Anteil am Claude-Abo ('+n(e.plan_eur)+' €/Monat)',n(e.monat[0]/e.plan_eur*100,0)+' %','bei vollem Eingabepreis '+n(e.monat[1]/e.plan_eur*100,0)+' %')}
   </div>
   <div class="s" style="color:var(--mut);font-size:12px">Die große Zahl rechnet die Eingabetokens zum günstigen Cache-Lesepreis (realistisch, weil Agenten ihren Kontext ständig wiederholen) plus die Ausgabetokens zum vollen Preis. Zum Vergleich steht dabei, was herauskäme, wenn alle Eingabetokens voll bezahlt würden. Kurs ${n(e.kurs,3)} €/$. Der Claude-Abo ist eine Pauschale: Das ist ein Gegenwert zu Listenpreisen, keine Barersparnis, und gilt nur für Arbeit, die sonst Claude gemacht hätte. Annahmen in preise.json.</div>`;
  const dt=x=>`<span class="pill ${x==='active'?'ok':'bad'}">${esc(x)}</span>`;
- $('ki').innerHTML=`<p style="margin:0 0 8px">${k.emergency?'<b class="bad">NOTFALL</b>':'<b class="ok">kein Notfall</b>'} · aktiv ${k.active_generations} · wartend ${k.queued_generations}</p>
+ $('ki').innerHTML=`<p style="margin:0 0 8px">${k.emergency?'<b class="bad">NOTFALL</b>':'<b class="ok">kein Notfall</b>'} · aktiv ${n(k.active_generations)} · wartend ${n(k.queued_generations)}</p>
   <p style="margin:0 0 8px">${Object.entries(k).filter(([a,b])=>typeof b==='string').map(([a,b])=>esc(a)+' '+dt(b)).join(' ')}</p>
   <p style="margin:0" class="s">${k.modell.map(m=>esc(m.name)+' ('+n(m.kontext)+')').join('<br>')||'kein Modell geladen'}</p>`;
  $('nacht').textContent=d.nacht||'–';

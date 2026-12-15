@@ -24,6 +24,7 @@ everything on `127.0.0.1`. The UI is in German. Try it without any setup: see "D
 - Quelle per SSH (ein Rechner mit dem Sammler) oder lokal (Dateien auf demselben Rechner, z. B. für die Demo).
 - Diagramme mit Zeitbereich 30 min bis 7 Tage; der Verlauf wird lokal in SQLite gespeichert (8 Tage).
 - Warteschlange mit Reitern, Projektfilter, Suche und Einzelansicht; wieder eingereihte Aufträge gelten nicht als Fehler.
+- Laufender Auftrag mit Zeitbalken und, wenn der Arbeiter es meldet, einem zweiten Balken mit seinem **selbst gemeldeten Fortschritt** (Prozent, ungefähre Restdauer, aktueller Schritt); Format in `docs/datenformat.md`.
 - „Ersparnis“-Rechnung: Gegenwert der lokalen Tokens zu Listenpreisen (`preise.json`), ausdrücklich keine Barersparnis.
 - Menüleisten-App (Swift/AppKit) mit Kurzstatus.
 

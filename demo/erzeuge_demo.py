@@ -5,7 +5,7 @@ Schreibt in demo/daten/:  status.json (wird alle 5 s aktualisiert)  und  queue/{
 Aufruf:  python3 demo/erzeuge_demo.py            # läuft dauerhaft, Strg+C beendet
          python3 demo/erzeuge_demo.py --einmal   # schreibt nur einmal
 """
-import datetime, json, math, os, random, sys, time
+import datetime, glob, json, math, os, random, sys, time
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 ZIEL = os.path.join(HIER, "daten")
@@ -88,6 +88,21 @@ def messpunkt(t):
             "last": round(max(0.2, 1.7 + 0.5 * a + 0.15 * _rausch(t, 6)), 2), "cpu_druck": round(max(0, 1.0 + 0.4 * a + 0.1 * _rausch(t, 7)), 2)}
 
 
+SCHRITTE = [(0, "Aufgabe gelesen, Plan erstellt"), (25, "Material gesammelt"), (50, "Entwurf geschrieben"), (75, "Entwurf wird geprüft"), (90, "Letzte Korrekturen")]
+
+
+def melde_fortschritt(t0):
+    """Demo: der laufende Auftrag meldet seinen Fortschritt selbst (so macht es auch ein echter Arbeiter)."""
+    zyklus = 300.0
+    pos = ((time.time() - t0) % zyklus) / zyklus
+    pct = int(6 + 88 * pos)
+    schritt = [s for p, s in SCHRITTE if pct >= p][-1]
+    for f in glob.glob(os.path.join(QUEUE, "laeuft", "*.json")):
+        j = json.load(open(f))
+        j["fortschritt"] = {"pct": pct, "schritt": schritt, "rest_s": int((1 - pos) * zyklus), "stand": iso(datetime.datetime.now().astimezone())}
+        tmp = f + ".tmp"; json.dump(j, open(tmp, "w")); os.replace(tmp, f)
+
+
 def status(verlauf, zaehler):
     jetzt = datetime.datetime.now().astimezone()
     laeuft, neu, fertig = lies("laeuft"), lies("neu"), lies("fertig")
@@ -140,6 +155,7 @@ if __name__ == "__main__":
     while True:
         verlauf.append(messpunkt(time.time()))
         zaehler["ein"] += 9000; zaehler["aus"] += 450; zaehler["n"] += 1
+        melde_fortschritt(t0)
         schreibe(status(verlauf, zaehler))
         if "--einmal" in sys.argv:
             break

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Clawbot-Dashboard: nur lesend, nur 127.0.0.1. Holt status.json (per SSH oder lokal) alle 5 s."""
-import json, os, sys, subprocess, threading, time, http.server, datetime, urllib.parse
+import json, os, re, secrets, sys, subprocess, threading, time, http.server, datetime, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import konfig, auftraege, verlauf
 
@@ -8,6 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CMD = konfig.befehl("cat", konfig.STATUS_JSON)
 PREISE = next((p for p in (os.path.join(konfig.BASE_DIR, "preise.json"), os.path.join(HERE, "preise.json")) if os.path.exists(p)), os.path.join(HERE, "preise.json"))
 TAGE = os.path.join(konfig.DATEN, "tageswerte.json")
+POLL_PAUSE = 5
 state = {"daten": None, "geholt": 0, "fehler": "noch keine Daten"}
 lock = threading.Lock()
 
@@ -28,7 +29,7 @@ def poll():
         except Exception as e:
             with lock:
                 state["fehler"] = f"{type(e).__name__}: {e}"[:140]
-        time.sleep(5)
+        time.sleep(POLL_PAUSE)
 
 def tage_lokal():
     try: return json.load(open(TAGE))
@@ -37,12 +38,28 @@ def tage_lokal():
 def tage_laden():
     return tage_lokal()
 
+def datum_ok(stand):
+    """Nur ein echtes Datum (JJJJ-MM-TT) innerhalb von +-2 Tagen um heute gilt; alles andere wird ignoriert."""
+    try:
+        m = re.fullmatch(r"(\d{4}-\d{2}-\d{2})(?:[T ]\d{2}:\d{2}[0-9:.,+\-Zz]*)?", str(stand))
+        if not m:
+            return None
+        tag = m.group(1)
+        if abs((datetime.date.fromisoformat(tag) - datetime.date.today()).days) > 2:
+            return None
+        return tag
+    except Exception:
+        return None
+
+
 def tage_merken(d):
     """Tageswerte (heute_ein/aus/anfragen) je Datum, monoton wachsend, damit die Monatssumme stimmt."""
     try:
-        t = d["tokens"]; tag = d["stand"][:10]
+        t = d["tokens"]; tag = datum_ok(d.get("stand"))
+        if not tag:
+            return
         tage = tage_lokal(); alt = tage.get(tag, {})
-        neu = {k: max(int(t.get(f"heute_{k}", 0) or 0), int(alt.get(k, 0))) for k in ("ein", "aus", "anfragen")}
+        neu = {k: max(0, int(t.get(f"heute_{k}", 0) or 0), int(alt.get(k, 0))) for k in ("ein", "aus", "anfragen")}
         if neu != alt:
             tage[tag] = neu
             tmp = TAGE + ".tmp"; json.dump(tage, open(tmp, "w")); os.replace(tmp, TAGE)
@@ -53,7 +70,7 @@ def ersparnis(d):
     """Gegenwert der lokal erzeugten Token zu Claude-API-Preisen. Spanne: unten Eingabe zum Cache-Lesepreis, oben zum vollen Preis."""
     try:
         c = json.load(open(PREISE)); m = c["modelle"][c["modell"]]; kurs = float(c["usd_eur"])
-        tage = tage_laden(); heute = d["stand"][:10]; monat = heute[:7]
+        tage = tage_laden(); heute = datum_ok(d.get("stand")) or datetime.date.today().isoformat(); monat = heute[:7]
         def teile(ein, aus):
             return {"aus": round(aus / 1e6 * m["aus"] * kurs, 2), "ein_cache": round(ein / 1e6 * m["cache"] * kurs, 2),
                     "ein_voll": round(ein / 1e6 * m["ein"] * kurs, 2)}
@@ -69,10 +86,21 @@ def ersparnis(d):
     except Exception as e:
         return {"fehler": str(e)[:100]}
 
-def seite_html():
+def seite_html(nonce):
+    """Seite mit eingebetteter Konfiguration; jedes <script> trägt die Nonce dieser Antwort (Content-Security-Policy)."""
     h = open(os.path.join(HERE, "index.html"), encoding="utf-8").read()
     cfg = "<script>window.CFG=" + json.dumps(konfig.seiten_konfig(), ensure_ascii=False).replace("<", "\\u003c") + ";</script>"
-    return h.replace("<!--CFG-->", cfg).encode("utf-8")
+    return h.replace("<!--CFG-->", cfg).replace("<script>", f'<script nonce="{nonce}">').encode("utf-8")
+
+
+CSP_DATEN = "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+
+
+def csp_seite(nonce):
+    # Skripte nur mit Nonce (keine Inline-Handler, kein eval). style-src 'unsafe-inline' ist nötig, weil die Seite
+    # style-Attribute setzt; ohne externe Ziele (img nur data:, connect nur eigene Adresse) bleibt CSS-Einschleusung folgenlos.
+    return (f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; "
+            "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 
 
 class H(http.server.BaseHTTPRequestHandler):
@@ -81,6 +109,11 @@ class H(http.server.BaseHTTPRequestHandler):
         # Schutz vor DNS-Rebinding: nur die eigenen Adressen als Host zulassen
         if (self.headers.get("Host") or "").strip().lower() not in konfig.ERLAUBTE_HOSTS:
             self.send_error(421, "Misdirected Request"); return
+        pfad = self.path.split("?")[0]
+        # Fremde Seiten dürfen die Schnittstellen nicht anstoßen (Sec-Fetch-Site: cross-site/same-site); Seitenaufruf bleibt frei
+        if pfad not in ("/", "/index.html") and (self.headers.get("Sec-Fetch-Site") or "same-origin") not in ("same-origin", "none"):
+            self.send_error(403, "Forbidden"); return
+        nonce = None
         if self.path.split("?")[0] == "/status":
             with lock:
                 st = dict(state)
@@ -107,14 +140,14 @@ class H(http.server.BaseHTTPRequestHandler):
             body = json.dumps(auftraege.detail((params.get("id") or [""])[0]), ensure_ascii=False).encode()
             ctype = "application/json; charset=utf-8"
         elif self.path.split("?")[0] in ("/", "/index.html"):
-            body = seite_html(); ctype = "text/html; charset=utf-8"
+            nonce = secrets.token_urlsafe(16); body = seite_html(nonce); ctype = "text/html; charset=utf-8"
         else:
             self.send_error(404); return
         self.send_response(200)
         self.send_header("Content-Type", ctype); self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff"); self.send_header("X-Frame-Options", "DENY")
         self.send_header("Referrer-Policy", "no-referrer")
-        self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+        self.send_header("Content-Security-Policy", csp_seite(nonce) if nonce else CSP_DATEN)
         self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
 
 if __name__ == "__main__":

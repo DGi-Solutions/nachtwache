@@ -11,39 +11,59 @@ BASE = konfig.befehl("python3", "-")
 ID_RE = re.compile(r"^w\d{8}-\d{6}-[0-9a-f]{6}$")
 
 REMOTE_LISTE = r'''
-import json, glob, re
+import json, glob, re, os
 B = @@BASIS@@
+ID = re.compile(r"^w\d{8}-\d{6}-[0-9a-f]{6}$")
 def zahl(x):
     try: return int(float(x))
     except Exception: return None
+def txt(x, n=300):
+    return x[:n] if isinstance(x, str) else None
+def fortschritt(f):
+    """Selbst gemeldeter Fortschritt des Arbeiters: {pct 0-100, schritt, rest_s, stand}; alles andere wird verworfen."""
+    if not isinstance(f, dict): return None
+    p = f.get("pct")
+    if isinstance(p, bool) or not isinstance(p, (int, float)) or p != p: return None
+    r = f.get("rest_s")
+    r = int(r) if isinstance(r, (int, float)) and not isinstance(r, bool) and r == r and 0 <= r <= 10 * 86400 else None
+    return {"pct": max(0, min(100, int(p))), "schritt": txt(f.get("schritt"), 120), "rest_s": r, "stand": txt(f.get("stand"), 40)}
 out = []
 for st in ("laeuft", "neu", "fertig"):
     for f in glob.glob(B + "/" + st + "/*.json"):
-        try: j = json.load(open(f))
-        except Exception: continue
-        t = j.get("text") or ""
-        m = re.search(r"^Ziel:[ \t]*(.+)$", t, re.M)
-        if m: ziel = m.group(1).strip()
-        else: ziel = (t.strip().split("\n")[0] if t.strip() else str(j.get("id")))
-        kurz = ""
-        for z in str(j.get("antwort") or "").splitlines():
-            z = z.strip().strip("*#- ").strip()
-            if z: kurz = z[:200]; break
-        out.append({"id": j.get("id"), "status": st, "prio": j.get("prio"), "fenster": j.get("fenster"),
-                    "von": j.get("von"), "modus": j.get("modus"), "repo": j.get("repo"), "ziel": ziel[:300],
-                    "frist_s": zahl(j.get("frist")), "erstellt": j.get("erstellt"), "gestartet": j.get("gestartet"),
-                    "fertig": j.get("fertig"), "rc": zahl(j.get("rc")), "dauer_s": zahl(j.get("dauer_s")),
-                    "versuch": zahl(j.get("versuch")), "wiederholt": bool(j.get("wiederholt")), "kurz": kurz})
+        try:
+            if os.path.getsize(f) > 2000000: continue
+            j = json.load(open(f))
+            if not isinstance(j, dict) or not ID.match(str(j.get("id"))): continue
+            t = j["text"] if isinstance(j.get("text"), str) else ""
+            m = re.search(r"^Ziel:[ \t]*(.+)$", t, re.M)
+            if m: ziel = m.group(1).strip()
+            else: ziel = (t.strip().split("\n")[0] if t.strip() else str(j.get("id")))
+            kurz = ""
+            for z in (j["antwort"] if isinstance(j.get("antwort"), str) else "").splitlines():
+                z = z.strip().strip("*#- ").strip()
+                if z: kurz = z[:200]; break
+            out.append({"id": j["id"], "status": st, "prio": txt(j.get("prio"), 40), "fenster": txt(j.get("fenster"), 40),
+                        "von": txt(j.get("von"), 120), "modus": txt(j.get("modus"), 40), "repo": txt(j.get("repo"), 200), "ziel": ziel[:300],
+                        "frist_s": zahl(j.get("frist")), "erstellt": txt(j.get("erstellt"), 40), "gestartet": txt(j.get("gestartet"), 40),
+                        "fertig": txt(j.get("fertig"), 40), "rc": zahl(j.get("rc")), "dauer_s": zahl(j.get("dauer_s")),
+                        "versuch": zahl(j.get("versuch")), "wiederholt": bool(j.get("wiederholt")), "kurz": kurz,
+                        "fortschritt": fortschritt(j.get("fortschritt")) if st == "laeuft" else None})
+        except Exception:
+            continue
 print(json.dumps(out, ensure_ascii=False))
 '''
 
 REMOTE_DETAIL = r'''
-import json, glob, sys
+import json, glob, sys, os
 B = @@BASIS@@
 i = sys.argv[1]
 for st in ("laeuft", "neu", "fertig"):
     for f in glob.glob(B + "/" + st + "/" + i + ".json"):
+        if os.path.getsize(f) > 2000000:
+            print(json.dumps({"fehler": "Datei zu groß (über 2 MB)"})); sys.exit(0)
         j = json.load(open(f))
+        if not isinstance(j, dict):
+            print(json.dumps({"fehler": "ungültiges Format"})); sys.exit(0)
         for k in ("text", "antwort"):
             if isinstance(j.get(k), str) and len(j[k]) > 6000:
                 j[k] = j[k][:6000] + "\n[… gekürzt]"
@@ -55,6 +75,8 @@ print(json.dumps({"fehler": "nicht gefunden"}))
 REMOTE_LISTE = REMOTE_LISTE.replace("@@BASIS@@", json.dumps(konfig.WARTESCHLANGE))
 REMOTE_DETAIL = REMOTE_DETAIL.replace("@@BASIS@@", json.dumps(konfig.WARTESCHLANGE))
 
+LISTE_PAUSE = 10
+_DETAIL = threading.BoundedSemaphore(2)   # höchstens zwei gleichzeitige Einzelabrufe (je einer startet einen Fernbefehl)
 cache = {"jobs": [], "geholt": 0, "fehler": "noch keine Daten"}
 lock = threading.Lock()
 
@@ -124,7 +146,7 @@ def _schleife():
         except Exception as e:
             with lock:
                 cache["fehler"] = f"{type(e).__name__}: {e}"[:140]
-        time.sleep(10)
+        time.sleep(LISTE_PAUSE)
 
 
 def start():
@@ -134,7 +156,12 @@ def start():
 def detail(i):
     if not ID_RE.match(i or ""):
         return {"fehler": "ungültige Kennung"}
-    r = subprocess.run(BASE + [i], input=REMOTE_DETAIL.encode(), capture_output=True, timeout=30)
+    if not _DETAIL.acquire(timeout=5):
+        return {"fehler": "ausgelastet, bitte gleich noch einmal versuchen"}
+    try:
+        r = subprocess.run(BASE + [i], input=REMOTE_DETAIL.encode(), capture_output=True, timeout=30)
+    finally:
+        _DETAIL.release()
     if r.returncode != 0:
         return {"fehler": "SSH: " + r.stderr.decode("utf-8", "replace").strip()[:120]}
     j = json.loads(r.stdout.decode("utf-8"))

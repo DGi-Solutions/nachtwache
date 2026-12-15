@@ -28,5 +28,7 @@ sowie Angriffe, die bereits vollen Zugriff auf Ihr Benutzerkonto voraussetzen.
 
 ## Was wir bereits geprüft haben
 
-Eine erste **interne** Analyse steht in [docs/bedrohungsmodell.md](docs/bedrohungsmodell.md), samt automatischer Tests
-(`python3 -m unittest discover -s tests -v`). Das ist kein unabhängiges Audit und keine Zertifizierung.
+Eine **interne** Analyse steht in [docs/bedrohungsmodell.md](docs/bedrohungsmodell.md), samt automatischer Tests
+(`python3 -m unittest discover -s tests -v`, der Fuzz-Test der Oberfläche braucht Chrome). Der Stand 0.1.0 wurde danach von einer
+zweiten, vom Entwickler getrennten internen Stelle geprüft (0 hohe, 1 mittlere, 8 niedrige Funde); alle Funde sind in 0.1.1
+behoben, die Einzelheiten stehen im Bedrohungsmodell. Das ist kein unabhängiges externes Audit und keine Zertifizierung.
