@@ -245,7 +245,7 @@ function vlBau(){const el=$('vlbar');if(!el)return;
 async function ladeVerlauf(){try{
  const r=await (await fetch('/api/verlauf?bereich='+VL,{cache:'no-store'})).json();if(r.bereich!==VL)return;
  const P=r.punkte||[];
- lineT($('g1'),P,r.von,r.bis,r.schritt,[['aus_tok_s','--ac',0,'aus','tok'],['ein_tok_s','--ac2',0,'ein','tok']]);
+ lineT($('g1'),P,r.von,r.bis,r.schritt,[['aus_tok_s','--ac',0,'aus','tok','l'],['ein_tok_s','--ac2',0,'ein (Einlesen, rechte Skala)','tok','r']]);
  lineT($('g2'),P,r.von,r.bis,r.schritt,[['gpu_c','--bad',100,'°C','c'],['gpu_pct','--ac',100,'Auslastung','p'],['gpu_luefter','--ok',100,'Lüfter','p']]);
  lineT($('g3'),P,r.von,r.bis,r.schritt,[['last','--warn',0,'Last','l','l'],['cpu_druck','--ac2',100,'Druck','p','r']]);
  const a0=vlZeit(r.von,VL),mitte=vlZeit((r.von+r.bis)/2,VL);
