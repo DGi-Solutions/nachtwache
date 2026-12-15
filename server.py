@@ -6,7 +6,7 @@ import konfig, auftraege, verlauf
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CMD = konfig.befehl("cat", konfig.STATUS_JSON)
-PREISE = os.path.join(HERE, "preise.json")
+PREISE = next((p for p in (os.path.join(konfig.BASE_DIR, "preise.json"), os.path.join(HERE, "preise.json")) if os.path.exists(p)), os.path.join(HERE, "preise.json"))
 TAGE = os.path.join(konfig.DATEN, "tageswerte.json")
 state = {"daten": None, "geholt": 0, "fehler": "noch keine Daten"}
 lock = threading.Lock()
@@ -71,13 +71,16 @@ def ersparnis(d):
 
 def seite_html():
     h = open(os.path.join(HERE, "index.html"), encoding="utf-8").read()
-    cfg = "<script>window.CFG=" + json.dumps(konfig.seiten_konfig(), ensure_ascii=False).replace("<", "\u003c") + ";</script>"
+    cfg = "<script>window.CFG=" + json.dumps(konfig.seiten_konfig(), ensure_ascii=False).replace("<", "\\u003c") + ";</script>"
     return h.replace("<!--CFG-->", cfg).encode("utf-8")
 
 
 class H(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def do_GET(self):
+        # Schutz vor DNS-Rebinding: nur die eigenen Adressen als Host zulassen
+        if (self.headers.get("Host") or "").strip().lower() not in konfig.ERLAUBTE_HOSTS:
+            self.send_error(421, "Misdirected Request"); return
         if self.path.split("?")[0] == "/status":
             with lock:
                 st = dict(state)
@@ -109,6 +112,9 @@ class H(http.server.BaseHTTPRequestHandler):
             self.send_error(404); return
         self.send_response(200)
         self.send_header("Content-Type", ctype); self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff"); self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
         self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
 
 if __name__ == "__main__":

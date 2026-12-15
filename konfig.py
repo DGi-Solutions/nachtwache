@@ -15,6 +15,7 @@ STANDARD = {
     "pfade": {"status_json": "/srv/clawbot/status.json", "warteschlange": "/srv/clawbot/queue"},
     "projekte": [],
     "datenordner": "~/.local/share/clawbot-dashboard",
+    "erlaubte_hosts": [],
 }
 
 
@@ -44,12 +45,17 @@ def _pfad(p):
 
 
 DATEN = _pfad(CFG["datenordner"])
-os.makedirs(DATEN, exist_ok=True)
+os.makedirs(DATEN, mode=0o700, exist_ok=True)
+try:
+    os.chmod(DATEN, 0o700)
+except OSError:
+    pass
 PORT = int(CFG["port"])
 QUELLE = CFG["quelle"]
 STATUS_JSON = _pfad(CFG["pfade"]["status_json"]) if QUELLE == "lokal" else CFG["pfade"]["status_json"]
 WARTESCHLANGE = _pfad(CFG["pfade"]["warteschlange"]) if QUELLE == "lokal" else CFG["pfade"]["warteschlange"]
 PROJEKTE = [{"key": str(p["key"]).lower(), "name": str(p.get("name") or p["key"])} for p in CFG["projekte"]]
+ERLAUBTE_HOSTS = {h.lower() for h in [f"127.0.0.1:{PORT}", f"localhost:{PORT}", f"[::1]:{PORT}"] + [str(x) for x in CFG["erlaubte_hosts"]]}
 PROJEKT_KEYS = tuple(p["key"] for p in PROJEKTE)
 
 

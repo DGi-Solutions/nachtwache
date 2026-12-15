@@ -1,6 +1,8 @@
 import AppKit
 
-// Menüleisten-Anzeige: liest nur http://127.0.0.1:8787/status (lokal, nur lesend).
+// Menüleisten-Anzeige: liest nur http://127.0.0.1:<Port>/status (lokal, nur lesend).
+// Port: Umgebungsvariable CLAWBOT_PORT, sonst 8787.
+let port = ProcessInfo.processInfo.environment["CLAWBOT_PORT"] ?? "8787"
 final class App: NSObject, NSApplicationDelegate {
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     let menu = NSMenu()
@@ -24,7 +26,7 @@ final class App: NSObject, NSApplicationDelegate {
         menu.addItem(quit)
     }
 
-    @objc func openPage() { NSWorkspace.shared.open(URL(string: "http://127.0.0.1:8787/")!) }
+    @objc func openPage() { NSWorkspace.shared.open(URL(string: "http://127.0.0.1:\(port)/")!) }
 
     func set(_ text: String, _ color: NSColor?) {
         let a = NSMutableAttributedString(string: text, attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)])
@@ -33,7 +35,7 @@ final class App: NSObject, NSApplicationDelegate {
     }
 
     func poll() {
-        var req = URLRequest(url: URL(string: "http://127.0.0.1:8787/status")!); req.timeoutInterval = 4
+        var req = URLRequest(url: URL(string: "http://127.0.0.1:\(port)/status")!); req.timeoutInterval = 4
         URLSession.shared.dataTask(with: req) { [weak self] data, _, _ in
             DispatchQueue.main.async { self?.show(data) }
         }.resume()

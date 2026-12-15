@@ -8,3 +8,4 @@ ssh-ctl
 menubar/clawbot-menue
 menubar/*.neu
 .DS_Store
+dist/

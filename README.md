@@ -27,7 +27,26 @@ CLAWBOT_DASHBOARD_CONFIG=demo/config.demo.json python3 server.py
 
 Dann `http://127.0.0.1:8799/` öffnen. Die Demo-Daten sind frei erfunden.
 
-## Einrichten
+## Installieren (macOS, ohne Administratorrechte)
+
+Laden Sie unter [Releases](https://github.com/DGi-Solutions/clawbot-dashboard/releases) das Archiv
+`clawbot-dashboard-<Version>-macos.zip` (Prüfsumme: `.sha256` daneben), entpacken Sie es und führen Sie im Terminal aus:
+
+```bash
+./install.sh --demo     # mit Testdaten, sofort sichtbar unter http://127.0.0.1:8787/
+./install.sh            # mit eigener Quelle: Einstellungen in ~/.local/share/clawbot-dashboard/config.json anpassen
+```
+
+Der Installer legt alles in Ihrem Benutzerordner ab (`~/.local/share/clawbot-dashboard`), richtet Dienste für den
+Anmeldezeitpunkt ein (Dashboard, Menüleisten-App, bei `--demo` der Datengenerator) und behält bei einem erneuten Lauf Ihre
+`config.json`. Optionen: `--port N`, `--no-menubar`, `--prefix ORDNER`, `--no-launchd`. Entfernen: `./uninstall.sh`
+(Einstellungen und Daten bleiben; `--purge` löscht alles).
+
+Die mitgelieferte Menüleisten-App ist **nur „ad hoc“ signiert** (ohne Entwicklerzertifikat, nicht notarisiert) und derzeit
+nur für Apple Silicon vorgebaut. Auf Intel-Macs baut der Installer sie aus dem Quelltext, wenn ein Swift-Compiler
+(Xcode-Kommandozeilenwerkzeuge) vorhanden ist. Das Release-Archiv selbst bauen: `installer/build-release.sh <Version>`.
+
+## Einrichten (von Hand)
 
 1. `config.example.json` nach `config.json` kopieren und anpassen:
    - `quelle`: `"ssh"` oder `"lokal"`.
@@ -55,7 +74,11 @@ bewusst einfach gehalten, und `demo/erzeuge_demo.py` zeigt ein vollständiges Be
 
 ## Sicherheit
 
-- Das Dashboard bindet nur an `127.0.0.1`. Wer es im Netz zeigen will, stellt einen Reverse-Proxy mit Anmeldung davor.
+Schwachstellen bitte privat melden, siehe [SECURITY.md](SECURITY.md); eine erste interne Analyse steht in
+[docs/bedrohungsmodell.md](docs/bedrohungsmodell.md). Tests: `python3 -m unittest discover -s tests -v`.
+
+
+- Das Dashboard bindet nur an `127.0.0.1` und prüft den `Host`-Header (Schutz vor DNS-Rebinding). Wer es im Netz zeigen will, stellt einen Reverse-Proxy mit Anmeldung davor und trägt den Namen unter `erlaubte_hosts` ein.
 - `config.json` enthält Zugangsdaten-Pfade und gehört nicht ins Repository (steht in `.gitignore`).
 - Die Anzeige reicht Auftragstexte und Antworten (bis 6000 Zeichen) an den Browser durch. Das sind Ihre Daten; denken Sie
   daran, wenn Sie Bildschirmfotos teilen.

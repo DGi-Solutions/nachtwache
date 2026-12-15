@@ -15,5 +15,6 @@
     {"key": "projekt-a", "name": "Projekt A"},
     {"key": "projekt-b", "name": "Projekt B"}
   ],
-  "datenordner": "~/.local/share/clawbot-dashboard"
+  "datenordner": "~/.local/share/clawbot-dashboard",
+  "erlaubte_hosts": []
 }
