@@ -14,7 +14,7 @@ Zeiten sind ISO-8601 mit Zeitzone. Ein vollständiges Beispiel erzeugt `python3 
 | `tokens` | `live_aus_tok_s`, `kontext_token`, `letzte_ein` / `letzte_aus` (je `token`, `tok_s`, `zeit`), `heute_ein`, `heute_aus`, `heute_anfragen` (wachsen über den Tag) |
 | `gpu` | `temp_c`, `auslastung_pct`, `vram_mib`, `vram_gesamt_mib`, `leistung_w`, `takt_mhz`, `luefter_pct` |
 | `system` | `last` (Liste: 1/5/15 min), `kerne`, `cpu_druck_pct`, `ram_frei_gib`, `ram_gesamt_gib`, `swap_belegt_gib` |
-| `nas_luefter` | optional: `stufe`, `rpm`, `grund`, `system_c`, `nvme_c`, `hdd_c`, `stand` |
+| `nas_luefter` | optional: `stufe`, `rpm`, `cpu_rpm`, `grund`, `system_c`, `nvme_c`, `hdd_c`, `stand` |
 | `warteschlange` | `pausiert`, `laeuft` (Liste), `wartend` (Zahl), `wartend_liste` (Reihenfolge der Tagesaufträge), `heute_fertig`, `heute_fehler`, `heute_zurueckgestellt`, `letzte`, `projekte` (je Projekt-Key: `wartend`, `laeuft`, `heute_fertig`, `heute_fehler`, `heute_zurueckgestellt`) |
 | `nacht` | Freitext zur Nachtplanung |
 | `verlauf` | Liste von Messpunkten `{t (Unix-Sekunden), ein_tok_s, aus_tok_s, gpu_c, gpu_pct, gpu_luefter, last, cpu_druck}`, etwa alle 12 s, die letzten ca. 2 Stunden |
