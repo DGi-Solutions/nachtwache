@@ -18,5 +18,6 @@
   "arbeiter": "Arbeiter",
   "datenordner": "~/.local/share/nachtwache",
   "erlaubte_hosts": [],
-  "prioritaet": { "ausgang": "" }
+  "prioritaet": { "ausgang": "" },
+  "eingabe": { "ausgang": "" }
 }

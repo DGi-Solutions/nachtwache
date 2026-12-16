@@ -18,6 +18,7 @@ STANDARD = {
     "datenordner": "~/.local/share/nachtwache",
     "erlaubte_hosts": [],
     "prioritaet": {"ausgang": ""},   # leer = Schreibweg „Vorziehen“ aus
+    "eingabe": {"ausgang": ""},      # leer = Eingabezeile „Neuer Auftrag / Frage“ aus
 }
 
 
@@ -86,11 +87,16 @@ PRIO_AUSGANG = _pfad(_PA) if _PA else None
 if PRIO_AUSGANG:
     os.makedirs(PRIO_AUSGANG, mode=0o700, exist_ok=True)
     os.chmod(PRIO_AUSGANG, 0o700)
+_EA = str((CFG.get("eingabe") or {}).get("ausgang") or "").strip()
+EIN_AUSGANG = _pfad(_EA) if _EA else None
+if EIN_AUSGANG:
+    os.makedirs(EIN_AUSGANG, mode=0o700, exist_ok=True)
+    os.chmod(EIN_AUSGANG, 0o700)
 TOKEN = secrets.token_urlsafe(24)   # pro Start neu; steht nur in der ausgelieferten Seite (Schutz vor Fremdseiten)
 
 
 def seiten_konfig():
     """Das, was die Seite wissen darf (keine Zugangsdaten, keine Hostnamen)."""
-    d = {"projekte": PROJEKTE, "warteschlange": WARTESCHLANGE, "arbeiter": str(CFG.get("arbeiter") or "Arbeiter")[:40], "prio": bool(PRIO_AUSGANG)}
-    if PRIO_AUSGANG: d["token"] = TOKEN
+    d = {"projekte": PROJEKTE, "warteschlange": WARTESCHLANGE, "arbeiter": str(CFG.get("arbeiter") or "Arbeiter")[:40], "prio": bool(PRIO_AUSGANG), "eingabe": bool(EIN_AUSGANG)}
+    if PRIO_AUSGANG or EIN_AUSGANG: d["token"] = TOKEN
     return d

@@ -176,12 +176,26 @@ body{background:none;max-width:2400px;padding:18px clamp(16px,2.5vw,48px) 24px}
 
 /* ===== Schrift wächst mit dem Fenster (1 rem = 16 px bis ca. 1350 px Breite, dann stufenlos bis 30 px) ===== */
 html{font-size:clamp(16px,.75vw + 6px,30px)}
+
+/* ===== Eingabezeile „Neuer Auftrag / Frage“ (nur sichtbar, wenn eingabe.ausgang gesetzt ist) ===== */
+#wsNeu:empty{display:none}
+.neu{margin:2px 0 12px;border:1px solid var(--ln);border-radius:12px;background:color-mix(in srgb,var(--tx) 3%,transparent)}
+.neu>summary{cursor:pointer;padding:.6rem .9rem;font-weight:600;list-style:none}.neu>summary::-webkit-details-marker{display:none}
+.neu[open]>summary{border-bottom:1px solid var(--ln)}
+.neu form{padding:.8rem .9rem;display:grid;gap:.6rem}
+.neuz{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center}
+.neuz label{display:flex;align-items:center;gap:.5rem;color:var(--mut);font-size:.875rem}
+.neu select,.neu textarea{font:inherit;color:var(--tx);background:color-mix(in srgb,var(--tx) 5%,transparent);border:1px solid var(--ln);border-radius:8px;padding:.4rem .6rem}
+.neu textarea{width:100%;box-sizing:border-box;min-height:5.5rem;resize:vertical;line-height:1.4}
+.neu textarea:focus,.neu select:focus{outline:2px solid color-mix(in srgb,var(--ac) 60%,transparent);outline-offset:1px}
+.neu button{font:inherit;font-weight:600;color:var(--tx);background:color-mix(in srgb,var(--ac) 28%,transparent);border:1px solid color-mix(in srgb,var(--ac) 55%,transparent);border-radius:8px;padding:.4rem 1.1rem;cursor:pointer}
+.neu button:disabled{opacity:.5;cursor:default}
 </style></head><body>
 <header class="kopf"><svg class="lg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Nachtwache"><defs><linearGradient id="nwg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1030"/><stop offset=".7" stop-color="#1b3560"/><stop offset="1" stop-color="#2a4e78"/></linearGradient><radialGradient id="nwf" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffb04a" stop-opacity=".85"/><stop offset="1" stop-color="#ff8a2a" stop-opacity="0"/></radialGradient><mask id="nwm"><rect width="64" height="64" fill="#000"/><circle cx="47" cy="15" r="8" fill="#fff"/><circle cx="50.5" cy="12.5" r="7" fill="#000"/></mask></defs><rect width="64" height="64" rx="14" fill="url(#nwg)"/><g fill="#fff"><circle cx="12" cy="10" r=".9"/><circle cx="24" cy="6" r=".7"/><circle cx="35" cy="13" r=".8"/><circle cx="9" cy="24" r=".7"/><circle cx="55" cy="30" r=".6"/></g><rect width="64" height="64" fill="#f6e7b4" mask="url(#nwm)"/><path d="M0 50 L13 37 L22 45 L30 33 L42 48 L52 40 L64 49 V64 H0Z" fill="#101f40"/><path d="M0 50 L13 37 L22 45 L30 33 L42 48 L52 40 L64 49" fill="none" stroke="#bcd6ff" stroke-opacity=".45" stroke-width="1"/><circle cx="40" cy="25" r="11" fill="url(#nwf)"/><rect x="20" y="46" width="24" height="18" fill="#070b18"/><path d="M20 46v-4h5v4M29.5 46v-4h5v4M39 46v-4h5v4" fill="#070b18"/><path d="M32 42 L27.6 42 L29 30.5 Q29.4 26.5 32 26.5 Q34.6 26.5 35 30.5 L36.4 42Z" fill="#04060d"/><circle cx="32" cy="27.4" r="3.1" fill="#04060d"/><path d="M36 35 L39.6 25.5" stroke="#3a2a1a" stroke-width="1.3" stroke-linecap="round"/><path d="M39.6 24.8 C37.8 22.8 38.6 20.4 39.8 18.6 C41 20.6 42.3 22.6 39.6 24.8Z" fill="#ffb347"/><path d="M39.7 24.2 C39 22.9 39.4 21.8 39.8 21 C40.6 22.2 40.7 23.2 39.7 24.2Z" fill="#fff1b8"/><path d="M20 46h24" stroke="#8fb4e8" stroke-opacity=".5" stroke-width=".8"/></svg><div><h1>Nachtwache</h1><div class="sub"><span id="sub">lädt …</span><span id="abruf"></span></div></div></header><div id="kd">keine Daten</div>
 <div class="grid" id="kacheln"></div>
 <details class="card sek" id="s-spar" open style="margin-bottom:12px"><summary>Ersparnis durch den Arbeiter</summary><div id="spar"></div></details>
 <div class="row"><details class="card sek" id="s-ki" open><summary>KI-Zustand</summary><div id="ki"></div></details><details class="card sek" id="s-nacht" open><summary>Nachtvorrat</summary><pre id="nacht"></pre></details></div>
-<details class="card sek" id="s-ws" open style="margin-bottom:12px"><summary>Warteschlange</summary><div id="ws"></div></details>
+<details class="card sek" id="s-ws" open style="margin-bottom:12px"><summary>Warteschlange</summary><div id="wsNeu"></div><div id="ws"></div></details>
 <div class="vlbar" id="vlbar"></div>
 <div class="row"><details class="card sek" id="s-g1" open><summary>Tokens pro Sekunde (<span class="vlt">2 h</span>)</summary><div class="leg"><b style="background:var(--ac)"></b>aus<b style="background:var(--ac2)"></b>ein</div><div class="gw" id="w1"><svg id="g1" viewBox="0 0 600 120" preserveAspectRatio="none"></svg><div class="ya"></div><div class="xh"></div><div class="tp"></div></div><div class="ax"><span class="a0">–</span><span class="am"></span><span class="a1">jetzt</span></div></details>
 <details class="card sek" id="s-g2" open><summary>GPU °C, Auslastung und Lüfter (<span class="vlt">2 h</span>)</summary><div class="leg"><b style="background:var(--bad)"></b>°C<b style="background:var(--ac)"></b>Auslastung %<b style="background:var(--ok)"></b>Lüfter %</div><div class="gw" id="w2"><svg id="g2" viewBox="0 0 600 120" preserveAspectRatio="none"></svg><div class="ya"></div><div class="xh"></div><div class="tp"></div></div><div class="ax"><span class="a0">–</span><span class="am"></span><span class="a1">jetzt</span></div></details></div>
@@ -404,8 +418,22 @@ function draw(r){
  
  
 }
+
+function initNeu(){const C=window.CFG||{};if(!C.eingabe)return;
+ const opt=(C.projekte||[]).map(p=>'<option value="'+esc(p.key)+'">'+esc(p.name)+'</option>').join('');
+ $('wsNeu').innerHTML='<details class="neu"><summary>＋ Neuer Auftrag oder Frage an '+esc(WORKER)+'</summary><form id="neuF"><div class="neuz"><label>Projekt<select id="neuP">'+opt+'</select></label><label>Art<select id="neuT"><option value="frage">Frage (nur Antwort, keine Änderungen)</option><option value="aufgabe">Aufgabe (Arbeit)</option></select></label></div><textarea id="neuX" maxlength="4000" placeholder="Was soll '+esc(WORKER)+' tun oder beantworten? (Strg/Cmd + Enter sendet)"></textarea><div class="neuz"><button type="submit" id="neuB">Senden</button><span id="neuS" class="mut sm" role="status"></span><span class="mut sm" style="margin-left:auto"><span id="neuN">0</span> / 4000 · bitte keine Zugangsdaten eingeben</span></div></form></details>';
+ const x=$('neuX'),st=$('neuS');
+ x.addEventListener('input',()=>{$('neuN').textContent=x.value.length;st.textContent=''});
+ x.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();$('neuF').requestSubmit()}});
+ $('neuF').addEventListener('submit',async e=>{e.preventDefault();const b=$('neuB'),text=x.value.trim();if(!text||b.disabled)return;
+  b.disabled=true;st.textContent='sende …';
+  try{const r=await fetch('/api/neu',{method:'POST',headers:{'Content-Type':'application/json','X-Nachtwache-Token':C.token||''},body:JSON.stringify({projekt:$('neuP').value,typ:$('neuT').value,text})});
+   if(r.ok){const j=await r.json();x.value='';$('neuN').textContent='0';st.textContent='gesendet ✓ ('+j.id+') – erscheint in der Warteschlange, sobald '+WORKER+' den Auftrag angelegt hat'}
+   else st.textContent=r.status===429?'zu viele Aufträge (höchstens 10 pro Stunde)':r.status===403?'abgelehnt – bitte die Seite neu laden':'Fehler '+r.status}
+  catch(err){st.textContent='nicht erreichbar'}
+  b.disabled=false})}
 let seite=null;
 async function tick(){try{const r=await (await fetch('/status',{cache:'no-store'})).json();if(r.seite){if(seite===null)seite=r.seite;else if(r.seite!==seite){location.reload();return}}draw(r);ladeListe();ladeVerlauf();$('abruf').textContent='Abruf '+new Date().toLocaleTimeString('de-DE')+' · alle 5 s';$('abruf').classList.remove('puls');void $('abruf').offsetWidth;$('abruf').classList.add('puls')}catch(e){$('kd').style.display='block';$('kd').textContent='keine Daten – Anzeige-Dienst nicht erreichbar'}}
 document.querySelectorAll('details.sek').forEach(x=>{const k='aufgeklappt:'+x.id,v=localStorage.getItem(k);if(v==='0')x.open=false;x.addEventListener('toggle',()=>localStorage.setItem(k,x.open?'1':'0'))});
-tick();setInterval(tick,5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});window.addEventListener('focus',tick);
+initNeu();tick();setInterval(tick,5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});window.addEventListener('focus',tick);
 </script></body></html>

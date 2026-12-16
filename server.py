@@ -11,6 +11,8 @@ TAGE = os.path.join(konfig.DATEN, "tageswerte.json")
 POLL_PAUSE = 5
 state = {"daten": None, "geholt": 0, "fehler": "noch keine Daten"}
 lock = threading.Lock()
+EIN_ZEITEN = []   # Zeitpunkte der letzten angenommenen neuen Aufträge (Rate-Limit)
+EIN_STEUER = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 
 def poll():
     while True:
@@ -136,11 +138,13 @@ class H(http.server.BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
 
     def do_POST(self):
-        """Einziger Schreibweg, nur wenn konfiguriert: legt für einen wartenden Auftrag eine Anfragedatei „vorziehen“ ab."""
+        """Zwei ausschaltbare Schreibwege (nur wenn konfiguriert): „Vorziehen“ und „Neuer Auftrag“. Beide legen nur eine kleine Anfragedatei ab."""
         host = (self.headers.get("Host") or "").strip().lower()
         if host not in konfig.ERLAUBTE_HOSTS:
             self.send_error(421, "Misdirected Request"); return
-        if self.path.split("?")[0] != "/api/prioritaet" or not konfig.PRIO_AUSGANG:
+        pfad = self.path.split("?")[0]
+        ausgang = {"/api/prioritaet": konfig.PRIO_AUSGANG, "/api/neu": konfig.EIN_AUSGANG}.get(pfad)
+        if not ausgang:
             self.send_error(404); return
         # Fremde Seiten: weder Sec-Fetch-Site noch Origin dürfen von außen kommen; zusätzlich ein Token, das nur die eigene Seite kennt
         if (self.headers.get("Sec-Fetch-Site") or "same-origin") != "same-origin":
@@ -156,32 +160,53 @@ class H(http.server.BaseHTTPRequestHandler):
             laenge = int(self.headers.get("Content-Length") or "0")
         except ValueError:
             laenge = -1
-        if not 0 < laenge <= 512:
+        if not 0 < laenge <= (512 if pfad == "/api/prioritaet" else 20000):
             self.send_error(413, "Payload Too Large"); return
         try:
             nutzlast = json.loads(self.rfile.read(laenge).decode("utf-8"))
-            auftrag = nutzlast["id"]
+            if not isinstance(nutzlast, dict): raise ValueError
         except Exception:
             self.send_error(400, "Bad Request"); return
-        if not isinstance(auftrag, str) or not auftraege.ID_RE.match(auftrag):
+        if pfad == "/api/prioritaet":
+            auftrag = nutzlast.get("id")
+            if not isinstance(auftrag, str) or not auftraege.ID_RE.match(auftrag):
+                self.send_error(400, "Bad Request"); return
+            with lock:
+                d = state["daten"]
+            wartend = [a.get("id") for a in ((d or {}).get("warteschlange", {}).get("wartend_liste") or [])]
+            if auftrag not in wartend:
+                self._json(404, {"ok": False, "fehler": "nicht mehr in der Warteschlange"}); return
+            self._anfrage_ablegen(ausgang, auftrag, {"id": auftrag, "aktion": "vorziehen"}); return
+        # Neuer Auftrag / Frage: Projekt aus der Konfiguration, Art, Text (begrenzt, ohne Steuerzeichen), höchstens 10 pro Stunde
+        projekt, art, text = nutzlast.get("projekt"), nutzlast.get("typ"), nutzlast.get("text")
+        if projekt not in konfig.PROJEKT_KEYS or art not in ("frage", "aufgabe") or not isinstance(text, str):
             self.send_error(400, "Bad Request"); return
+        text = text.replace("\r\n", "\n").strip()
+        if not 1 <= len(text) <= 4000 or EIN_STEUER.search(text):
+            self.send_error(400, "Bad Request"); return
+        jetzt = time.time()
         with lock:
-            d = state["daten"]
-        wartend = [a.get("id") for a in ((d or {}).get("warteschlange", {}).get("wartend_liste") or [])]
-        if auftrag not in wartend:
-            self._json(404, {"ok": False, "fehler": "nicht mehr in der Warteschlange"}); return
+            EIN_ZEITEN[:] = [t for t in EIN_ZEITEN if jetzt - t < 3600]
+            if len(EIN_ZEITEN) >= 10:
+                self._json(429, {"ok": False, "fehler": "zu viele Aufträge in der letzten Stunde"}); return
+            EIN_ZEITEN.append(jetzt)
+        i = "e" + time.strftime("%Y%m%d-%H%M%S") + "-" + secrets.token_hex(3)
+        self._anfrage_ablegen(ausgang, i, {"id": i, "aktion": "neu", "projekt": projekt, "typ": art, "text": text})
+
+    def _anfrage_ablegen(self, ausgang, name, inhalt):
         try:
-            if len([n for n in os.listdir(konfig.PRIO_AUSGANG) if n.endswith(".json")]) >= 100:
+            if len([n for n in os.listdir(ausgang) if n.endswith(".json")]) >= 100:
                 self._json(429, {"ok": False, "fehler": "zu viele offene Anfragen"}); return
-            ziel = os.path.join(konfig.PRIO_AUSGANG, auftrag + ".json")
+            ziel = os.path.join(ausgang, name + ".json")
             tmp = ziel + ".tmp"
             fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            inhalt = dict(inhalt, gewuenscht=datetime.datetime.now().astimezone().isoformat(timespec="seconds"))
             with os.fdopen(fd, "w", encoding="utf-8") as f:
-                json.dump({"id": auftrag, "aktion": "vorziehen", "gewuenscht": datetime.datetime.now().astimezone().isoformat(timespec="seconds")}, f)
+                json.dump(inhalt, f, ensure_ascii=False)
             os.replace(tmp, ziel)
         except OSError:
             self._json(500, {"ok": False, "fehler": "Ausgang nicht beschreibbar"}); return
-        self._json(200, {"ok": True})
+        self._json(200, {"ok": True, "id": name})
     def do_GET(self):
         # Schutz vor DNS-Rebinding: nur die eigenen Adressen als Host zulassen
         if (self.headers.get("Host") or "").strip().lower() not in konfig.ERLAUBTE_HOSTS:
