@@ -127,7 +127,7 @@ def status(verlauf, zaehler):
                 "leistung_w": 240.0, "takt_mhz": 2400, "luefter_pct": v["gpu_luefter"]},
         "system": {"last": [v["last"], 1.5, 1.4], "kerne": 8, "cpu_druck_pct": v["cpu_druck"], "ram_frei_gib": 12.5,
                    "ram_gesamt_gib": 32.0, "swap_belegt_gib": 0.0},
-        "nas_luefter": {"stufe": "ruhig", "rpm": 1200, "cpu_rpm": 1480, "grund": "Demo", "system_c": 40, "nvme_c": 45, "hdd_c": 38, "stand": iso(jetzt)},
+        "nas_luefter": {"stufe": "ruhig", "sys_rpm": 1200, "cpu_rpm": 1480, "grund": "Demo", "system_c": 40, "nvme_c": 45, "hdd_c": 38, "stand": iso(jetzt)},
         "warteschlange": {"pausiert": False, "laeuft": laeuft_liste, "wartend": len(neu),
                           "wartend_liste": [kurz(j) for j in neu if j["fenster"] != "nacht"],
                           "heute_fertig": sum(1 for j in heute if j["rc"] == 0), "heute_fehler": sum(1 for j in heute if j["rc"] not in (0, 5)),
