@@ -66,6 +66,7 @@ table.ws td.pj{border-left:3px solid transparent;padding-left:7px}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--ln);margin-bottom:10px;overflow-x:auto}
 .tb{appearance:none;background:none;border:0;border-bottom:2px solid transparent;color:var(--mut);font:inherit;font-size:14px;padding:8px 14px;cursor:pointer;display:flex;gap:8px;align-items:baseline;white-space:nowrap;margin-bottom:-1px}
 .tb b{font-size:12px;background:var(--ln);color:var(--tx);border-radius:10px;padding:0 8px;font-weight:600}.tb.on{color:var(--tx);border-bottom-color:var(--ac);font-weight:600}
+.wtools select{background:var(--card);color:inherit;border:1px solid var(--ln);border-radius:8px;padding:5px 8px;font:inherit;font-size:12px}.pin{background:none;border:0;color:var(--mut,#888);opacity:.35;cursor:pointer;font-size:14px;padding:0 6px}.pin:hover{opacity:.8}.pin.on{color:var(--warn,#e5a50a);opacity:1}
 .wtools{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:6px}.chips{display:flex;gap:6px;flex-wrap:wrap}
 .cp{appearance:none;background:none;border:1px solid var(--ln);color:var(--tx);font:inherit;font-size:13px;border-radius:14px;padding:3px 11px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .cp.on{background:color-mix(in srgb,var(--ac) 16%,transparent);border-color:var(--ac)}.cp small{color:var(--mut)}.wmore{margin:12px auto;display:flex}
@@ -73,7 +74,7 @@ table.ws td.pj{border-left:3px solid transparent;padding-left:7px}
 .seg{display:flex;border:1px solid var(--ln);border-radius:8px;overflow:hidden}.seg button{appearance:none;background:none;border:0;color:var(--mut);font:inherit;font-size:12px;padding:4px 10px;cursor:pointer}.seg button.on{background:var(--ln);color:var(--tx)}
 #wsQ{margin-left:auto;font:inherit;font-size:13px;padding:5px 10px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--tx);min-width:200px}
 #wsJson{font-size:12px;color:var(--mut);text-decoration:none;border:1px solid var(--ln);border-radius:6px;padding:3px 8px}
-.ar{border-bottom:1px solid var(--ln)}.ah{display:grid;grid-template-columns:30px 1fr auto 96px 14px;gap:0 14px;align-items:start;padding:9px 4px;cursor:pointer}
+.ar{border-bottom:1px solid var(--ln)}.ah{display:grid;grid-template-columns:30px 1fr auto 96px 24px 14px;gap:0 10px;align-items:start;padding:9px 4px;cursor:pointer}
 .ah:hover{background:color-mix(in srgb,var(--tx) 4%,transparent)}
 .ic{display:inline-flex;width:22px;height:22px;border-radius:50%;align-items:center;justify-content:center;font-size:12px;color:var(--mut);background:var(--ln)}
 .ic.ok{background:color-mix(in srgb,var(--ok) 22%,transparent);color:var(--ok)}.ic.bad{background:color-mix(in srgb,var(--bad) 22%,transparent);color:var(--bad)}.ic.n{font-variant-numeric:tabular-nums}
@@ -84,7 +85,7 @@ table.ws td.pj{border-left:3px solid transparent;padding-left:7px}
 .dt{padding:4px 4px 14px 44px;font-size:13px}.dg{display:grid;grid-template-columns:max-content 1fr;gap:3px 16px;margin:0 0 10px}.dg dt{color:var(--mut)}.dg dd{margin:0;word-break:break-word}
 .dp{white-space:pre-wrap;background:var(--bg);border:1px solid var(--ln);border-radius:8px;padding:10px 12px;max-height:300px;overflow:auto;font-size:12.5px;line-height:1.45;margin-top:4px}
 .dt h5{margin:10px 0 2px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}.dt summary{cursor:pointer;margin-top:6px}
-@media(max-width:700px){.ah{grid-template-columns:30px 1fr 14px}.ap,.am{grid-column:2;flex-direction:row;gap:10px}#wsQ{margin-left:0;width:100%}}
+@media(max-width:700px){.ah{grid-template-columns:30px 1fr 24px 14px}.ap,.am{grid-column:2;flex-direction:row;gap:10px}#wsQ{margin-left:0;width:100%}}
 .ic.re{background:color-mix(in srgb,var(--mut) 22%,transparent);color:var(--mut)}.ar.eingereiht .az{color:var(--tx)}.ar.eingereiht .as{color:var(--mut)}
 .vlbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:14px 0 8px}.vlbar .cp{padding:4px 11px}.vlbar #vlinfo{margin-left:8px}
 .ax{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-top:3px;font-variant-numeric:tabular-nums}
@@ -122,7 +123,11 @@ svg.innerHTML=o||'<text x="10" y="60" fill="var(--mut)">noch zu wenig Verlauf</t
 /* ===== Aufträge: Status-Reiter, Projektfilter, Suche, Einzelansicht ===== */
 const PJ=(()=>{const o={};((window.CFG||{}).projekte||[]).slice(0,6).forEach((p,i)=>{o[p.key]=[p.name,'--p'+(i+1)]});o.sonstige=['Sonstige','--mut'];return o})();
 const TABS=[['wartend','Wartend','Tagesaufträge in der Reihenfolge, in der sie drankommen'],['nacht','Nacht','für die Nachtschicht vorgemerkt'],['fertig','Fertig','erfolgreich abgeschlossen'],['fehler','Fehler','abgebrochen oder fehlgeschlagen'],['eingereiht','Zurückgestellt','wieder eingereiht oder zurück im Vorrat – kein Fehler']];
-const UI=Object.assign({tab:'wartend',proj:'alle',zeit:'heute'},JSON.parse(localStorage.getItem('ws-ui')||'{}'),{q:'',limit:60});
+const UI=Object.assign({tab:'wartend',proj:'alle',zeit:'heute',sort:'queue'},JSON.parse(localStorage.getItem('ws-ui')||'{}'),{q:'',limit:60});
+const SORTS=[['queue','Reihenfolge der Queue'],['neu','Neueste zuerst'],['alt','Älteste zuerst'],['projekt','Nach Projekt'],['titel','Titel A–Z']];
+if(!SORTS.some(x=>x[0]===UI.sort))UI.sort='queue';
+let PINS=new Set((()=>{try{const a=JSON.parse(localStorage.getItem('ws-pins')||'[]');return Array.isArray(a)?a.filter(x=>typeof x==='string').slice(0,200):[]}catch(e){return[]}})());
+const zeitVon=j=>Date.parse(j.kategorie==='fertig'||j.kategorie==='fehler'||j.kategorie==='eingereiht'?(j.fertig||j.erstellt):j.erstellt)||0;
 let AUF=[],AUFheute='',offen=new Set(),DET={},wsSig='';
 const pjOf=a=>{const q=String(a.projekt||String(a.von||'').split('/').pop()).toLowerCase();return PJ[q]?q:'sonstige'};
 const dot=k=>`<i class="pd" style="background:var(${PJ[k][1]})"></i>`;
@@ -132,16 +137,19 @@ const voll=i=>i?new Date(i).toLocaleString('de-DE',{day:'2-digit',month:'2-digit
 const vortag=s=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()-1);return d.toISOString().slice(0,10)};
 const rcText=(rc)=>rc===0?'0 · fertig':rc===-15?'−15 · abgebrochen (Frist oder Stopp)':rc==null?'–':rc+' · Fehler';
 function wsBau(){
- $('ws').innerHTML=`<div id="wsPause"></div><div id="wsLauf"></div><div id="wsTabs" class="tabs"></div><div class="wtools"><div id="wsChips" class="chips"></div><div id="wsZeit" class="seg"></div><input id="wsQ" type="search" placeholder="Aufträge suchen …" autocomplete="off"><a id="wsJson" target="_blank" title="Dieselbe Auswahl als JSON, z. B. für Auswertungen der KOs">JSON</a></div><div id="wsListe"></div>`;
+ $('ws').innerHTML=`<div id="wsPause"></div><div id="wsLauf"></div><div id="wsTabs" class="tabs"></div><div class="wtools"><div id="wsChips" class="chips"></div><div id="wsZeit" class="seg"></div><select id="wsSort" title="Sortierung der Anzeige (die Queue selbst bleibt unverändert)">${SORTS.map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select><input id="wsQ" type="search" placeholder="Aufträge suchen …" autocomplete="off"><a id="wsJson" target="_blank" title="Dieselbe Auswahl als JSON, z. B. für Auswertungen der KOs">JSON</a></div><div id="wsListe"></div>`;
  $('wsQ').addEventListener('input',e=>{UI.q=e.target.value;UI.limit=60;wsListe()});
+ $('wsSort').value=UI.sort;
+ $('wsSort').addEventListener('change',e=>{UI.sort=e.target.value;UI.limit=60;localStorage.setItem('ws-ui',JSON.stringify({tab:UI.tab,proj:UI.proj,zeit:UI.zeit,sort:UI.sort}));wsListe(true)});
  $('ws').addEventListener('click',e=>{
-  const t=e.target.closest('[data-tab],[data-proj],[data-zeit],[data-mehr],.ah');if(!t)return;
+  const t=e.target.closest('[data-pin],[data-tab],[data-proj],[data-zeit],[data-mehr],.ah');if(!t)return;
+  if(t.dataset.pin){const id=t.dataset.pin;if(PINS.has(id))PINS.delete(id);else PINS.add(id);localStorage.setItem('ws-pins',JSON.stringify([...PINS].slice(-200)));wsListe(true);return}
   if(t.dataset.tab){UI.tab=t.dataset.tab;UI.limit=60}
   else if(t.dataset.proj){UI.proj=t.dataset.proj;UI.limit=60}
   else if(t.dataset.zeit){UI.zeit=t.dataset.zeit;UI.limit=60}
   else if(t.dataset.mehr){UI.limit+=100}
   else if(t.classList.contains('ah')){const id=t.parentElement.dataset.id;if(offen.has(id))offen.delete(id);else{offen.add(id);if(!DET[id])holeDetail(id)}}
-  localStorage.setItem('ws-ui',JSON.stringify({tab:UI.tab,proj:UI.proj,zeit:UI.zeit}));wsListe(true)});
+  localStorage.setItem('ws-ui',JSON.stringify({tab:UI.tab,proj:UI.proj,zeit:UI.zeit,sort:UI.sort}));wsListe(true)});
 }
 async function holeDetail(id){try{DET[id]=await (await fetch('/api/auftrag?id='+encodeURIComponent(id),{cache:'no-store'})).json()}catch(e){DET[id]={fehler:'nicht erreichbar'}}wsListe(true)}
 function renderLauf(w){
@@ -171,7 +179,7 @@ function zeile(j,heute){
  else{ico=`<span class="ic ${k==='fertig'?'ok':k==='eingereiht'?'re':'bad'}">${k==='fertig'?'✓':k==='eingereiht'?'↻':'✕'}</span>`;meta=`<span>${j.tag!==heute?dm(j.fertig)+' ':''}${hhmm(j.fertig)}</span><span>${mm(j.dauer_s)} min</span>`;
   sub=k==='eingereiht'?(j.grund||'Wieder eingereiht')+(j.ersetzt_durch?' · '+j.ersetzt_durch:''):k==='fehler'?(j.rc===-15?'abgebrochen (Frist oder Stopp)':'Fehler (rc '+j.rc+')')+(j.kurz?' – '+j.kurz:''):(j.kurz||'')}
  const p=pjOf(j);
- return`<div class="ar ${k}${offen.has(j.id)?' open':''}" data-id="${esc(j.id)}"><div class="ah">${ico}<div><div class="az">${esc(j.ziel)}</div>${sub?`<div class="as">${esc(sub)}</div>`:''}</div><div class="ap">${dot(p)}${PJ[p][0]}</div><div class="am">${meta}</div><span class="chv">▸</span></div>${offen.has(j.id)?detailHtml(j):''}</div>`}
+ return`<div class="ar ${k}${offen.has(j.id)?' open':''}" data-id="${esc(j.id)}"><div class="ah">${ico}<div><div class="az">${esc(j.ziel)}</div>${sub?`<div class="as">${esc(sub)}</div>`:''}</div><div class="ap">${dot(p)}${PJ[p][0]}</div><div class="am">${meta}</div><button class="pin${PINS.has(j.id)?' on':''}" data-pin="${esc(j.id)}" title="${PINS.has(j.id)?'Anheftung lösen':'Oben anheften (nur in dieser Ansicht)'}">★</button><span class="chv">▸</span></div>${offen.has(j.id)?detailHtml(j):''}</div>`}
 function wsListe(erzwingen){
  if(!$('wsListe'))return;
  const heute=AUFheute,gestern=vortag(heute||'2000-01-02');
@@ -180,7 +188,10 @@ function wsListe(erzwingen){
  const cnt=k=>AUF.filter(j=>j.kategorie===k&&inZ(j)).length;
  const base=AUF.filter(j=>j.kategorie===UI.tab&&inZ(j));
  const sel=base.filter(j=>(UI.proj==='alle'||pjOf(j)===UI.proj)&&(!q||hay(j).includes(q)));
- const sig=JSON.stringify([UI.tab,UI.proj,UI.zeit,UI.q,UI.limit,[...offen],Object.keys(DET).length,TABS.map(t=>cnt(t[0])),sel.slice(0,UI.limit).map(j=>j.id+j.kategorie+(j.pos||''))]);
+ const cmp={queue:null,neu:(a,b)=>zeitVon(b)-zeitVon(a),alt:(a,b)=>zeitVon(a)-zeitVon(b),projekt:(a,b)=>PJ[pjOf(a)][0].localeCompare(PJ[pjOf(b)][0],'de')||(a.pos||0)-(b.pos||0)||zeitVon(a)-zeitVon(b),titel:(a,b)=>String(a.ziel||'').localeCompare(String(b.ziel||''),'de',{numeric:true})}[UI.sort];
+ if(cmp)sel.sort(cmp);
+ if(PINS.size)sel.sort((a,b)=>(PINS.has(b.id)?1:0)-(PINS.has(a.id)?1:0));
+ const sig=JSON.stringify([UI.tab,UI.proj,UI.zeit,UI.q,UI.sort,[...PINS].length,UI.limit,[...offen],Object.keys(DET).length,TABS.map(t=>cnt(t[0])),sel.slice(0,UI.limit).map(j=>j.id+j.kategorie+(j.pos||''))]);
  if(!erzwingen&&sig===wsSig)return;wsSig=sig;
  $('wsTabs').innerHTML=TABS.map(([k,l,t])=>`<button class="tb ${UI.tab===k?'on':''}" data-tab="${k}" title="${t}">${l}<b>${cnt(k)}</b></button>`).join('');
  const pc=k=>base.filter(j=>pjOf(j)===k).length;
