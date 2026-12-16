@@ -5,7 +5,7 @@ Das Dashboard liest zwei Dinge, nur lesend:
   2. die Auftragsordner der Warteschlange (laeuft/, neu/, fertig/).
 Beides liegt entweder auf einem anderen Rechner (Quelle "ssh") oder lokal (Quelle "lokal", z. B. Demo).
 """
-import json, os, shlex
+import json, os, secrets, shlex
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STANDARD = {
@@ -17,6 +17,7 @@ STANDARD = {
     "arbeiter": "Arbeiter",
     "datenordner": "~/.local/share/nachtwache",
     "erlaubte_hosts": [],
+    "prioritaet": {"ausgang": ""},   # leer = Schreibweg „Vorziehen“ aus
 }
 
 
@@ -78,6 +79,18 @@ def befehl(*args):
     return cmd + ["--", s["host"], " ".join(shlex.quote(a) for a in args)]
 
 
+# Optionaler, einziger Schreibweg: „Vorziehen“ legt eine kleine Anfragedatei in diesen Ordner. Die Warteschlange selbst
+# wird nie angefasst; ein Skript oder der Arbeiter liest den Ordner. Leer lassen = ausgeschaltet.
+_PA = str((CFG.get("prioritaet") or {}).get("ausgang") or "").strip()
+PRIO_AUSGANG = _pfad(_PA) if _PA else None
+if PRIO_AUSGANG:
+    os.makedirs(PRIO_AUSGANG, mode=0o700, exist_ok=True)
+    os.chmod(PRIO_AUSGANG, 0o700)
+TOKEN = secrets.token_urlsafe(24)   # pro Start neu; steht nur in der ausgelieferten Seite (Schutz vor Fremdseiten)
+
+
 def seiten_konfig():
     """Das, was die Seite wissen darf (keine Zugangsdaten, keine Hostnamen)."""
-    return {"projekte": PROJEKTE, "warteschlange": WARTESCHLANGE, "arbeiter": str(CFG.get("arbeiter") or "Arbeiter")[:40]}
+    d = {"projekte": PROJEKTE, "warteschlange": WARTESCHLANGE, "arbeiter": str(CFG.get("arbeiter") or "Arbeiter")[:40], "prio": bool(PRIO_AUSGANG)}
+    if PRIO_AUSGANG: d["token"] = TOKEN
+    return d

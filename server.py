@@ -111,8 +111,77 @@ def csp_seite(nonce):
             "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 
 
+def prio_angefragt():
+    """IDs, für die „Vorziehen“ schon angefragt wurde (Ausgang und dessen Unterordner erledigt/)."""
+    if not konfig.PRIO_AUSGANG: return []
+    ids = set()
+    for ordner in (konfig.PRIO_AUSGANG, os.path.join(konfig.PRIO_AUSGANG, "erledigt")):
+        try:
+            for n in os.listdir(ordner):
+                if n.endswith(".json") and auftraege.ID_RE.match(n[:-5]): ids.add(n[:-5])
+        except OSError:
+            pass
+    return sorted(ids)[:500]
+
+
 class H(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
+
+    def _json(self, code, obj):
+        body = json.dumps(obj, ensure_ascii=False).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8"); self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff"); self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer"); self.send_header("Content-Security-Policy", CSP_DATEN)
+        self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+
+    def do_POST(self):
+        """Einziger Schreibweg, nur wenn konfiguriert: legt für einen wartenden Auftrag eine Anfragedatei „vorziehen“ ab."""
+        host = (self.headers.get("Host") or "").strip().lower()
+        if host not in konfig.ERLAUBTE_HOSTS:
+            self.send_error(421, "Misdirected Request"); return
+        if self.path.split("?")[0] != "/api/prioritaet" or not konfig.PRIO_AUSGANG:
+            self.send_error(404); return
+        # Fremde Seiten: weder Sec-Fetch-Site noch Origin dürfen von außen kommen; zusätzlich ein Token, das nur die eigene Seite kennt
+        if (self.headers.get("Sec-Fetch-Site") or "same-origin") != "same-origin":
+            self.send_error(403, "Forbidden"); return
+        ursprung = self.headers.get("Origin")
+        if ursprung is not None and ursprung.strip().lower() != "http://" + host:
+            self.send_error(403, "Forbidden"); return
+        if not secrets.compare_digest(self.headers.get("X-Nachtwache-Token") or "", konfig.TOKEN):
+            self.send_error(403, "Forbidden"); return
+        if (self.headers.get("Content-Type") or "").split(";")[0].strip().lower() != "application/json":
+            self.send_error(415, "Unsupported Media Type"); return
+        try:
+            laenge = int(self.headers.get("Content-Length") or "0")
+        except ValueError:
+            laenge = -1
+        if not 0 < laenge <= 512:
+            self.send_error(413, "Payload Too Large"); return
+        try:
+            nutzlast = json.loads(self.rfile.read(laenge).decode("utf-8"))
+            auftrag = nutzlast["id"]
+        except Exception:
+            self.send_error(400, "Bad Request"); return
+        if not isinstance(auftrag, str) or not auftraege.ID_RE.match(auftrag):
+            self.send_error(400, "Bad Request"); return
+        with lock:
+            d = state["daten"]
+        wartend = [a.get("id") for a in ((d or {}).get("warteschlange", {}).get("wartend_liste") or [])]
+        if auftrag not in wartend:
+            self._json(404, {"ok": False, "fehler": "nicht mehr in der Warteschlange"}); return
+        try:
+            if len([n for n in os.listdir(konfig.PRIO_AUSGANG) if n.endswith(".json")]) >= 100:
+                self._json(429, {"ok": False, "fehler": "zu viele offene Anfragen"}); return
+            ziel = os.path.join(konfig.PRIO_AUSGANG, auftrag + ".json")
+            tmp = ziel + ".tmp"
+            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                json.dump({"id": auftrag, "aktion": "vorziehen", "gewuenscht": datetime.datetime.now().astimezone().isoformat(timespec="seconds")}, f)
+            os.replace(tmp, ziel)
+        except OSError:
+            self._json(500, {"ok": False, "fehler": "Ausgang nicht beschreibbar"}); return
+        self._json(200, {"ok": True})
     def do_GET(self):
         # Schutz vor DNS-Rebinding: nur die eigenen Adressen als Host zulassen
         if (self.headers.get("Host") or "").strip().lower() not in konfig.ERLAUBTE_HOSTS:
@@ -137,7 +206,9 @@ class H(http.server.BaseHTTPRequestHandler):
                 d = state["daten"]
             pos = [a["id"] for a in ((d or {}).get("warteschlange", {}).get("wartend_liste") or [])]
             params = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
-            body = json.dumps(auftraege.liste(pos, params), ensure_ascii=False).encode()
+            antwort = auftraege.liste(pos, params)
+            antwort["prio_angefragt"] = prio_angefragt()
+            body = json.dumps(antwort, ensure_ascii=False).encode()
             ctype = "application/json; charset=utf-8"
         elif self.path.split("?")[0] == "/api/verlauf":
             params = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)

@@ -20,7 +20,7 @@ everything on `127.0.0.1`. The UI is in German. Try it without any setup: see "D
 ## Eigenschaften
 
 - Nur Python 3 und seine Standardbibliothek, keine Abhängigkeiten, kein Build-Schritt.
-- Nur lesend: Das Dashboard schreibt nichts auf die Quelle. Es lauscht ausschließlich auf `127.0.0.1`.
+- Nur lesend: Das Dashboard schreibt nichts auf die Quelle. Einzige, ausschaltbare Ausnahme: der Knopf „Vorziehen“ (siehe `prioritaet.ausgang` unten) legt eine kleine Anfragedatei in einen lokalen Ordner; die Warteschlange selbst bleibt unberührt. Es lauscht ausschließlich auf `127.0.0.1`.
 - Quelle per SSH (ein Rechner mit dem Sammler) oder lokal (Dateien auf demselben Rechner, z. B. für die Demo).
 - Diagramme mit Zeitbereich 30 min bis 7 Tage; der Verlauf wird lokal in SQLite gespeichert (8 Tage).
 - Warteschlange mit Reitern, Projektfilter, Suche, wählbarer Sortierung (nur in der Anzeige), Anheften einzelner Aufträge und Einzelansicht; wieder eingereihte Aufträge gelten nicht als Fehler.
@@ -72,6 +72,9 @@ Das Release-Archiv selbst bauen: `installer/build-release.sh <Version>`. Ohne An
      (es wird mit `StrictHostKeyChecking=yes` verbunden). Ein Schlüssel nur für diesen Zweck ist sinnvoll.
    - `pfade.status_json` und `pfade.warteschlange`: Ort der Status-Datei und der Auftragsordner auf der Quelle.
    - `projekte`: Liste aus `key` und Anzeigename (bis zu sechs Farben); alles andere erscheint als „Sonstige“.
+   - `prioritaet.ausgang` (optional, standardmäßig leer = aus): Ordner für Anfragen „Vorziehen“. Ist er gesetzt, zeigt jeder wartende Auftrag einen Knopf
+     „↑ Vorziehen“; ein Klick legt dort `<Auftrags-ID>.json` ab (`id`, `aktion: "vorziehen"`, `gewuenscht`). Ihr Arbeiter oder ein eigenes Skript liest den Ordner und
+     entscheidet; verarbeitete Dateien nach `erledigt/` verschieben, dann bleibt der Hinweis „angefragt“ sichtbar. Nachtwache ändert die Warteschlange nie selbst.
 2. `preise.json` prüfen (Modell, Preise je 1 Mio. Token, Wechselkurs, Preis des Abos).
 3. Starten: `python3 server.py` und `http://127.0.0.1:8787/` öffnen.
 4. Optional als Dienst: `launchd/dashboard.plist.example` (macOS) anpassen und nach `~/Library/LaunchAgents/` legen.
