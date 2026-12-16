@@ -12,8 +12,8 @@ everything on `127.0.0.1`. The UI is in German. Try it without any setup: see "D
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/ueberblick-dunkel.png">
-    <img alt="Dashboard mit Kennzahlen, Warteschlange und Diagrammen (Demo-Daten)" src="docs/ueberblick-hell.png" width="900">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/ueberblick-dunkel.jpg">
+    <img alt="Dashboard mit Kennzahlen, Warteschlange und Diagrammen (Demo-Daten)" src="docs/ueberblick-hell.jpg" width="900">
   </picture>
 </p>
 
