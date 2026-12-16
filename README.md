@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.svg" width="96" alt="Logo: Mondsichel über einer Puls-Linie"></p>
+
 # Nachtwache
 
 Nachtwache ist ein kleines, rein lesendes Dashboard für lokale KI-Arbeiter (Programme, die Aufträge aus einer Warteschlange mit einem lokalen Modell abarbeiten, etwa über Nacht): Es zeigt Auslastung und Temperatur der GPU,
