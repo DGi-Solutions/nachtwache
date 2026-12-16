@@ -104,8 +104,45 @@ body{overflow-x:clip}
 .kopf::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,8,24,.9) 0%,rgba(5,8,24,.55) 32%,rgba(5,8,24,0) 62%);pointer-events:none}
 .kopf>*{position:relative;z-index:1}.kopf .lg{width:64px;height:64px;flex:none;filter:drop-shadow(0 3px 10px rgba(0,0,0,.6))}
 .kopf h1{font:600 28px/1.1 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;letter-spacing:.22em;text-transform:uppercase;margin:0 0 6px;text-shadow:0 2px 14px rgba(0,0,0,.7)}
-.kopf .sub{color:rgba(225,236,255,.8);margin:0;text-shadow:0 1px 8px rgba(0,0,0,.8)}
+.kopf .sub{color:rgba(225,236,255,.8);margin:0;text-shadow:0 1px 8px rgba(0,0,0,.8)}.kopf #abruf{color:rgba(225,236,255,.62)}
 @media(max-width:700px){.kopf{min-height:150px}.kopf h1{font-size:20px;letter-spacing:.14em}.kopf .lg{width:48px;height:48px}.kopf::after{background:linear-gradient(90deg,rgba(5,8,24,.85),rgba(5,8,24,.35))}}
+
+/* ===== Nachtwache-Theme: Nachtpalette, Kartenglas, Akzentlinien ===== */
+:root{--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--gold:#8a6a1c;--bg:#eef1f7;--card:#fff;--ln:#dde3ef;--tx:#151a2c;--mut:#667089;--ac:#2f5bd8;--glow:rgba(47,91,216,.10)}
+@media(prefers-color-scheme:dark){:root{--bg:#0a0e1d;--card:#111833;--ln:rgba(143,180,232,.17);--tx:#e8eefc;--mut:#8f9cc0;--ac:#7aa2ff;--ok:#4fe3a1;--warn:#ffb454;--bad:#ff6f61;--gold:#e6cf8f;--glow:rgba(90,130,230,.22)}}
+html{background:var(--bg)}body{background:radial-gradient(1100px 420px at 50% -60px,var(--glow),transparent 72%),var(--bg) fixed;-webkit-font-smoothing:antialiased}
+*{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--tx) 28%,transparent) transparent}::selection{background:color-mix(in srgb,var(--ac) 40%,transparent)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px;border-radius:6px}
+.card,.pcol,#ws .hero,.lauf2{background:linear-gradient(180deg,color-mix(in srgb,var(--tx) 4.5%,var(--card)),var(--card));border-color:var(--ln);border-radius:14px;box-shadow:0 10px 30px -16px rgba(0,0,0,.55),inset 0 1px 0 color-mix(in srgb,var(--tx) 7%,transparent)}
+.lauf2{border-radius:10px;box-shadow:none}
+.grid>.card{position:relative;overflow:hidden;padding:14px 16px;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.grid>.card::before{content:"";position:absolute;left:0;top:0;right:0;height:2px;background:linear-gradient(90deg,var(--ac),transparent 75%);opacity:.9}
+.grid>.card:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--ac) 40%,var(--ln));box-shadow:0 14px 34px -16px color-mix(in srgb,var(--ac) 55%,transparent)}
+.card .l{text-transform:uppercase;letter-spacing:.09em;font-size:10.5px;font-weight:600}.card .v{font-size:30px;font-weight:650;letter-spacing:-.01em;margin:4px 0 2px}.card .s{line-height:1.35}
+details.sek>summary,h2{font-family:var(--serif);color:var(--gold);letter-spacing:.16em;font-size:12.5px;font-weight:600}
+details.sek>summary::before{color:var(--gold)}
+h3{letter-spacing:.1em}.pcol{border-top-width:3px}.pcol .ph h3{font-family:var(--serif);letter-spacing:.12em;font-size:19px}
+.tabs{border-bottom:0;background:color-mix(in srgb,var(--tx) 6%,transparent);padding:4px;border-radius:13px;gap:2px;width:fit-content;max-width:100%;margin-bottom:12px}
+.tb{border:0;border-radius:10px;padding:7px 14px;transition:background .15s,color .15s}.tb:hover{color:var(--tx)}
+.tb.on{background:color-mix(in srgb,var(--ac) 22%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ac) 45%,transparent)}
+.tb b{background:color-mix(in srgb,var(--tx) 10%,transparent)}
+.cp{border-radius:999px;background:color-mix(in srgb,var(--tx) 4%,transparent);transition:border-color .15s,background .15s}.cp:hover{border-color:color-mix(in srgb,var(--ac) 55%,var(--ln))}
+.cp.on{background:color-mix(in srgb,var(--ac) 22%,transparent);border-color:color-mix(in srgb,var(--ac) 55%,transparent)}
+.seg{border-radius:10px;background:color-mix(in srgb,var(--tx) 4%,transparent)}.seg button.on{background:color-mix(in srgb,var(--ac) 22%,transparent);color:var(--tx)}
+#wsQ,#wsSort{background:color-mix(in srgb,var(--tx) 5%,transparent);border:1px solid var(--ln);border-radius:10px;color:var(--tx);padding:6px 11px}#wsQ:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 25%,transparent)}
+.ah{border-radius:10px;transition:background .12s}.ah:hover{background:color-mix(in srgb,var(--ac) 8%,transparent)}.ar.open>.ah{background:color-mix(in srgb,var(--ac) 11%,transparent)}
+.ic{background:color-mix(in srgb,var(--tx) 10%,transparent)}.ic.n{font-weight:600;color:var(--tx)}
+.bar,.fort .fb{height:10px;border-radius:6px;background:color-mix(in srgb,var(--tx) 9%,transparent)}
+.bar i{background:linear-gradient(90deg,color-mix(in srgb,var(--pc,var(--ac)) 55%,transparent),var(--pc,var(--ac)));border-radius:6px;box-shadow:0 0 14px -2px var(--pc,var(--ac))}
+#ws .hero{border-left-width:4px;box-shadow:0 0 0 1px color-mix(in srgb,var(--pc) 22%,transparent),0 14px 44px -20px color-mix(in srgb,var(--pc) 70%,transparent),inset 0 1px 0 color-mix(in srgb,var(--tx) 7%,transparent)}
+.hero .ht{font-size:19px}.hero .hk{font-family:var(--serif);letter-spacing:.2em;font-size:11.5px}
+.hero .hk::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--pc);box-shadow:0 0 12px 2px var(--pc);animation:nwatem 2.4s ease-in-out infinite;margin-right:2px}
+@keyframes nwatem{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.82)}}
+.pill,.tg{border-radius:999px}.pb{box-shadow:0 0 10px -3px var(--warn)}
+.gw svg{border-radius:8px}.leg .lv{font-weight:650}
+.fuss{margin:26px 0 8px;padding-top:16px;border-top:1px solid var(--ln);display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between;align-items:center;color:var(--mut);font-size:12px}
+.fuss b{font-family:var(--serif);letter-spacing:.2em;font-weight:600;color:var(--gold)}.fuss a{color:var(--mut);text-decoration:none;border-bottom:1px dotted var(--mut)}.fuss a:hover{color:var(--tx)}
+@media(prefers-reduced-motion:reduce){.hero .hk::before{animation:none}.grid>.card{transition:none}}
 </style></head><body>
 <header class="kopf"><svg class="lg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Nachtwache"><defs><linearGradient id="nwg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1030"/><stop offset=".7" stop-color="#1b3560"/><stop offset="1" stop-color="#2a4e78"/></linearGradient><radialGradient id="nwf" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffb04a" stop-opacity=".85"/><stop offset="1" stop-color="#ff8a2a" stop-opacity="0"/></radialGradient><mask id="nwm"><rect width="64" height="64" fill="#000"/><circle cx="47" cy="15" r="8" fill="#fff"/><circle cx="50.5" cy="12.5" r="7" fill="#000"/></mask></defs><rect width="64" height="64" rx="14" fill="url(#nwg)"/><g fill="#fff"><circle cx="12" cy="10" r=".9"/><circle cx="24" cy="6" r=".7"/><circle cx="35" cy="13" r=".8"/><circle cx="9" cy="24" r=".7"/><circle cx="55" cy="30" r=".6"/></g><rect width="64" height="64" fill="#f6e7b4" mask="url(#nwm)"/><path d="M0 50 L13 37 L22 45 L30 33 L42 48 L52 40 L64 49 V64 H0Z" fill="#101f40"/><path d="M0 50 L13 37 L22 45 L30 33 L42 48 L52 40 L64 49" fill="none" stroke="#bcd6ff" stroke-opacity=".45" stroke-width="1"/><circle cx="40" cy="25" r="11" fill="url(#nwf)"/><rect x="20" y="46" width="24" height="18" fill="#070b18"/><path d="M20 46v-4h5v4M29.5 46v-4h5v4M39 46v-4h5v4" fill="#070b18"/><path d="M32 42 L27.6 42 L29 30.5 Q29.4 26.5 32 26.5 Q34.6 26.5 35 30.5 L36.4 42Z" fill="#04060d"/><circle cx="32" cy="27.4" r="3.1" fill="#04060d"/><path d="M36 35 L39.6 25.5" stroke="#3a2a1a" stroke-width="1.3" stroke-linecap="round"/><path d="M39.6 24.8 C37.8 22.8 38.6 20.4 39.8 18.6 C41 20.6 42.3 22.6 39.6 24.8Z" fill="#ffb347"/><path d="M39.7 24.2 C39 22.9 39.4 21.8 39.8 21 C40.6 22.2 40.7 23.2 39.7 24.2Z" fill="#fff1b8"/><path d="M20 46h24" stroke="#8fb4e8" stroke-opacity=".5" stroke-width=".8"/></svg><div><h1>Nachtwache</h1><div class="sub"><span id="sub">lädt …</span><span id="abruf"></span></div></div></header><div id="kd">keine Daten</div>
 <div class="grid" id="kacheln"></div>
@@ -116,6 +153,7 @@ body{overflow-x:clip}
 <div class="row"><details class="card sek" id="s-g1" open><summary>Tokens pro Sekunde (<span class="vlt">2 h</span>)</summary><div class="leg"><b style="background:var(--ac)"></b>aus<b style="background:var(--ac2)"></b>ein</div><div class="gw" id="w1"><svg id="g1" viewBox="0 0 600 120" preserveAspectRatio="none"></svg><div class="ya"></div><div class="xh"></div><div class="tp"></div></div><div class="ax"><span class="a0">–</span><span class="am"></span><span class="a1">jetzt</span></div></details>
 <details class="card sek" id="s-g2" open><summary>GPU °C, Auslastung und Lüfter (<span class="vlt">2 h</span>)</summary><div class="leg"><b style="background:var(--bad)"></b>°C<b style="background:var(--ac)"></b>Auslastung %<b style="background:var(--ok)"></b>Lüfter %</div><div class="gw" id="w2"><svg id="g2" viewBox="0 0 600 120" preserveAspectRatio="none"></svg><div class="ya"></div><div class="xh"></div><div class="tp"></div></div><div class="ax"><span class="a0">–</span><span class="am"></span><span class="a1">jetzt</span></div></details></div>
 <details class="card sek" id="s-g3" open><summary>CPU-Last und Druck (<span class="vlt">2 h</span>)</summary><div class="leg"><b style="background:var(--warn)"></b>Last<b style="background:var(--ac2)"></b>Druck %</div><div class="gw" id="w3"><svg id="g3" viewBox="0 0 600 120" preserveAspectRatio="none"></svg><div class="ya"></div><div class="xh"></div><div class="tp"></div></div><div class="ax"><span class="a0">–</span><span class="am"></span><span class="a1">jetzt</span></div></details>
+<footer class="fuss"><span><b>NACHTWACHE</b> · läuft lokal auf diesem Rechner · liest nur, außer dem optionalen Knopf „Vorziehen“</span><a href="https://github.com/DGi-Solutions/nachtwache" target="_blank" rel="noopener noreferrer">Open Source (MIT) auf GitHub</a></footer>
 <script>
 const $=id=>document.getElementById(id);
 const WORKER=(window.CFG&&window.CFG.arbeiter)||'Arbeiter';
