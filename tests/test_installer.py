@@ -216,5 +216,23 @@ class Installer(unittest.TestCase):
         self.assertNotIn("echo '<?xml", skript)
 
 
+class Dateilisten(unittest.TestCase):
+    def test_jedes_importierte_modul_wird_installiert_und_ins_release_kopiert(self):
+        """Regression: widget.py fehlte einmal in den festen Dateilisten, das Release hätte beim Start abgebrochen."""
+        import re
+        eigene = {f[:-3] for f in os.listdir(WURZEL) if f.endswith(".py")}
+        quellen = open(os.path.join(WURZEL, "server.py"), encoding="utf-8").read()
+        noetig = set()
+        for m in re.finditer(r"^\s*(?:import|from)\s+([a-z_]+)", quellen, re.M):
+            if m.group(1) in eigene:
+                noetig.add(m.group(1) + ".py")
+        self.assertTrue(noetig)
+        install = open(SKRIPT("install.sh"), encoding="utf-8").read()
+        release = open(SKRIPT("build-release.sh"), encoding="utf-8").read()
+        for datei in noetig:
+            self.assertIn(datei, install, datei + " fehlt im Installer")
+            self.assertIn(datei, release, datei + " fehlt im Release-Skript")
+
+
 if __name__ == "__main__":
     unittest.main()
