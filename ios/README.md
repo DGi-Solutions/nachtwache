@@ -1,4 +1,6 @@
-# Nachtwache für iPhone (Widgets)
+# Nachtwache für iPhone (App und Widgets)
+
+Begleit-App zu [Nachtwache](../README.md), dem Dashboard für Ihren lokalen KI-Arbeiter (Quelltext und Dashboard: dieses Repository). Die App braucht ein laufendes Nachtwache auf Ihrem Rechner; ohne Server zeigt sie auf Wunsch eine Demo mit Beispieldaten.
 
 Kleine iOS-App mit Widgets für den **Sperrbildschirm** (rund, rechteckig, eine Zeile) und den **Home-Bildschirm** (klein, mittel).
 Sie zeigt auf einen Blick, ob Ihr Arbeiter (z. B. Clawbot oder Hermes) richtig arbeitet: arbeitet · bereit · steht still · pausiert ·
@@ -9,8 +11,11 @@ Auf Geräten mit mehreren Bildschirmen (z. B. iPhone Duo) und auf dem Küchen-Di
 Widget-Größen; es gibt keine eigene Anpassung.
 
 ## Was die App erhält
-Nur Zahlen und ein Zustandswort von `GET /api/widget` (siehe [docs/widget.md](../docs/widget.md)): keine Auftragstexte, keine
-Projektnamen. Der Zugriffsschlüssel liegt im Schlüsselbund des Telefons, die Adresse in den App-Einstellungen.
+**Widgets** (Sperr- und Home-Bildschirm) bekommen von `GET /api/widget` nur Zahlen und ein Zustandswort (siehe [docs/widget.md](../docs/widget.md)): keine Auftragstexte, keine Projektnamen.
+
+**Die App selbst** zeigt zusätzlich, wenn Sie es bei der Kopplung zulassen (Standard; abschaltbar mit `"voll": false` unter `widget` in der `config.json`), dieselben Daten wie die Nachtwache-Seite: Tempo, Grafikkarte und Rechner als Diagramme, Warteschlange, alle Aufträge mit Detail. Diese Daten laufen über `GET /api/app/…`, nur mit demselben Zugriffsschlüssel.
+
+**Alles verschlüsselt:** Die App spricht nur https. Beim Koppeln steht der Fingerabdruck des Zertifikats im QR-Code, die App akzeptiert danach nur genau dieses Zertifikat. Der Zugriffsschlüssel liegt im Schlüsselbund des Telefons, die Adresse in den App-Einstellungen. Die App sendet nichts an Dritte und enthält keine Auswertung.
 
 ## Einrichten
 **Am einfachsten per Kopplung:** Am Mac in der Menüleiste „Nachtwache → iPhone koppeln …“ wählen, die Kamera des iPhones auf den
@@ -18,14 +23,14 @@ QR-Code richten, „Nachtwache öffnen“ tippen und in der App „Koppeln“ be
 (der Schlüssel erscheint nirgends; siehe [docs/widget.md](../docs/widget.md)). Voraussetzung: Mac und iPhone im selben WLAN.
 
 **Von Hand:**
-1. Auf dem Rechner mit Nachtwache `python3 widget_token.py` ausführen und den Hash in `config.json` eintragen
+1. Auf dem Rechner mit Nachtwache `python3 widget_token.py` ausführen und den Hash in `config.json` eintragen; `python3 widget_token.py --fingerabdruck` zeigt den Fingerabdruck des Zertifikats, den Sie ebenfalls in der App eintragen
    (`docs/widget.md` beschreibt beide Wege: Heimnetz oder eigener Tunnel für unterwegs). Dienst neu starten.
-2. App auf dem iPhone öffnen, Adresse und Zugriffsschlüssel eintragen, „Jetzt abrufen“.
+2. App auf dem iPhone öffnen, Adresse (https://…), Zugriffsschlüssel und Fingerabdruck eintragen, „Jetzt abrufen“.
 
 Der Anzeigename lässt sich wählen (vom Server, Clawbot, Hermes oder eigener Name).
 3. Sperrbildschirm lange drücken, „Anpassen“, Widgets hinzufügen, Nachtwache.
 
-Heimnetz über http:// fragt iOS einmalig nach dem Zugriff auf das lokale Netzwerk (in der App beim ersten Abruf bestätigen).
+Im Heimnetz fragt iOS einmalig nach dem Zugriff auf das lokale Netzwerk (beim ersten Abruf bestätigen).
 Die Widgets aktualisiert iOS nach eigenem Ermessen etwa alle 15 Minuten und seltener bei knapper Batterie; die Anzeige
 rechnet das Alter des letzten Abrufs selbst nach.
 

@@ -3,7 +3,7 @@
 Nachtwache kann einen kleinen Lese-Endpunkt anbieten, den die iOS-App und ihre Widgets abfragen. **Standardmäßig ist er aus.**
 
 ## Was er preisgibt
-`GET /api/widget` liefert nur Zahlen und ein Zustandswort, keine Auftragstexte, Projektnamen, Pfade oder Hostnamen:
+`GET /api/widget` (die Widgets) liefert nur Zahlen und ein Zustandswort, keine Auftragstexte, Projektnamen, Pfade oder Hostnamen:
 
 ```json
 {"v":1,"arbeiter":"Arbeiter","zustand":"arbeitet","laeuft":1,"laeuft_min":42,"wartend":52,
@@ -14,6 +14,12 @@ Nachtwache kann einen kleinen Lese-Endpunkt anbieten, den die iOS-App und ihre W
 `zustand`: `arbeitet` · `bereit` (nichts zu tun) · `steht` (nichts läuft, es wartet aber etwas: bei Dauer hängt der Arbeiter) ·
 `pausiert` · `notfall` · `gestoert` (die Quelle liefert seit über 90 s nichts Neues) · `keine_daten`.
 `arbeiter` ist der Anzeigename aus `config.json` (z. B. „Clawbot“ oder „Hermes“).
+
+## Vollansicht in der App (`/api/app/…`)
+Zusätzlich zu den Widget-Zahlen kann die iPhone-App dieselben Daten wie die Nachtwache-Seite zeigen: `/api/app/status`, `/api/app/auftraege`, `/api/app/verlauf?bereich=2h` und `/api/app/auftrag?id=…` (Diagramme, Warteschlange, Aufträge samt Auftragstext und Antwort). Das ist mehr als die Widget-Zahlen und daher eine eigene Freigabe:
+- Aktiv ist sie nur mit `"voll": true` unter `widget` in der `config.json`. Die Kopplung aus der Menüleiste setzt das; die Kopplung von der Seite aus fragt im Dialog danach („Aufträge, Diagramme und Warteschlange auch in der App zeigen“). Mit `"voll": false` (oder dem Abwählen) antwortet der Server auf diese Adressen mit 404; die Widgets laufen unverändert weiter.
+- Gleicher Zugriffsschlüssel, gleicher verschlüsselter Anschluss, dieselben Antworten wie auf der Seite, nur lesend.
+- Auftragstexte und Antworten verlassen den Rechner damit Richtung Telefon. Schalten Sie die Vollansicht aus, wenn das für Ihre Aufträge nicht in Frage kommt.
 
 ## Einrichten per Kopplung (empfohlen)
 Am Mac in der Menüleiste auf **Nachtwache → „iPhone koppeln …“** oder auf der Nachtwache-Seite oben rechts auf **„iPhone koppeln …“**: Es erscheint ein QR-Code. (Die Schaltfläche auf der Seite gibt es nur, wenn Sie die Seite lokal öffnen, also über `http://127.0.0.1:<Port>/`, nicht über einen Tunnel-Namen.) Auf dem iPhone die Kamera darauf richten und

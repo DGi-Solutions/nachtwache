@@ -103,6 +103,33 @@ def ersparnis(d):
     except Exception as e:
         return {"fehler": str(e)[:100]}
 
+def antwort_fuer(pfad, voller_pfad):
+    """Die Daten hinter /status, /api/auftraege, /api/verlauf und /api/auftrag; Seite und App (über /api/app/…) bekommen dasselbe."""
+    params = urllib.parse.parse_qs(urllib.parse.urlsplit(voller_pfad).query)
+    if pfad == "/status":
+        with lock:
+            st = dict(state)
+        if st["daten"]: st["ersparnis"] = ersparnis(st["daten"])
+        st["auftraege_heute"] = auftraege.zaehler_heute()
+        tg = tage_laden()
+        st["gesamt"] = {"ein": sum(v["ein"] for v in tg.values()), "aus": sum(v["aus"] for v in tg.values()),
+                        "anfragen": sum(v["anfragen"] for v in tg.values()), "seit": min(tg) if tg else None, "tage": len(tg)}
+        return {**st, "jetzt": time.time(), "seite": int(os.path.getmtime(os.path.join(HERE, "index.html")))}
+    if pfad == "/api/auftraege":
+        with lock:
+            d = state["daten"]
+        pos = [a["id"] for a in ((d or {}).get("warteschlange", {}).get("wartend_liste") or [])]
+        antwort = auftraege.liste(pos, params)
+        antwort["prio_angefragt"] = prio_angefragt()
+        return antwort
+    if pfad == "/api/verlauf":
+        return verlauf.abfrage((params.get("bereich") or ["2h"])[0])
+    return auftraege.detail((params.get("id") or [""])[0])   # /api/auftrag
+
+
+APP_WEGE = {"/api/app/status": "/status", "/api/app/auftraege": "/api/auftraege", "/api/app/verlauf": "/api/verlauf", "/api/app/auftrag": "/api/auftrag"}
+
+
 def seite_html(nonce, koppeln=False):
     """Seite mit eingebetteter Konfiguration; jedes <script> trägt die Nonce dieser Antwort (Content-Security-Policy).
     koppeln=True nur, wenn die Seite lokal (nicht über Tunnel) geöffnet wurde: dann zeigt sie „iPhone koppeln“ und kennt das Seiten-Token dafür."""
@@ -242,7 +269,12 @@ class H(http.server.BaseHTTPRequestHandler):
             adr = widget_listener_sicherstellen()
         except OSError as e:
             self._json(503, {"ok": False, "fehler": "Kopplung nicht möglich: " + str(e)[:80]}); return
-        code = KOPPLUNG.starten()
+        try:
+            n = int(self.headers.get("Content-Length") or "0")
+            voll = bool(json.loads(self.rfile.read(n).decode("utf-8")).get("voll")) if 0 < n <= 200 else True
+        except (ValueError, AttributeError, UnicodeDecodeError):
+            voll = True
+        code = KOPPLUNG.starten(voll=voll)
         try:
             zeilen = qr.zeilen(qr.erzeuge(kopplung.link(adr[0], adr[1], code, _w_fp)))
         except ValueError:
@@ -257,7 +289,7 @@ class H(http.server.BaseHTTPRequestHandler):
             adr = widget_listener_sicherstellen()
         except OSError as e:
             self._json(503, {"ok": False, "fehler": "Kopplung nicht möglich: " + str(e)[:80]}); return
-        code = KOPPLUNG.starten()
+        code = KOPPLUNG.starten(voll=True)   # Menüleiste: Vollansicht gehört dazu (abschaltbar mit widget.voll=false in der config.json)
         self._json(200, {"ok": True, "url": kopplung.link(adr[0], adr[1], code, _w_fp), "gueltig_s": kopplung.GUELTIG_S, "adresse": ("https://" if _w_fp else "http://") + kopplung.adresse_text(*adr)})
 
     def _koppeln_einloesen(self):
@@ -280,24 +312,39 @@ class H(http.server.BaseHTTPRequestHandler):
             self._json(403, {"ok": False, "fehler": "Kopplungscode ungültig oder abgelaufen"}); return
         schluessel = secrets.token_urlsafe(32)
         try:
-            konfig.widget_speichern(hashlib.sha256(schluessel.encode()).hexdigest(), kopplung.adresse_text(*_w_adr))
+            konfig.widget_speichern(hashlib.sha256(schluessel.encode()).hexdigest(), kopplung.adresse_text(*_w_adr), voll=KOPPLUNG.voll)
         except (OSError, ValueError):
             self._json(500, {"ok": False, "fehler": "Konfiguration nicht beschreibbar"}); return
-        self._json(200, {"ok": True, "schluessel": schluessel, "name": str(konfig.CFG.get("arbeiter") or "Arbeiter")[:40]})
+        self._json(200, {"ok": True, "schluessel": schluessel, "name": str(konfig.CFG.get("arbeiter") or "Arbeiter")[:40], "voll": bool(konfig.WIDGET_VOLL)})
 
-    def _widget(self):
-        """Lese-Endpunkt für Widgets: nur mit Zugriffsschlüssel (Authorization: Bearer ...), sonst 404 (aus) oder 401."""
+    def _schluessel_ok(self):
+        """True bei richtigem Zugriffsschlüssel (Authorization: Bearer ...); sonst ist die Antwort (404 aus, 401 falsch) schon gesendet."""
         if not konfig.WIDGET_AKTIV:
-            self.send_error(404); return
+            self.send_error(404); return False
         kopf = (self.headers.get("Authorization") or "").strip()
         rohschluessel = kopf[7:].strip() if kopf[:7].lower() == "bearer " else ""
         gesehen = hashlib.sha256(rohschluessel.encode("utf-8", "replace")).hexdigest()
         if not rohschluessel or len(rohschluessel) > 200 or not hmac.compare_digest(gesehen, konfig.WIDGET_TOKEN_SHA256):
             time.sleep(0.5)   # bremst Raten; der Schlüssel hat 256 Bit
-            self._json(401, {"ok": False, "fehler": "Zugriffsschlüssel fehlt oder falsch"}); return
+            self._json(401, {"ok": False, "fehler": "Zugriffsschlüssel fehlt oder falsch"}); return False
+        return True
+
+    def _widget(self):
+        """Lese-Endpunkt für Widgets: nur mit Zugriffsschlüssel, sonst 404 (aus) oder 401. Nur Zahlen und ein Zustandswort."""
+        if not self._schluessel_ok(): return
         with lock:
             st = dict(state)
-        self._json(200, widget.bauen(st, auftraege.zaehler_heute(), konfig.CFG.get("arbeiter")))
+        antwort = widget.bauen(st, auftraege.zaehler_heute(), konfig.CFG.get("arbeiter"))
+        antwort["voll"] = bool(konfig.WIDGET_VOLL)
+        self._json(200, antwort)
+
+    def _app(self, pfad):
+        """Vollansicht für die App: dieselben Daten wie die Seite (Status, Aufträge, Verlauf, Auftragsdetail). Nur mit Zugriffsschlüssel
+        und nur, wenn widget.voll an ist (bei der Kopplung gewählt); sonst 404."""
+        if not konfig.WIDGET_VOLL:
+            self.send_error(404); return
+        if not self._schluessel_ok(): return
+        self._json(200, antwort_fuer(APP_WEGE[pfad], self.path))
 
     def do_GET(self):
         # Schutz vor DNS-Rebinding: nur die eigenen Adressen als Host zulassen
@@ -310,32 +357,8 @@ class H(http.server.BaseHTTPRequestHandler):
         nonce = None
         if pfad == "/api/widget":
             self._widget(); return
-        if self.path.split("?")[0] == "/status":
-            with lock:
-                st = dict(state)
-            if st["daten"]: st["ersparnis"] = ersparnis(st["daten"])
-            st["auftraege_heute"] = auftraege.zaehler_heute()
-            tg = tage_laden()
-            st["gesamt"] = {"ein": sum(v["ein"] for v in tg.values()), "aus": sum(v["aus"] for v in tg.values()),
-                            "anfragen": sum(v["anfragen"] for v in tg.values()), "seit": min(tg) if tg else None, "tage": len(tg)}
-            body = json.dumps({**st, "jetzt": time.time(), "seite": int(os.path.getmtime(os.path.join(HERE, "index.html")))}, ensure_ascii=False).encode()
-            ctype = "application/json; charset=utf-8"
-        elif self.path.split("?")[0] == "/api/auftraege":
-            with lock:
-                d = state["daten"]
-            pos = [a["id"] for a in ((d or {}).get("warteschlange", {}).get("wartend_liste") or [])]
-            params = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
-            antwort = auftraege.liste(pos, params)
-            antwort["prio_angefragt"] = prio_angefragt()
-            body = json.dumps(antwort, ensure_ascii=False).encode()
-            ctype = "application/json; charset=utf-8"
-        elif self.path.split("?")[0] == "/api/verlauf":
-            params = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
-            body = json.dumps(verlauf.abfrage((params.get("bereich") or ["2h"])[0]), ensure_ascii=False).encode()
-            ctype = "application/json; charset=utf-8"
-        elif self.path.split("?")[0] == "/api/auftrag":
-            params = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
-            body = json.dumps(auftraege.detail((params.get("id") or [""])[0]), ensure_ascii=False).encode()
+        if pfad in ("/status", "/api/auftraege", "/api/verlauf", "/api/auftrag"):
+            body = json.dumps(antwort_fuer(pfad, self.path), ensure_ascii=False).encode()
             ctype = "application/json; charset=utf-8"
         elif self.path.split("?")[0] in ("/", "/index.html"):
             nonce = secrets.token_urlsafe(16); body = seite_html(nonce, self._nur_lokal()); ctype = "text/html; charset=utf-8"
@@ -351,9 +374,13 @@ class H(http.server.BaseHTTPRequestHandler):
 class W(H):
     """Zweiter Anschluss (widget.lauschen): liefert ausschließlich /api/widget, nichts sonst."""
     def do_GET(self):
-        if self.path.split("?")[0] != "/api/widget":
-            self.send_error(404); return
-        self._widget()
+        pfad = self.path.split("?")[0]
+        if pfad == "/api/widget":
+            self._widget()
+        elif pfad in APP_WEGE:
+            self._app(pfad)
+        else:
+            self.send_error(404)
     def do_POST(self):
         if self.path.split("?")[0] != "/api/koppeln":
             self.send_error(405); return

@@ -112,6 +112,8 @@ WIDGET_TOKEN_SHA256 = str(_W.get("token_sha256") or "").strip().lower()
 if WIDGET_TOKEN_SHA256 and not (len(WIDGET_TOKEN_SHA256) == 64 and all(c in "0123456789abcdef" for c in WIDGET_TOKEN_SHA256)):
     raise SystemExit("config.json: widget.token_sha256 muss 64 Hexzeichen haben (python3 widget_token.py erzeugt es).")
 WIDGET_AKTIV = bool(WIDGET_TOKEN_SHA256)
+# widget.voll: schaltet zusätzlich /api/app/* frei (Status, Aufträge, Diagramme für die Vollansicht der App); nur mit Zugriffsschlüssel
+WIDGET_VOLL = bool(_W.get("voll")) and WIDGET_AKTIV
 
 
 def lauschen_pruefen(text, aktiv):
@@ -135,10 +137,10 @@ except ValueError as _e:
 _SCHREIBEN = threading.Lock()
 
 
-def widget_speichern(token_sha256, lauschen=None):
+def widget_speichern(token_sha256, lauschen=None, voll=None):
     """Schreibt widget.token_sha256 (und, wenn angegeben, widget.lauschen) atomar in die config.json (Rechte 0600)
     und übernimmt beides sofort im laufenden Dienst. Es wird nur der Hash gespeichert, nie der Schlüssel."""
-    global WIDGET_TOKEN_SHA256, WIDGET_AKTIV, WIDGET_LAUSCHEN
+    global WIDGET_TOKEN_SHA256, WIDGET_AKTIV, WIDGET_LAUSCHEN, WIDGET_VOLL
     h = str(token_sha256 or "").strip().lower()
     if not (len(h) == 64 and all(c in "0123456789abcdef" for c in h)):
         raise ValueError("token_sha256 muss 64 Hexzeichen haben")
@@ -150,6 +152,8 @@ def widget_speichern(token_sha256, lauschen=None):
         w["token_sha256"] = h
         if lauschen is not None:
             w["lauschen"] = str(lauschen).strip()
+        if voll is not None:
+            w["voll"] = bool(voll)
         roh["widget"] = w
         tmp = CFG_PFAD + ".neu"
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
@@ -157,3 +161,4 @@ def widget_speichern(token_sha256, lauschen=None):
             f.write(json.dumps(roh, indent=2, ensure_ascii=False) + "\n")
         os.replace(tmp, CFG_PFAD)
         WIDGET_TOKEN_SHA256, WIDGET_AKTIV, WIDGET_LAUSCHEN = h, True, neu
+        if voll is not None: WIDGET_VOLL = bool(voll)

@@ -18,11 +18,13 @@ class Kopplung:
         self._hash = None
         self._ablauf = 0.0
         self._fehler = 0
+        self.voll = False   # ob die Vollansicht (Aufträge, Diagramme) für das zu koppelnde Telefon freigeschaltet werden soll
 
-    def starten(self):
+    def starten(self, voll=False):
         """Neuer Einmalcode (ersetzt einen offenen). Gespeichert wird nur sein Hash."""
         code = secrets.token_urlsafe(16)
         with self._lock:
+            self.voll = bool(voll)
             self._hash = hashlib.sha256(code.encode()).hexdigest()
             self._ablauf = self._uhr() + GUELTIG_S
             self._fehler = 0

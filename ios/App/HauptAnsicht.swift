@@ -12,12 +12,60 @@ struct HauptAnsicht: View {
     @State private var fehler: AbrufFehler?
     @State private var laedt = false
     @State private var eigenerName = false
+    @StateObject private var voll = VollModell()
+    @State private var reiter = 0
 
-    private var anzeige: Anzeige { Anzeige.von(stand: stand, fehler: fehler, konfiguration: konfig) }
+    private var anzeige: Anzeige {
+        voll.demo ? Anzeige.von(stand: Stand(meldung: VollModell.demoMeldung, abgerufen: Date()), fehler: nil, konfiguration: konfig)
+                  : Anzeige.von(stand: stand, fehler: fehler, konfiguration: konfig)
+    }
 
     var body: some View {
+        inhalt
+            .preferredColorScheme(.dark)
+            .tint(Nacht.akzent)
+            .onChange(of: kopplung) { _, neu in if neu != nil { reiter = 2 } }
+            .alert("Mit diesem Mac koppeln?", isPresented: Binding(get: { kopplung != nil }, set: { if !$0 { kopplung = nil } }), presenting: kopplung) { l in
+                Button("Koppeln") { Task { await koppeln(l) } }
+                Button("Abbrechen", role: .cancel) {}
+            } message: { l in
+                Text("Adresse: \(l.adresseText)\nDie bisherige Einrichtung (Adresse und Zugriffsschlüssel) wird ersetzt. Koppeln Sie nur mit Ihrem eigenen Rechner.")
+            }
+            .onChange(of: konfig) { _, neu in Speicher.sichern(neu); WidgetCenter.shared.reloadAllTimelines() }
+            .onChange(of: schluessel) { _, neu in Zugriff.speichern(neu); WidgetCenter.shared.reloadAllTimelines() }
+            .onChange(of: phase) { _, p in if p == .active { Task { await pruefen() } } }
+            .task { eigenerName = !konfig.anzeigename.isEmpty && !Konfiguration.vorschlaege.contains(konfig.anzeigename); await pruefen(); await schleife() }
+    }
+
+    private var vollAn: Bool { voll.demo || (stand?.meldung.voll ?? false) && fehler != .schluesselAbgewiesen && !schluessel.isEmpty }
+
+    @ViewBuilder private var inhalt: some View {
+        if vollAn {
+            TabView(selection: $reiter) {
+                UebersichtAnsicht(m: voll, anzeige: anzeige, konfig: konfig, schluessel: schluessel) { reiter = 1 }
+                    .tabItem { Label("Übersicht", systemImage: "moon.stars") }.tag(0)
+                AuftraegeAnsicht(m: voll, konfig: konfig, schluessel: schluessel)
+                    .tabItem { Label("Aufträge", systemImage: "list.bullet.rectangle") }.tag(1)
+                einstellungen
+                    .tabItem { Label("Einstellungen", systemImage: "gearshape") }.tag(2)
+            }
+        } else {
+            einstellungen
+        }
+    }
+
+    /// Schaltet die Vollansicht im Takt nach, solange die App offen ist
+    private func schleife() async {
+        while !Task.isCancelled {
+            if vollAn && phase == .active { await voll.aktualisieren(konfig, schluessel) }
+            try? await Task.sleep(nanoseconds: 15_000_000_000)
+        }
+    }
+
+    private var einstellungen: some View {
         NavigationStack {
             Form {
+                Section { NachtKopf(zeile: "Einrichtung") }.listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
                 if let m = kopplungsMeldung {
                     Section { Label(m, systemImage: m.hasPrefix("Gekoppelt") ? "checkmark.circle" : "exclamationmark.triangle").font(.footnote) }
                 }
@@ -53,23 +101,20 @@ struct HauptAnsicht: View {
                 } header: { Text("Anzeige") } footer: {
                     Text("Der Name erscheint im Widget, z. B. für Clawbot oder Hermes. „Veraltet“ warnt, wenn das Telefon den Server so lange nicht erreicht hat.")
                 }
+                Section {
+                    if voll.demo { Button("Demo beenden", role: .destructive) { voll.demo = false; reiter = 0 } }
+                    else { Button("Demo ansehen (ohne Server)") { voll.demoLaden(); reiter = 0 } }
+                } footer: { Text("Zeigt die Ansichten mit Beispieldaten, ohne dass ein Server eingerichtet sein muss.") }
                 Section("Widgets hinzufügen") {
                     Label("Sperrbildschirm: lange auf den Sperrbildschirm drücken, Anpassen, Widgets hinzufügen, Nachtwache.", systemImage: "lock.iphone")
                     Label("Home-Bildschirm: lange auf eine freie Stelle drücken, plus, Nachtwache.", systemImage: "square.grid.2x2")
                 }.font(.footnote)
             }
-            .navigationTitle("Nachtwache")
+            .navigationTitle("Einstellungen")
+            .navigationBarTitleDisplayMode(.inline)
+            .scrollContentBackground(.hidden)
+            .background(Nacht.hintergrund.ignoresSafeArea())
             .scrollDismissesKeyboard(.interactively)
-            .alert("Mit diesem Mac koppeln?", isPresented: Binding(get: { kopplung != nil }, set: { if !$0 { kopplung = nil } }), presenting: kopplung) { l in
-                Button("Koppeln") { Task { await koppeln(l) } }
-                Button("Abbrechen", role: .cancel) {}
-            } message: { l in
-                Text("Adresse: \(l.adresseText)\nDie bisherige Einrichtung (Adresse und Zugriffsschlüssel) wird ersetzt. Koppeln Sie nur mit Ihrem eigenen Rechner.")
-            }
-            .onChange(of: konfig) { _, neu in Speicher.sichern(neu); WidgetCenter.shared.reloadAllTimelines() }
-            .onChange(of: schluessel) { _, neu in Zugriff.speichern(neu); WidgetCenter.shared.reloadAllTimelines() }
-            .onChange(of: phase) { _, p in if p == .active { Task { await pruefen() } } }
-            .task { eigenerName = !konfig.anzeigename.isEmpty && !Konfiguration.vorschlaege.contains(konfig.anzeigename); await pruefen() }
         }
     }
 

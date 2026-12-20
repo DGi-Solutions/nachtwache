@@ -15,9 +15,11 @@ struct Meldung: Codable, Equatable {
     var gpuPct: Int?
     var gpuC: Int?
     var alterS: Int?
+    /// Der Server bietet die Vollansicht an (widget.voll); sonst zeigt die App nur Einrichtung und Kachel.
+    var voll: Bool = false
 
     enum CodingKeys: String, CodingKey {
-        case v, arbeiter, zustand, laeuft, wartend, heute
+        case v, arbeiter, zustand, laeuft, wartend, heute, voll
         case laeuftMin = "laeuft_min", tokS = "tok_s", gpuPct = "gpu_pct", gpuC = "gpu_c", alterS = "alter_s"
     }
     enum HeuteKeys: String, CodingKey { case fertig, fehler, zurueckgestellt }
@@ -36,6 +38,7 @@ struct Meldung: Codable, Equatable {
         gpuPct = try? c.decode(Int.self, forKey: .gpuPct)
         gpuC = try? c.decode(Int.self, forKey: .gpuC)
         alterS = try? c.decode(Int.self, forKey: .alterS)
+        voll = (try? c.decode(Bool.self, forKey: .voll)) ?? false
         if let h = try? c.nestedContainer(keyedBy: HeuteKeys.self, forKey: .heute) {
             fertig = (try? h.decode(Int.self, forKey: .fertig)) ?? 0
             fehler = (try? h.decode(Int.self, forKey: .fehler)) ?? 0
@@ -48,7 +51,7 @@ struct Meldung: Codable, Equatable {
         try c.encode(v, forKey: .v); try c.encode(arbeiter, forKey: .arbeiter); try c.encode(zustand, forKey: .zustand)
         try c.encode(laeuft, forKey: .laeuft); try c.encode(laeuftMin, forKey: .laeuftMin); try c.encode(wartend, forKey: .wartend)
         try c.encodeIfPresent(tokS, forKey: .tokS); try c.encodeIfPresent(gpuPct, forKey: .gpuPct)
-        try c.encodeIfPresent(gpuC, forKey: .gpuC); try c.encodeIfPresent(alterS, forKey: .alterS)
+        try c.encodeIfPresent(gpuC, forKey: .gpuC); try c.encodeIfPresent(alterS, forKey: .alterS); try c.encode(voll, forKey: .voll)
         var h = c.nestedContainer(keyedBy: HeuteKeys.self, forKey: .heute)
         try h.encode(fertig, forKey: .fertig); try h.encode(fehler, forKey: .fehler); try h.encode(zurueckgestellt, forKey: .zurueckgestellt)
     }

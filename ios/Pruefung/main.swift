@@ -62,6 +62,20 @@ func lauf() async {
             let m = try await Abruf.holen(konfiguration: k, schluessel: r.schluessel)
             pruefe("Abruf mit dem neuen Schlüssel (verschlüsselt, gepinnt)", m.v >= 1, m.zustand)
         } catch { pruefe("Kopplung eingelöst", false, "\(error)") }
+        // Vollansicht: gleiche Verbindung, gleicher Schlüssel, nur wenn der Server sie anbietet
+        do {
+            let st = try await VollAbruf.holen("status", als: VollStatus.self, konfiguration: k, schluessel: schluessel)
+            pruefe("Vollansicht: Status", (st.daten?.warteschlange?.wartend ?? -1) >= 0 && st.daten?.gpu?.auslastungPct != nil && (st.daten?.verlauf?.count ?? 0) > 10, "Wartend \(st.daten?.warteschlange?.wartend ?? -1)")
+            let li = try await VollAbruf.holen("auftraege", abfrage: ["tag": "alle"], als: VollAuftragsliste.self, konfiguration: k, schluessel: schluessel)
+            pruefe("Vollansicht: Aufträge", (li.auftraege?.count ?? 0) > 0 && li.auftraege?.first?.id.isEmpty == false, "\(li.auftraege?.count ?? 0) Aufträge")
+            let ve = try await VollAbruf.holen("verlauf", abfrage: ["bereich": "24h"], als: VollVerlauf.self, konfiguration: k, schluessel: schluessel)
+            pruefe("Vollansicht: Verlauf", (ve.punkte?.count ?? 0) > 5 && ve.punkte?.first?.ausTokS != nil)
+            if let id = li.auftraege?.first?.id {
+                let de = try await VollAbruf.holen("auftrag", abfrage: ["id": id], als: VollDetail.self, konfiguration: k, schluessel: schluessel)
+                pruefe("Vollansicht: Auftragsdetail", de.id == id)
+            }
+        } catch { pruefe("Vollansicht", false, "\(error)") }
+        do { _ = try await VollAbruf.holen("status", als: VollStatus.self, konfiguration: k, schluessel: "falsch"); pruefe("Vollansicht: falscher Schlüssel", false) } catch { pruefe("Vollansicht: falscher Schlüssel", (error as? AbrufFehler) == .schluesselAbgewiesen, "\(error)") }
         do { _ = try await Kopplung.einloesen(link); pruefe("Code nur einmal", false) } catch { pruefe("Code nur einmal", (error as? AbrufFehler) == .kopplungAbgelehnt, "\(error)") }
         do { _ = try await Abruf.holen(konfiguration: k, schluessel: "falsch"); pruefe("falscher Schlüssel", false) } catch { pruefe("falscher Schlüssel", (error as? AbrufFehler) == .schluesselAbgewiesen, "\(error)") }
         var anders = k; anders.fingerabdruck = String(repeating: "f", count: 64)

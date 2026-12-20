@@ -7,7 +7,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.1.0"
+    MARKETING_VERSION: "1.0.0"
     CURRENT_PROJECT_VERSION: "1"
     TARGETED_DEVICE_FAMILY: "1,2"
     # DEVELOPMENT_TEAM bewusst nicht im Repository: beim Bauen für ein Gerät  DEVELOPMENT_TEAM=<Ihre Team-ID>  übergeben.
@@ -22,6 +22,9 @@ targets:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: Nachtwache
+        ITSAppUsesNonExemptEncryption: false
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
@@ -48,6 +51,9 @@ targets:
       path: Widget/Info.plist
       properties:
         CFBundleDisplayName: Nachtwache
+        ITSAppUsesNonExemptEncryption: false
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
         NSLocalNetworkUsageDescription: "Nachtwache fragt den Rechner in Ihrem Heimnetz ab, ob Ihr Arbeiter läuft."

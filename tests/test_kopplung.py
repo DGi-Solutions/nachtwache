@@ -233,6 +233,39 @@ class Ablauf(unittest.TestCase):
         self.assertNotIn(b'"koppeln"', tunnel[1]); self.assertNotIn(konfig.TOKEN.encode(), tunnel[1])
         self.assertNotIn(b'"koppeln"', server.seite_html("n").replace(b"kplB", b""))   # ohne ausdrücklichen Aufruf aus
 
+    # ---- Vollansicht für die App (/api/app/*) ----
+    def gekoppelt(self):
+        host, port, code, _ = self.neu()
+        st, b = self.anfrage(port, "POST", "/api/koppeln", body={"code": code}); self.assertEqual(st, 200, b)
+        return port, json.loads(b)
+
+    def lese(self, port, pfad, schluessel=None):
+        return self.anfrage(port, "GET", pfad, koepfe={"Authorization": "Bearer " + schluessel} if schluessel else None)
+
+    def test_10_vollansicht_nur_mit_schluessel_und_nur_wenn_gewaehlt(self):
+        port, r = self.gekoppelt(); k = r["schluessel"]
+        self.assertTrue(r["voll"] and konfig.WIDGET_VOLL, "die Kopplung aus der Menüleiste schaltet die Vollansicht frei")
+        self.assertTrue(json.loads(self.lese(port, "/api/widget", k)[1])["voll"])
+        for pfad in ("/api/app/status", "/api/app/auftraege?tag=alle", "/api/app/verlauf?bereich=2h", "/api/app/auftrag?id=x"):
+            self.assertEqual(self.lese(port, pfad)[0], 401, pfad)
+            self.assertEqual(self.lese(port, pfad, "falsch")[0], 401, pfad)
+            st, body = self.lese(port, pfad, k); self.assertEqual(st, 200, (pfad, body)); self.assertIsInstance(json.loads(body), dict)
+        self.assertIn("jetzt", json.loads(self.lese(port, "/api/app/status", k)[1]))
+        self.assertEqual(self.lese(port, "/api/app/gibtesnicht", k)[0], 404)
+        self.assertEqual(self.anfrage(port, "POST", "/api/app/status", body={})[0], 405)
+        konfig.WIDGET_VOLL = False   # ausgeschaltet: wie nicht vorhanden, auch mit richtigem Schlüssel
+        try:
+            for pfad in ("/api/app/status", "/api/app/auftraege"): self.assertEqual(self.lese(port, pfad, k)[0], 404, pfad)
+            self.assertFalse(json.loads(self.lese(port, "/api/widget", k)[1])["voll"])
+        finally: konfig.WIDGET_VOLL = True
+
+    def test_11_seite_waehlt_die_vollansicht(self):
+        gesehen = []
+        for voll in (False, True):
+            st, _ = self.seite(koepfe={"Origin": f"http://127.0.0.1:{konfig.PORT}", "Sec-Fetch-Site": "same-origin"}, body={"voll": voll})
+            self.assertEqual(st, 200); gesehen.append(server.KOPPLUNG.voll)
+        self.assertEqual(gesehen, [False, True])
+
 
 if __name__ == "__main__":
     unittest.main()

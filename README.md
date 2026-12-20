@@ -66,9 +66,8 @@ Das Release-Archiv selbst bauen: `installer/build-release.sh <Version>`. Ohne An
 `NACHTWACHE_SIGN_IDENTITY` (Developer-ID-Identität im Schlüsselbund) wird sie signiert, mit zusätzlich `NACHTWACHE_NOTARY_PROFILE`
 (Profil von `xcrun notarytool store-credentials`) notarisiert. Beides wird nie im Repository gespeichert.
 
-## iPhone-Widget (optional)
-Ein kleiner Lese-Endpunkt (`/api/widget`, standardmäßig aus, nur mit Zugriffsschlüssel, nur Zahlen) und eine iOS-App mit Widgets für den
-Sperrbildschirm zeigen unterwegs, ob Ihr Arbeiter richtig arbeitet. Einrichtung (am einfachsten per QR-Code: „iPhone koppeln …“ in der Menüleiste oder oben rechts auf der Seite): [docs/widget.md](docs/widget.md), App: [ios/](ios/README.md).
+## iPhone-App und Widgets (optional)
+Die **Begleit-App Nachtwache für iPhone** (Quelltext in [ios/](ios/README.md), später auch im App Store) zeigt unterwegs, ob Ihr Arbeiter richtig arbeitet: Widgets für den Sperrbildschirm und den Home-Bildschirm, in der App dazu dieselben Ansichten wie diese Seite (Tempo, Grafikkarte, Warteschlange, Aufträge). Dafür bietet Nachtwache zwei kleine Lese-Endpunkte an (`/api/widget` mit nur Zahlen, `/api/app/…` mit der Vollansicht), standardmäßig aus, nur mit Zugriffsschlüssel und nur verschlüsselt (https mit eigenem Zertifikat, in der App fest hinterlegt). Einrichtung am einfachsten per QR-Code („iPhone koppeln …“ in der Menüleiste oder oben rechts auf der Seite): [docs/widget.md](docs/widget.md).
 
 ## Einrichten (von Hand)
 

@@ -1,0 +1,364 @@
+import SwiftUI
+import Charts
+
+/// Holt Status, Verlauf und Aufträge für die Vollansicht und hält sie bereit.
+@MainActor
+final class VollModell: ObservableObject {
+    @Published var status: VollStatus?
+    @Published var punkte: [VollPunkt] = []
+    @Published var auftraege: [VollAuftrag] = []
+    @Published var fehler: AbrufFehler?
+    @Published var geholt: Date?
+    @Published var bereich = "2h"
+    /// Beispieldaten ohne Server (für die erste Ansicht und die App-Prüfung)
+    @Published var demo = false
+    static let bereiche = [("30m", "30 Min"), ("1h", "1 Std"), ("2h", "2 Std"), ("6h", "6 Std"), ("12h", "12 Std"), ("24h", "24 Std"), ("7d", "7 Tage")]
+
+    func aktualisieren(_ k: Konfiguration, _ schluessel: String?) async {
+        if demo { return }
+        do {
+            let s = try await VollAbruf.holen("status", als: VollStatus.self, konfiguration: k, schluessel: schluessel)
+            status = s; fehler = nil; geholt = Date()
+            if let l = try? await VollAbruf.holen("auftraege", abfrage: ["tag": "alle"], als: VollAuftragsliste.self, konfiguration: k, schluessel: schluessel) { auftraege = l.auftraege ?? [] }
+            if let v = try? await VollAbruf.holen("verlauf", abfrage: ["bereich": bereich], als: VollVerlauf.self, konfiguration: k, schluessel: schluessel) { punkte = VollText.ausduennen(v.punkte ?? []) }
+            else if punkte.isEmpty { punkte = VollText.ausduennen(s.daten?.verlauf ?? []) }
+        } catch let f as AbrufFehler { fehler = f } catch { fehler = .netz }
+    }
+
+    func bereichWechseln(_ b: String, _ k: Konfiguration, _ schluessel: String?) async {
+        bereich = b
+        if demo { demoLaden(); return }
+        if let v = try? await VollAbruf.holen("verlauf", abfrage: ["bereich": b], als: VollVerlauf.self, konfiguration: k, schluessel: schluessel) { punkte = VollText.ausduennen(v.punkte ?? []) }
+    }
+
+    func detail(_ id: String, _ k: Konfiguration, _ schluessel: String?) async -> VollDetail? {
+        if demo { return VollDetail(id: id, text: "Beispielauftrag: Die Lint-Warnungen im Modul auswerten und eine kurze Zusammenfassung schreiben.", antwort: "Beispielantwort: 14 Warnungen, 11 davon harmlos. Die drei übrigen sind im Bericht aufgeführt.") }
+        return try? await VollAbruf.holen("auftrag", abfrage: ["id": id], als: VollDetail.self, konfiguration: k, schluessel: schluessel)
+    }
+}
+
+extension VollModell {
+    static let demoMeldung: Meldung = {
+        var m = Meldung(); m.arbeiter = "Clawbot"; m.zustand = "arbeitet"; m.laeuft = 1; m.laeuftMin = 6; m.wartend = 12
+        m.fertig = 18; m.fehler = 4; m.zurueckgestellt = 4; m.tokS = 42.7; m.gpuPct = 80; m.gpuC = 67; m.alterS = 3; m.voll = true
+        return m
+    }()
+
+    func demoLaden() {
+        demo = true; fehler = nil; geholt = Date()
+        let n = 120, jetzt = Date().timeIntervalSince1970
+        punkte = (0..<n).map { i in
+            let w = Double(i)
+            return VollPunkt(t: jetzt - Double(n - i) * 60, einTokS: 5 + 3 * sin(w / 9), ausTokS: 42 + 6 * sin(w / 7) + 2 * cos(w / 3), gpuC: 66 + 3 * sin(w / 15), gpuPct: 80 + 8 * sin(w / 11), gpuLuefter: 60, last: 2, cpuDruck: 1)
+        }
+        func a(_ i: Int, _ ziel: String, _ kat: String, rc: Int? = nil, dauer: Double? = nil, pct: Double? = nil) -> String {
+            "{\"id\":\"demo-\(i)\",\"ziel\":\"\(ziel)\",\"projekt\":\"projekt-a\",\"kategorie\":\"\(kat)\"" + (rc.map { ",\"rc\":\($0)" } ?? "") + (dauer.map { ",\"dauer_s\":\($0)" } ?? "") +
+            (pct.map { ",\"fortschritt\":{\"pct\":\($0),\"schritt\":\"Aufgabe gelesen, Plan erstellt\"}" } ?? "") + "}"
+        }
+        let laeuft = [a(1, "Lint-Warnungen im Modul auswerten", "laeuft", pct: 38)]
+        let wartend = [a(2, "Logausgaben auf Datenschutz durchsehen", "wartend"), a(3, "Beispiele im README prüfen", "wartend"), a(4, "Abhängigkeiten auf Aktualisierungen prüfen", "wartend")]
+        let letzte = [a(5, "Tests für den Parser ergänzen", "fertig", rc: 0, dauer: 412), a(6, "Übersetzungen abgleichen", "fertig", rc: 0, dauer: 188), a(7, "Build-Skript vereinfachen", "fehler", rc: 1, dauer: 95)]
+        let json = """
+        {"daten":{"ki":{"modell":[{"name":"demo-modell:35b","kontext":65536}]},"tokens":{"live_aus_tok_s":42.7,"heute_ein":2409000,"heute_aus":310450,"heute_anfragen":141},
+        "gpu":{"temp_c":67,"auslastung_pct":80,"vram_mib":21000,"vram_gesamt_mib":24576,"leistung_w":240},
+        "system":{"ram_frei_gib":12.5,"ram_gesamt_gib":32,"cpu_druck_pct":4,"swap_belegt_gib":0},
+        "warteschlange":{"pausiert":false,"wartend":12,"heute_fertig":18,"heute_fehler":4,"heute_zurueckgestellt":4,
+        "laeuft":[\(laeuft.joined(separator: ","))],"wartend_liste":[\(wartend.joined(separator: ","))],"letzte":[\(letzte.joined(separator: ","))]}}}
+        """
+        let d = JSONDecoder(); d.keyDecodingStrategy = .convertFromSnakeCase
+        status = try? d.decode(VollStatus.self, from: Data(json.utf8))
+        auftraege = (laeuft + wartend + letzte).compactMap { try? d.decode(VollAuftrag.self, from: Data($0.utf8)) }
+    }
+}
+
+// MARK: Übersicht
+
+struct UebersichtAnsicht: View {
+    @ObservedObject var m: VollModell
+    var anzeige: Anzeige
+    var konfig: Konfiguration
+    var schluessel: String
+    var alleAuftraege: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 14) {
+                    NachtKopf(zeile: m.geholt.map { "Stand \($0.formatted(date: .omitted, time: .shortened))" } ?? "Wird geladen …")
+                    if let f = m.fehler { Meldungszeile(text: f.text) }
+                    Karte { KachelAnsicht(a: anzeige, breit: true).frame(minHeight: 110) }
+                    heute
+                    tempo
+                    gpu
+                    system
+                    schlange
+                }
+                .padding(.horizontal, 16).padding(.bottom, 24)
+            }
+            .background(Nacht.hintergrund.ignoresSafeArea())
+            .toolbar(.hidden, for: .navigationBar)
+            .refreshable { await m.aktualisieren(konfig, schluessel) }
+            .task { await m.aktualisieren(konfig, schluessel) }
+        }
+    }
+
+    private var daten: VollStatus.Daten? { m.status?.daten }
+
+    private var heute: some View {
+        let q = daten?.warteschlange, t = daten?.tokens
+        return Karte {
+            Kopf("Heute")
+            HStack(spacing: 0) {
+                Zahl(q?.heuteFertig, "fertig", Nacht.ok)
+                Zahl(q?.heuteFehler, "Fehler", (q?.heuteFehler ?? 0) > 0 ? Nacht.schlecht : Nacht.gedaempft)
+                Zahl(q?.heuteZurueckgestellt, "zurückgestellt", Nacht.warn)
+                Zahl(q?.wartend, "warten", Nacht.akzent)
+            }
+            if let t {
+                Divider().overlay(Nacht.kartenRand)
+                HStack {
+                    Label("\(VollText.zahl(t.heuteAnfragen)) Anfragen", systemImage: "arrow.left.arrow.right")
+                    Spacer()
+                    Text("\(VollText.zahl(t.heuteEin)) ein · \(VollText.zahl(t.heuteAus)) aus").monospacedDigit()
+                }.font(.footnote).foregroundStyle(Nacht.gedaempft)
+            }
+        }
+    }
+
+    private var bereichswahl: some View {
+        Picker("Zeitraum", selection: Binding(get: { m.bereich }, set: { b in Task { await m.bereichWechseln(b, konfig, schluessel) } })) {
+            ForEach(VollModell.bereiche, id: \.0) { Text($0.1).tag($0.0) }
+        }.pickerStyle(.menu).tint(Nacht.akzent)
+    }
+
+    private var tempo: some View {
+        Karte {
+            HStack {
+                Kopf("Tempo")
+                Spacer()
+                bereichswahl
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(daten?.tokens?.liveAusTokS.map { String(format: "%.1f", $0) } ?? "–").font(.system(size: 34, weight: .semibold, design: .rounded)).monospacedDigit()
+                Text("Tok/s Ausgabe").font(.footnote).foregroundStyle(Nacht.gedaempft)
+            }
+            if m.punkte.count > 1 {
+                Chart(m.punkte) { p in
+                    AreaMark(x: .value("Zeit", p.zeit), y: .value("Tok/s", p.ausTokS ?? 0)).foregroundStyle(LinearGradient(colors: [Nacht.akzent.opacity(0.35), .clear], startPoint: .top, endPoint: .bottom))
+                    LineMark(x: .value("Zeit", p.zeit), y: .value("Tok/s", p.ausTokS ?? 0)).foregroundStyle(Nacht.akzent).interpolationMethod(.monotone)
+                }
+                .chartYAxis { AxisMarks(position: .leading) { _ in AxisGridLine().foregroundStyle(Nacht.kartenRand); AxisValueLabel().foregroundStyle(Nacht.gedaempft) } }
+                .chartXAxis { AxisMarks { _ in AxisValueLabel(format: .dateTime.hour().minute()).foregroundStyle(Nacht.gedaempft) } }
+                .frame(height: 140)
+            } else { Text("Noch kein Verlauf").font(.footnote).foregroundStyle(Nacht.gedaempft) }
+        }
+    }
+
+    private var gpu: some View {
+        let g = daten?.gpu
+        return Karte {
+            Kopf("Grafikkarte")
+            HStack(spacing: 0) {
+                Zahl(g?.auslastungPct.map { Int($0) }, "% Auslastung", Nacht.akzent)
+                Zahl(g?.tempC.map { Int($0) }, "°C", (g?.tempC ?? 0) >= 80 ? Nacht.warn : Nacht.kalt)
+                Zahl(g?.leistungW.map { Int($0) }, "Watt", Nacht.gedaempft)
+            }
+            if let v = g?.vramMib, let gesamt = g?.vramGesamtMib, gesamt > 0 {
+                Balken(titel: "Videospeicher", wert: v / gesamt, text: String(format: "%.1f von %.1f GB", v / 1024, gesamt / 1024), farbe: Nacht.akzent2)
+            }
+            if m.punkte.count > 1 {
+                Chart(m.punkte) { p in
+                    LineMark(x: .value("Zeit", p.zeit), y: .value("Auslastung", p.gpuPct ?? 0), series: .value("Reihe", "Auslastung")).foregroundStyle(Nacht.akzent)
+                    LineMark(x: .value("Zeit", p.zeit), y: .value("Temperatur", p.gpuC ?? 0), series: .value("Reihe", "Temperatur")).foregroundStyle(Nacht.warn)
+                }
+                .chartYScale(domain: 0...100)
+                .chartYAxis { AxisMarks(position: .leading) { _ in AxisGridLine().foregroundStyle(Nacht.kartenRand); AxisValueLabel().foregroundStyle(Nacht.gedaempft) } }
+                .chartXAxis { AxisMarks { _ in AxisValueLabel(format: .dateTime.hour().minute()).foregroundStyle(Nacht.gedaempft) } }
+                .frame(height: 110)
+                HStack(spacing: 14) { Legende("Auslastung %", Nacht.akzent); Legende("Temperatur °C", Nacht.warn) }
+            }
+        }
+    }
+
+    private var system: some View {
+        let s = daten?.system
+        return Karte {
+            Kopf("Rechner")
+            if let f = s?.ramFreiGib, let g = s?.ramGesamtGib, g > 0 {
+                Balken(titel: "Arbeitsspeicher belegt", wert: (g - f) / g, text: String(format: "%.1f von %.0f GB", g - f, g), farbe: Nacht.kalt)
+            }
+            if let c = s?.cpuDruckPct { Balken(titel: "Prozessor-Druck", wert: min(max(c / 100, 0), 1), text: String(format: "%.0f %%", c), farbe: Nacht.akzent) }
+            if let sw = s?.swapBelegtGib, sw > 0.05 { Text(String(format: "Auslagerung: %.1f GB", sw)).font(.footnote).foregroundStyle(Nacht.warn) }
+            if let mod = daten?.ki?.modell?.first?.name { Label(mod, systemImage: "cpu").font(.footnote).foregroundStyle(Nacht.gedaempft) }
+        }
+    }
+
+    private var schlange: some View {
+        let q = daten?.warteschlange
+        return Karte {
+            HStack { Kopf("Warteschlange"); Spacer(); Button("Alle Aufträge", action: alleAuftraege).font(.footnote).tint(Nacht.akzent) }
+            ForEach(q?.laeuft ?? []) { a in AuftragZeile(a: a, laeuft: true) }
+            ForEach((q?.wartendListe ?? []).prefix(6)) { a in AuftragZeile(a: a, laeuft: false) }
+            if (q?.laeuft ?? []).isEmpty && (q?.wartendListe ?? []).isEmpty { Text("Nichts in der Warteschlange").font(.footnote).foregroundStyle(Nacht.gedaempft) }
+            else if (q?.wartend ?? 0) > 6 { Text("und \((q?.wartend ?? 0) - 6) weitere").font(.footnote).foregroundStyle(Nacht.gedaempft) }
+        }
+    }
+}
+
+// MARK: Aufträge
+
+struct AuftraegeAnsicht: View {
+    @ObservedObject var m: VollModell
+    var konfig: Konfiguration
+    var schluessel: String
+    @State private var filter = "alle"
+    @State private var offen: VollAuftrag?
+
+    private var kategorien: [String] { ["alle"] + Array(Set(m.auftraege.compactMap { $0.kategorie })).sorted() }
+    private var gefiltert: [VollAuftrag] { filter == "alle" ? m.auftraege : m.auftraege.filter { $0.kategorie == filter } }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Picker("Zustand", selection: $filter) { ForEach(kategorien, id: \.self) { Text($0 == "alle" ? "Alle" : (VollText.kategorie($0) ?? $0)).tag($0) } }.pickerStyle(.menu).tint(Nacht.akzent)
+                }.listRowBackground(Nacht.karte)
+                Section("\(gefiltert.count) Aufträge") {
+                    ForEach(gefiltert) { a in
+                        Button { offen = a } label: { AuftragZeile(a: a, laeuft: a.kategorie == "laeuft") }.buttonStyle(.plain)
+                    }
+                }.listRowBackground(Nacht.karte)
+            }
+            .scrollContentBackground(.hidden)
+            .background(Nacht.hintergrund.ignoresSafeArea())
+            .navigationTitle("Aufträge")
+            .refreshable { await m.aktualisieren(konfig, schluessel) }
+            .task { if m.auftraege.isEmpty { await m.aktualisieren(konfig, schluessel) } }
+            .sheet(item: $offen) { a in AuftragDetailAnsicht(m: m, auftrag: a, konfig: konfig, schluessel: schluessel) }
+        }
+    }
+}
+
+struct AuftragDetailAnsicht: View {
+    @ObservedObject var m: VollModell
+    var auftrag: VollAuftrag
+    var konfig: Konfiguration
+    var schluessel: String
+    @State private var d: VollDetail?
+    @State private var geladen = false
+    @Environment(\.dismiss) private var schliessen
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    Karte {
+                        Text(auftrag.ziel ?? auftrag.id).font(.headline)
+                        Text([auftrag.projekt, VollText.kategorie(auftrag.kategorie), auftrag.rc.map { "Ergebnis \($0)" }, auftrag.dauerS.map { VollText.dauer($0) }].compactMap { $0 }.joined(separator: " · ")).font(.footnote).foregroundStyle(Nacht.gedaempft)
+                        if let f = auftrag.fortschritt?.schritt { Text(f).font(.footnote) }
+                    }
+                    if let t = d?.text, !t.isEmpty { Block("Auftrag", t) }
+                    if let a = d?.antwort, !a.isEmpty { Block("Antwort", a) }
+                    if geladen && d == nil { Meldungszeile(text: "Details nicht verfügbar") }
+                    if !geladen { ProgressView().frame(maxWidth: .infinity) }
+                }.padding(16)
+            }
+            .background(Nacht.hintergrund.ignoresSafeArea())
+            .navigationTitle("Auftrag").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fertig") { schliessen() } } }
+            .task { d = await m.detail(auftrag.id, konfig, schluessel); geladen = true }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}
+
+// MARK: Bausteine
+
+struct Kopf: View {
+    let t: String
+    init(_ t: String) { self.t = t }
+    var body: some View { Text(t).font(.system(size: 13, weight: .semibold)).tracking(1.5).textCase(.uppercase).foregroundStyle(Nacht.gedaempft) }
+}
+
+struct Zahl: View {
+    let wert: Int?, text: String, farbe: Color
+    init(_ w: Int?, _ t: String, _ f: Color) { wert = w; text = t; farbe = f }
+    var body: some View {
+        VStack(spacing: 2) {
+            Text(wert.map { "\($0)" } ?? "–").font(.system(size: 28, weight: .semibold, design: .rounded)).monospacedDigit().foregroundStyle(farbe)
+            Text(text).font(.caption2).foregroundStyle(Nacht.gedaempft).lineLimit(1).minimumScaleFactor(0.7)
+        }.frame(maxWidth: .infinity)
+    }
+}
+
+struct Balken: View {
+    let titel: String, wert: Double, text: String, farbe: Color
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack { Text(titel).font(.footnote).foregroundStyle(Nacht.gedaempft); Spacer(); Text(text).font(.footnote).monospacedDigit() }
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Nacht.kartenRand)
+                    Capsule().fill(farbe).frame(width: max(4, g.size.width * min(max(wert, 0), 1)))
+                }
+            }.frame(height: 8)
+        }
+    }
+}
+
+struct Legende: View {
+    let t: String, f: Color
+    init(_ t: String, _ f: Color) { self.t = t; self.f = f }
+    var body: some View { HStack(spacing: 5) { Circle().fill(f).frame(width: 8, height: 8); Text(t).font(.caption2).foregroundStyle(Nacht.gedaempft) } }
+}
+
+struct Meldungszeile: View {
+    let text: String
+    var body: some View {
+        Label(text, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(Nacht.warn)
+            .frame(maxWidth: .infinity, alignment: .leading).padding(10)
+            .background(Nacht.warn.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+}
+
+struct Block: View {
+    let titel: String, text: String
+    init(_ t: String, _ x: String) { titel = t; text = x }
+    var body: some View {
+        Karte {
+            Kopf(titel)
+            Text(text.count > 6000 ? String(text.prefix(6000)) + "\n…" : text).font(.system(size: 12, design: .monospaced)).textSelection(.enabled)
+        }
+    }
+}
+
+struct AuftragZeile: View {
+    let a: VollAuftrag, laeuft: Bool
+    private var farbe: Color {
+        if laeuft { return Nacht.akzent }
+        switch a.kategorie ?? a.status ?? "" {
+        case "laeuft": return Nacht.akzent
+        case "fertig": return Nacht.ok
+        case "fehler": return Nacht.schlecht
+        case "zurueckgestellt": return Nacht.warn
+        default: return Nacht.gedaempft
+        }
+    }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Circle().fill(farbe).frame(width: 8, height: 8)
+                Text(a.ziel ?? a.id).font(.subheadline).lineLimit(2)
+                Spacer(minLength: 4)
+                if laeuft, let p = a.fortschritt?.pct { Text("\(Int(p)) %").font(.footnote).monospacedDigit().foregroundStyle(Nacht.akzent) }
+                else if let d = a.dauerS { Text(VollText.dauer(d)).font(.footnote).monospacedDigit().foregroundStyle(Nacht.gedaempft) }
+            }
+            HStack(spacing: 6) {
+                Text([a.projekt, VollText.kategorie(a.kategorie)].compactMap { $0 }.joined(separator: " · ")).font(.caption2).foregroundStyle(Nacht.gedaempft)
+                if let r = a.rc, r != 0 { Text("Ergebnis \(r)").font(.caption2).foregroundStyle(Nacht.schlecht) }
+            }
+            if laeuft, let p = a.fortschritt?.pct { ProgressView(value: min(max(p, 0), 100), total: 100).tint(Nacht.akzent) }
+            if laeuft, let s = a.fortschritt?.schritt, !s.isEmpty { Text(s).font(.caption).foregroundStyle(Nacht.gedaempft).lineLimit(1) }
+        }.padding(.vertical, 2)
+    }
+}
