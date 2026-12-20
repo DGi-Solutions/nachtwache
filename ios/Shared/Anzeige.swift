@@ -114,7 +114,7 @@ struct Anzeige: Equatable {
         var a = Anzeige(lage: .keineDaten, name: k.anzeigename.trimmingCharacters(in: .whitespaces).isEmpty ? m.arbeiter : k.anzeigename,
                         wartend: m.wartend, laeuft: m.laeuft, laeuftMin: m.laeuftMin, fertig: m.fertig, fehler: m.fehler,
                         tokS: m.tokS, gpuPct: m.gpuPct, gpuC: m.gpuC, abgerufen: stand.abgerufen, jetzt: jetzt)
-        if let f = fehler, [.schluesselAbgewiesen, .endpunktAus, .adresseUngueltig].contains(f) { a.lage = .keineDaten; a.zusatz = kurz(f); return a }
+        if let f = fehler, [.schluesselAbgewiesen, .endpunktAus, .adresseUngueltig, .zertifikatAbweichend, .fingerabdruckUngueltig].contains(f) { a.lage = .keineDaten; a.zusatz = kurz(f); return a }
         let alterMin = jetzt.timeIntervalSince(stand.abgerufen) / 60 + Double(m.alterS ?? 0) / 60
         if alterMin > Double(max(5, k.veraltetNachMin)) { a.lage = .veraltet; return a }
         switch m.zustand {
@@ -142,6 +142,8 @@ struct Anzeige: Equatable {
         case .endpunktAus: return "Widget am Server aus"
         case .ungueltig: return "Antwort unlesbar"
         case .kopplungAbgelehnt: return "Code abgelaufen"
+        case .zertifikatAbweichend: return "Zertifikat neu koppeln"
+        case .fingerabdruckUngueltig: return "Fingerabdruck ungültig"
         }
     }
 }

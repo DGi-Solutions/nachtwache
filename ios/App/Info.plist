@@ -31,11 +31,6 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>1</string>
-	<key>NSAppTransportSecurity</key>
-	<dict>
-		<key>NSAllowsLocalNetworking</key>
-		<true/>
-	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Nachtwache fragt den Rechner in Ihrem Heimnetz ab, ob Ihr Arbeiter läuft.</string>
 	<key>NachtwacheKeychainGroup</key>

@@ -1,24 +1,27 @@
 import Foundation
 
-/// Link aus dem QR-Code der Menüleisten-App: nachtwache://koppeln?a=<Adresse des Widget-Anschlusses>&c=<Einmalcode>
+/// Link aus dem QR-Code: nachtwache://koppeln?a=<https-Adresse des Widget-Anschlusses>&c=<Einmalcode>&f=<Fingerabdruck des Zertifikats>
 struct KopplungsLink: Equatable {
     let adresse: URL
     let code: String
+    /// SHA-256 des Zertifikats des Servers: nur dieses Zertifikat wird bei der Kopplung und danach akzeptiert.
+    let fingerabdruck: String
 
-    /// Nur das Schema nachtwache://koppeln mit einer http(s)-Adresse und einem Code aus URL-sicheren Zeichen.
+    /// Nur das Schema nachtwache://koppeln mit einer https-Adresse, einem Fingerabdruck (64 Hexzeichen) und einem Code aus URL-sicheren Zeichen.
     static func von(_ url: URL) -> KopplungsLink? {
         guard url.scheme?.lowercased() == "nachtwache", url.host?.lowercased() == "koppeln",
               let q = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
               let a = q.first(where: { $0.name == "a" })?.value, let c = q.first(where: { $0.name == "c" })?.value,
+              let f = Verbindung.normalisiert(q.first(where: { $0.name == "f" })?.value),
               (16...128).contains(c.count), c.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") }),
-              var k = URLComponents(string: a.trimmingCharacters(in: .whitespaces)), let s = k.scheme?.lowercased(), s == "http" || s == "https",
+              var k = URLComponents(string: a.trimmingCharacters(in: .whitespaces)), let s = k.scheme?.lowercased(), s == "https",
               let h = k.host, !h.isEmpty else { return nil }
         k.path = ""; k.query = nil; k.fragment = nil; k.user = nil; k.password = nil
         guard let ziel = k.url else { return nil }
-        return KopplungsLink(adresse: ziel, code: c)
+        return KopplungsLink(adresse: ziel, code: c, fingerabdruck: f)
     }
 
-    /// Adresse zur Anzeige und zum Speichern, z. B. http://192.168.1.20:8790
+    /// Adresse zur Anzeige und zum Speichern, z. B. https://192.168.1.20:8790
     var adresseText: String { adresse.absoluteString }
 }
 
@@ -38,9 +41,8 @@ enum Kopplung {
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue("application/json", forHTTPHeaderField: "Accept")
         req.httpBody = try JSONSerialization.data(withJSONObject: ["code": link.code])
-        let cfg = URLSessionConfiguration.ephemeral
-        cfg.timeoutIntervalForRequest = 10; cfg.timeoutIntervalForResource = 15; cfg.waitsForConnectivity = false
-        let s = session ?? URLSession(configuration: cfg)
+        let s = session ?? Verbindung.session(fingerabdruck: link.fingerabdruck)
+        defer { if session == nil { s.finishTasksAndInvalidate() } }
         var letzter: Error = AbrufFehler.netz
         for versuch in 0..<2 {   // beim ersten Zugriff fragt iOS nach dem lokalen Netzwerk; die erste Anfrage kann daran scheitern
             if versuch > 0 { try? await Task.sleep(nanoseconds: 2_500_000_000) }
@@ -60,6 +62,7 @@ enum Kopplung {
             } catch let f as AbrufFehler where f != .netz {
                 throw f
             } catch {
+                if Verbindung.zertifikatAbgelehnt(s) { throw AbrufFehler.zertifikatAbweichend }
                 letzter = AbrufFehler.netz
             }
         }

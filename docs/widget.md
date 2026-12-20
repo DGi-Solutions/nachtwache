@@ -20,6 +20,8 @@ Am Mac in der Menüleiste auf **Nachtwache → „iPhone koppeln …“** oder a
 „Nachtwache öffnen“ tippen, in der App die Frage mit „Koppeln“ bestätigen. Adresse und Zugriffsschlüssel sind danach eingetragen;
 den Widget-Anschluss richtet Nachtwache dabei selbst ein (Adresse des Macs im Heimnetz, Port ab 8790).
 
+**Verschlüsselt:** Der Widget-Anschluss im Heimnetz spricht nur https (TLS 1.2 oder neuer, nur Verfahren mit Vorwärtsgeheimnis), nie http. Nachtwache erzeugt dafür beim ersten Bedarf ein eigenes Zertifikat (im Datenordner unter `tls/`, Schlüssel nur für Sie lesbar). Im QR-Code steht dessen **Fingerabdruck**; die App akzeptiert danach nur genau dieses Zertifikat (Pinning). Damit gilt die Verschlüsselung auch schon für die Kopplung selbst: Der Zugriffsschlüssel geht nie unverschlüsselt über das WLAN. Dazu braucht der Rechner das Programm `openssl` (auf dem Mac und unter Linux vorhanden).
+
 So bleibt der Schlüssel geheim: Im QR-Code steht nur ein **Einmalcode**, der 2 Minuten gilt, nur einmal einlösbar ist und nach 5 Fehlversuchen
 verfällt. Den Schlüssel erzeugt der Dienst erst, wenn das iPhone den Code einlöst; in der `config.json` landet nur dessen Hash, auf dem Bildschirm
 und im QR-Code steht er nie. Eine neue Kopplung ersetzt den bisherigen Schlüssel (es gibt einen Schlüssel, also ein Telefon). Der Start der Kopplung
@@ -32,8 +34,8 @@ der App ein. Für unterwegs siehe unten (eigener Tunnel).
 1. `python3 widget_token.py` ausführen. Es zeigt einen Zugriffsschlüssel und die Zeile für die Konfiguration. Den Schlüssel tragen Sie in die App ein, in `config.json` kommt nur dessen Hash:
    `"widget": { "token_sha256": "…", "lauschen": "" }`
 2. Erreichbarkeit, Sie haben die Wahl:
-   - **Nur im Heimnetz:** `"lauschen": "192.168.1.20:8788"` (konkrete Adresse des Rechners, nicht `0.0.0.0`). Dieser zusätzliche Anschluss liefert ausschließlich `/api/widget`. Übertragung unverschlüsselt (HTTP) im eigenen Netz.
-   - **Auch unterwegs:** Ihr eigener Tunnel (Cloudflare Tunnel mit Zugangssperre, Tailscale Serve, VPN) auf den Hauptanschluss `127.0.0.1:8787`; der Hostname kommt unter `erlaubte_hosts` in die Konfiguration. Nehmen Sie HTTPS.
+   - **Nur im Heimnetz:** `"lauschen": "192.168.1.20:8788"` (konkrete Adresse des Rechners, nicht `0.0.0.0`). Dieser zusätzliche Anschluss liefert ausschließlich `/api/widget` und ist **immer verschlüsselt** (https mit dem eigenen Zertifikat, s. o.). In der App tragen Sie `https://192.168.1.20:8788`, den Zugriffsschlüssel und den Fingerabdruck ein (`python3 widget_token.py --fingerabdruck`). Lauscht der Anschluss nur auf `127.0.0.1` (z. B. hinter einem Tunnel auf demselben Rechner), bleibt er unverschlüsselt, weil er das Gerät nicht verlässt.
+   - **Auch unterwegs:** Ihr eigener Tunnel (Cloudflare Tunnel mit Zugangssperre, Tailscale Serve, VPN) auf den Hauptanschluss `127.0.0.1:8787`; der Hostname kommt unter `erlaubte_hosts` in die Konfiguration. Die App spricht nur https; ein Tunnel mit öffentlichem Zertifikat braucht keinen Fingerabdruck.
 3. Dienst neu starten.
 
 Der Zugriffsschlüssel wird als `Authorization: Bearer …` gesendet; falsch oder fehlend ergibt 401 (mit kurzer Verzögerung), ohne Konfiguration 404.

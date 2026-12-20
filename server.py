@@ -2,7 +2,8 @@
 """Nachtwache: nur lesend, nur 127.0.0.1. Holt status.json (per SSH oder lokal) alle 5 s."""
 import json, os, re, secrets, sys, subprocess, threading, time, http.server, datetime, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import konfig, auftraege, verlauf, widget, kopplung, qr
+import konfig, auftraege, verlauf, widget, kopplung, qr, tls
+import ssl, ipaddress
 import hashlib, hmac
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -243,10 +244,10 @@ class H(http.server.BaseHTTPRequestHandler):
             self._json(503, {"ok": False, "fehler": "Kopplung nicht möglich: " + str(e)[:80]}); return
         code = KOPPLUNG.starten()
         try:
-            zeilen = qr.zeilen(qr.erzeuge(kopplung.link(adr[0], adr[1], code)))
+            zeilen = qr.zeilen(qr.erzeuge(kopplung.link(adr[0], adr[1], code, _w_fp)))
         except ValueError:
             self._json(500, {"ok": False, "fehler": "Link zu lang für den QR-Code"}); return
-        self._json(200, {"ok": True, "zeilen": zeilen, "gueltig_s": kopplung.GUELTIG_S, "adresse": "http://" + kopplung.adresse_text(*adr)})
+        self._json(200, {"ok": True, "zeilen": zeilen, "gueltig_s": kopplung.GUELTIG_S, "adresse": ("https://" if _w_fp else "http://") + kopplung.adresse_text(*adr)})
 
     def _koppeln_start(self):
         """Nur für die Menüleisten-App auf diesem Rechner: neuer Einmalcode und Link für den QR-Code. Nie über Tunnel oder aus dem Browser."""
@@ -257,7 +258,7 @@ class H(http.server.BaseHTTPRequestHandler):
         except OSError as e:
             self._json(503, {"ok": False, "fehler": "Kopplung nicht möglich: " + str(e)[:80]}); return
         code = KOPPLUNG.starten()
-        self._json(200, {"ok": True, "url": kopplung.link(adr[0], adr[1], code), "gueltig_s": kopplung.GUELTIG_S, "adresse": "http://" + kopplung.adresse_text(*adr)})
+        self._json(200, {"ok": True, "url": kopplung.link(adr[0], adr[1], code, _w_fp), "gueltig_s": kopplung.GUELTIG_S, "adresse": ("https://" if _w_fp else "http://") + kopplung.adresse_text(*adr)})
 
     def _koppeln_einloesen(self):
         """Am Widget-Anschluss: löst den Einmalcode ein, erzeugt den Zugriffsschlüssel, speichert nur dessen Hash und gibt ihn einmal zurück."""
@@ -359,11 +360,45 @@ class W(H):
         self._koppeln_einloesen()
 
 
+TLS_IMMER = False   # nur für Tests: auch auf Loopback verschlüsseln
+_w_fp = None        # Fingerabdruck des Zertifikats des Widget-Anschlusses (None = Anschluss nur auf diesem Rechner, unverschlüsselt)
+
+
+def tls_noetig(host):
+    """Verschlüsselt wird jeder Anschluss, der nicht nur auf diesem Rechner lauscht (Loopback: z. B. für einen Tunnel auf demselben Rechner)."""
+    if TLS_IMMER:
+        return True
+    try:
+        return not ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return host.lower() != "localhost"
+
+
+class TlsServer(http.server.ThreadingHTTPServer):
+    """Handshake erst im Verbindungs-Thread (ein stockender Client hält nicht den Annahmekreis auf), mit Zeitlimit."""
+    ctx = None
+
+    def get_request(self):
+        s, a = self.socket.accept()
+        s.settimeout(15)
+        return self.ctx.wrap_socket(s, server_side=True, do_handshake_on_connect=False), a
+
+    def handle_error(self, request, client_address):
+        pass   # abgebrochene oder unverschlüsselte Verbindungen sind keine Meldung wert
+
+
 def widget_listener_starten(adr):
-    global _w_adr, _w_srv
-    srv = http.server.ThreadingHTTPServer(adr, W)
+    global _w_adr, _w_srv, _w_fp
+    fp = None
+    if tls_noetig(adr[0]):
+        cert, key = tls.sichern(os.path.join(os.path.dirname(os.path.abspath(konfig.CFG_PFAD)), "tls"))
+        fp = tls.fingerabdruck(cert)
+        srv = TlsServer(adr, W)
+        srv.ctx = tls.kontext(cert, key)
+    else:
+        srv = http.server.ThreadingHTTPServer(adr, W)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
-    _w_adr, _w_srv = (adr[0], adr[1]), srv
+    _w_adr, _w_srv, _w_fp = (adr[0], adr[1]), srv, fp
     return srv
 
 

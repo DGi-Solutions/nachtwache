@@ -31,12 +31,14 @@ struct HauptAnsicht: View {
                     }.disabled(laedt)
                 }
                 Section {
-                    TextField("http://192.168.1.20:8788", text: $konfig.adresse)
+                    TextField("https://192.168.1.20:8790", text: $konfig.adresse)
                         .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL).textContentType(.URL)
                     SecureField("Zugriffsschlüssel", text: $schluessel)
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    TextField("Zertifikat-Fingerabdruck (SHA-256)", text: Binding(get: { konfig.fingerabdruck ?? "" }, set: { konfig.fingerabdruck = $0.isEmpty ? nil : $0 }))
+                        .textInputAutocapitalization(.never).autocorrectionDisabled().font(.footnote.monospaced())
                 } header: { Text("Server") } footer: {
-                    Text("Heimnetz: http:// mit der Adresse und dem Port aus „lauschen“. Unterwegs: https:// mit der Adresse Ihres eigenen Tunnels. Den Schlüssel erzeugt `python3 widget_token.py` auf dem Rechner mit Nachtwache.")
+                    Text("Am einfachsten koppeln Sie per QR-Code („iPhone koppeln“ in Nachtwache auf dem Mac); dann ist alles eingetragen und die Verbindung verschlüsselt. Von Hand: https:// mit Adresse und Port, dazu den Fingerabdruck, den Nachtwache auf dem Rechner mit `python3 widget_token.py` anzeigt. Hinter einem eigenen Tunnel mit öffentlichem Zertifikat bleibt der Fingerabdruck leer.")
                 }
                 Section {
                     Picker("Anzeigename", selection: Binding(get: { auswahl }, set: { setzeAuswahl($0) })) {
@@ -85,7 +87,7 @@ struct HauptAnsicht: View {
         kopplungsMeldung = "Koppelt …"
         do {
             let r = try await Kopplung.einloesen(l)
-            konfig.adresse = l.adresseText
+            konfig.adresse = l.adresseText; konfig.fingerabdruck = l.fingerabdruck
             if !r.name.isEmpty, !eigenerName { konfig.anzeigename = "" }   // ohne eigenen Namen gilt der Name des Servers
             schluessel = r.schluessel
             Speicher.sichern(konfig); Zugriff.speichern(r.schluessel)   // sofort ablegen: die Abfrage unten liest aus dem Speicher, bevor onChange feuert

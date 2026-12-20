@@ -7,6 +7,8 @@ struct Konfiguration: Codable, Equatable {
     var anzeigename: String = ""
     /// Ab so vielen Minuten ohne erfolgreichen Abruf gilt die Anzeige als veraltet.
     var veraltetNachMin: Int = 20
+    /// SHA-256 des Zertifikats des Servers (64 Hexzeichen), gesetzt bei der Kopplung. Leer = normale Zertifikatsprüfung (öffentliches Zertifikat).
+    var fingerabdruck: String?
 
     static let vorschlaege = ["Clawbot", "Hermes"]
 }

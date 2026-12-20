@@ -26,8 +26,6 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         NSLocalNetworkUsageDescription: "Nachtwache fragt den Rechner in Ihrem Heimnetz ab, ob Ihr Arbeiter läuft."
-        NSAppTransportSecurity:
-          NSAllowsLocalNetworking: true
         NachtwacheKeychainGroup: "$(AppIdentifierPrefix)de.dgi.nachtwache"
         CFBundleURLTypes:
           - CFBundleURLName: de.dgi.nachtwache
@@ -53,8 +51,6 @@ targets:
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
         NSLocalNetworkUsageDescription: "Nachtwache fragt den Rechner in Ihrem Heimnetz ab, ob Ihr Arbeiter läuft."
-        NSAppTransportSecurity:
-          NSAllowsLocalNetworking: true
         NachtwacheKeychainGroup: "$(AppIdentifierPrefix)de.dgi.nachtwache"
     entitlements:
       path: Widget/NachtwacheWidget.entitlements

@@ -61,6 +61,8 @@ def adresse_text(host, port):
     return ("[%s]:%d" % (host, port)) if ":" in host else ("%s:%d" % (host, port))
 
 
-def link(host, port, code):
-    """nachtwache://koppeln?a=<Adresse des Widget-Anschlusses>&c=<Einmalcode>"""
-    return "nachtwache://koppeln?a=" + urllib.parse.quote("http://" + adresse_text(host, port), safe="") + "&c=" + code
+def link(host, port, code, fingerabdruck=None):
+    """nachtwache://koppeln?a=<Adresse des Widget-Anschlusses>&c=<Einmalcode>[&f=<Fingerabdruck des Zertifikats>]
+    Mit Fingerabdruck ist die Adresse https (die App akzeptiert nur genau dieses Zertifikat), ohne nur http (Anschluss nur auf diesem Rechner)."""
+    s = "nachtwache://koppeln?a=" + urllib.parse.quote(("https://" if fingerabdruck else "http://") + adresse_text(host, port), safe="") + "&c=" + code
+    return s + ("&f=" + fingerabdruck if fingerabdruck else "")
