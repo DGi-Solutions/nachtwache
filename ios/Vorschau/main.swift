@@ -36,8 +36,8 @@ struct Kachel: View {
     var body: some View {
         KachelAnsicht(a: a, breit: breit).padding(16)
             .frame(width: breit ? 338 : 158, height: 158)
-            .background(RoundedRectangle(cornerRadius: 22).fill(dunkel ? Color(white: 0.17) : Color(white: 0.93)))
-            .environment(\.colorScheme, dunkel ? .dark : .light)
+            .background(WidgetFond().clipShape(RoundedRectangle(cornerRadius: 22)))
+            .environment(\.colorScheme, .dark)
     }
 }
 
@@ -48,7 +48,7 @@ struct Blatt: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(z.0).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.7))
                     Sperre(a: z.1)
-                    HStack(spacing: 10) { Kachel(a: z.1, breit: false, dunkel: true); Kachel(a: z.1, breit: true, dunkel: true); Kachel(a: z.1, breit: false, dunkel: false) }
+                    HStack(spacing: 10) { Kachel(a: z.1, breit: false, dunkel: true); Kachel(a: z.1, breit: true, dunkel: true) }
                 }
             }
         }
@@ -57,12 +57,7 @@ struct Blatt: View {
 }
 
 struct Symbol: View {
-    var body: some View {
-        ZStack {
-            LinearGradient(colors: [Color(red: 0.05, green: 0.08, blue: 0.20), Color(red: 0.16, green: 0.20, blue: 0.45)], startPoint: .top, endPoint: .bottom)
-            Image(systemName: "moon.stars.fill").font(.system(size: 520, weight: .regular)).foregroundStyle(.white)
-        }.frame(width: 1024, height: 1024)
-    }
+    var body: some View { Logo(vollflaechig: true).frame(width: 1024, height: 1024) }
 }
 
 @MainActor func schreibe<V: View>(_ v: V, _ pfad: String, skala: CGFloat = 2) {

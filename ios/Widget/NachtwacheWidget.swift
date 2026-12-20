@@ -43,7 +43,16 @@ struct WidgetAnsicht: View {
     @Environment(\.widgetFamily) private var familie
     let e: Eintrag
 
+    private var homeBildschirm: Bool { familie == .systemSmall || familie == .systemMedium }
+
     var body: some View {
+        inhalt
+            .containerBackground(for: .widget) {
+                if homeBildschirm { WidgetFond() } else { Rectangle().fill(.fill.tertiary) }
+            }
+    }
+
+    @ViewBuilder private var inhalt: some View {
         switch familie {
         case .accessoryCircular:
             ZStack { AccessoryWidgetBackground(); RundAnsicht(a: e.anzeige) }.widgetAccentable()
@@ -64,7 +73,6 @@ struct NachtwacheWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: Lieferant()) { e in
             WidgetAnsicht(e: e)
-                .containerBackground(.fill.tertiary, for: .widget)
                 .widgetURL(URL(string: "nachtwache://status"))
         }
         .configurationDisplayName("Nachtwache")

@@ -76,27 +76,30 @@ struct KachelAnsicht: View {
     let breit: Bool
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                Image(systemName: a.lage.symbol).font(.system(size: 22, weight: .semibold)).foregroundStyle(a.lage.farbe)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(a.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(.secondary).lineLimit(1)
-                    Text(a.wort).font(.system(size: 17, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.6)
+            HStack(spacing: 8) {
+                Logo().frame(width: 34, height: 34)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(a.name).font(.system(size: 11, weight: .semibold, design: .serif)).tracking(1.6).textCase(.uppercase).foregroundStyle(Nacht.gedaempft).lineLimit(1).minimumScaleFactor(0.7)
+                    HStack(spacing: 4) {
+                        Image(systemName: a.lage.symbol).font(.system(size: 13, weight: .semibold)).foregroundStyle(a.lage.farbe)
+                        Text(breit || a.wort.count <= 11 ? a.wort : a.kurzwort).font(.system(size: 17, weight: .bold, design: .rounded)).foregroundStyle(Nacht.text).lineLimit(1).minimumScaleFactor(breit ? 1 : 0.7)
+                    }
                 }
             }
             if a.lage == .nichtEingerichtet {
-                Text("App öffnen und den Server eintragen.").font(.system(size: 13)).foregroundStyle(.secondary)
+                Text("App öffnen und den Server eintragen.").font(.system(size: 13)).foregroundStyle(Nacht.gedaempft)
             } else if !a.hatZahlen {
-                Text(a.zusatz == nil ? "Noch keine Daten." : "Bitte in der App prüfen.").font(.system(size: 13)).foregroundStyle(.secondary)
+                Text(a.zusatz == nil ? "Noch keine Daten." : "Bitte in der App prüfen.").font(.system(size: 13)).foregroundStyle(Nacht.gedaempft)
             } else {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    zahl(a.wartend, "warten"); zahl(a.fertig, "fertig")
+                    zahl(a.wartend, "warten", farbe: Nacht.akzent); zahl(a.fertig, "fertig", farbe: Nacht.ok)
                     if breit || a.fehler > 0 { zahl(a.fehler, "Fehler", warn: a.fehler > 0) }
                 }
                 if breit {
-                    Text(details).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(details).font(.system(size: 12)).foregroundStyle(Nacht.gedaempft).lineLimit(1).minimumScaleFactor(0.8)
                 }
                 Spacer(minLength: 0)
-                StandZeile(a: a).font(.system(size: 11)).foregroundStyle(a.lage == .veraltet ? Color.orange : Color.secondary)
+                StandZeile(a: a).font(.system(size: 11)).foregroundStyle(a.lage == .veraltet ? Nacht.warn : Nacht.gedaempft)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -111,10 +114,10 @@ struct KachelAnsicht: View {
         return t.isEmpty ? a.zahlen : t.joined(separator: " · ")
     }
 
-    private func zahl(_ n: Int, _ text: String, warn: Bool = false) -> some View {
+    private func zahl(_ n: Int, _ text: String, warn: Bool = false, farbe: Color = Nacht.text) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("\(n)").font(.system(size: 24, weight: .bold, design: .rounded)).monospacedDigit().foregroundStyle(warn ? Color.red : Color.primary)
-            Text(text).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7).fixedSize(horizontal: false, vertical: true)
+            Text("\(n)").font(.system(size: 24, weight: .bold, design: .rounded)).monospacedDigit().foregroundStyle(warn ? Nacht.schlecht : farbe)
+            Text(text).font(.system(size: 11)).foregroundStyle(Nacht.gedaempft).lineLimit(1).minimumScaleFactor(0.7).fixedSize(horizontal: false, vertical: true)
         }
     }
 }
