@@ -8,6 +8,8 @@ Notfall · Quelle gestört · keine Verbindung, dazu wartende und erledigte Auft
 selbst („keine Verbindung“, Ausrufezeichen, „Stand vor 40 Min“), statt alte Werte als aktuell auszugeben.
 
 Auf Geräten mit mehreren Bildschirmen (z. B. iPhone Duo) und auf dem Küchen-Display, das iPhone-Widgets spiegelt, gelten dieselben
+
+**Faltbare Geräte (iPhone Duo):** Halb geklappt teilt die Übersicht sich am Falz: auf der einen Seite Zustand, „Heute“ und Tempo, auf der anderen die Warteschlange und die Grafikkarte. Die App fragt den Falz über die reservierten Bereiche von UIKit ab (iOS 27.1); geschlossen und ganz offen bleibt es eine Spalte. Auf anderen Geräten ändert sich nichts.
 Widget-Größen; es gibt keine eigene Anpassung.
 
 ## Was die App erhält

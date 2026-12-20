@@ -22,6 +22,7 @@ struct HauptAnsicht: View {
 
     var body: some View {
         inhalt
+            .falzErkennen()
             .preferredColorScheme(.dark)
             .tint(Nacht.akzent)
             .onChange(of: kopplung) { _, neu in if neu != nil { reiter = 2 } }

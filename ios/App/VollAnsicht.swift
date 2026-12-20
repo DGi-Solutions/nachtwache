@@ -79,27 +79,65 @@ struct UebersichtAnsicht: View {
     var konfig: Konfiguration
     var schluessel: String
     var alleAuftraege: () -> Void
+    @Environment(\.falz) private var falz
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: 14) {
-                    NachtKopf(zeile: m.geholt.map { "Stand \($0.formatted(date: .omitted, time: .shortened))" } ?? "Wird geladen …")
-                    if let f = m.fehler { Meldungszeile(text: f.text) }
-                    Karte { KachelAnsicht(a: anzeige, breit: true).frame(minHeight: 110) }
-                    heute
-                    tempo
-                    gpu
-                    system
-                    schlange
+            GeometryReader { g in
+                let fenster = g.frame(in: .global)
+                ZStack {
+                    Nacht.hintergrund.ignoresSafeArea()
+                    if let f = falz, f.rahmen.intersects(fenster) {
+                        geteilt(f, fenster)
+                    } else {
+                        scroll(unten: 24) { oben; unten }
+                    }
                 }
-                .padding(.horizontal, 16).padding(.bottom, 24)
             }
-            .background(Nacht.hintergrund.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
-            .refreshable { await m.aktualisieren(konfig, schluessel) }
             .task { await m.aktualisieren(konfig, schluessel) }
         }
+    }
+
+    /// Halb geklappt (iPhone Duo): oberhalb des Falzes der Zustand, unterhalb die Warteschlange und die Messwerte
+    @ViewBuilder private func geteilt(_ f: Falz, _ fenster: CGRect) -> some View {
+        if f.quer {
+            let hoehe = max(0, min(fenster.height, f.rahmen.minY - fenster.minY))
+            let spalt = min(f.rahmen.height, max(0, fenster.height - hoehe))
+            VStack(spacing: 0) {
+                scroll(unten: 12) { oben }.frame(height: hoehe)
+                Color.clear.frame(height: spalt)
+                scroll(unten: 24) { unten }
+            }
+        } else {
+            let breite = max(0, min(fenster.width, f.rahmen.minX - fenster.minX))
+            let spalt = min(f.rahmen.width, max(0, fenster.width - breite))
+            HStack(spacing: 0) {
+                scroll(unten: 24) { oben }.frame(width: breite)
+                Color.clear.frame(width: spalt)
+                scroll(unten: 24) { unten }
+            }
+        }
+    }
+
+    private func scroll<C: View>(unten: CGFloat, @ViewBuilder _ inhalt: () -> C) -> some View {
+        ScrollView {
+            VStack(spacing: 14) { inhalt() }
+                .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, unten)
+        }
+        .refreshable { await m.aktualisieren(konfig, schluessel) }
+    }
+
+    @ViewBuilder private var oben: some View {
+        NachtKopf(zeile: m.geholt.map { "Stand \($0.formatted(date: .omitted, time: .shortened))" } ?? "Wird geladen …")
+        if let f = m.fehler { Meldungszeile(text: f.text) }
+        Karte { KachelAnsicht(a: anzeige, breit: true).frame(minHeight: 110) }
+        heute
+        tempo
+    }
+
+    @ViewBuilder private var unten: some View {
+        if falz == nil { gpu; system; schlange } else { schlange; gpu; system }
     }
 
     private var daten: VollStatus.Daten? { m.status?.daten }
