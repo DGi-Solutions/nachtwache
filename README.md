@@ -30,6 +30,8 @@ everything on `127.0.0.1`. The UI is in German. Try it without any setup: see "D
 - „Ersparnis“-Rechnung: Gegenwert der lokalen Tokens zu Listenpreisen (`preise.json`), ausdrücklich keine Barersparnis.
 - Menüleisten-App (Swift/AppKit) mit Kurzstatus.
 
+**Neu hier?** Die [Anleitung für Einsteiger](docs/einsteiger.md) führt Schritt für Schritt durch die Einrichtung mit Ollama.
+
 ## Demo (ohne eigene Daten)
 
 ```bash
@@ -46,13 +48,14 @@ Laden Sie unter [Releases](https://github.com/DGi-Solutions/nachtwache/releases)
 
 ```bash
 ./install.sh --demo     # mit Testdaten, sofort sichtbar unter http://127.0.0.1:8787/
+./install.sh --ollama   # Ollama läuft auf diesem Mac: richtet den Sammler mit ein, keine eigene Quelle nötig (siehe docs/einsteiger.md)
 ./install.sh            # mit eigener Quelle: Einstellungen in ~/.local/share/nachtwache/config.json anpassen
 ```
 
 Frühere Stände hießen „Clawbot Dashboard“; der Installer übernimmt eine solche Installation samt Einstellungen und Daten und richtet die Dienste neu ein. Der Name des Arbeiters in der Oberfläche lässt sich in `config.json` (`"arbeiter"`) einstellen.
 
 Der Installer legt alles in Ihrem Benutzerordner ab (`~/.local/share/nachtwache`), richtet Dienste für den
-Anmeldezeitpunkt ein (Dashboard, Menüleisten-App, bei `--demo` der Datengenerator) und behält bei einem erneuten Lauf Ihre
+Anmeldezeitpunkt ein (Dashboard, Menüleisten-App, bei `--demo` der Datengenerator, bei `--ollama` der Sammler) und behält bei einem erneuten Lauf Ihre
 `config.json`. Optionen: `--port N`, `--no-menubar`, `--prefix ORDNER`, `--no-launchd`. Entfernen: `./uninstall.sh`
 (Einstellungen und Daten bleiben; `--purge` entfernt alles, was der Installer angelegt hat, und danach den leeren Ordner).
 
@@ -99,8 +102,22 @@ Sie liest `http://127.0.0.1:8787/status`; bei anderem Port die Adresse in `main.
 ## Datenformat
 
 Das Dashboard erwartet eine `status.json` und Auftragsdateien in einem festen Format, beschrieben in
-[docs/datenformat.md](docs/datenformat.md). Einen passenden Sammler bringt dieses Projekt nicht mit; das Format ist
-bewusst einfach gehalten, und `demo/erzeuge_demo.py` zeigt ein vollständiges Beispiel.
+[docs/datenformat.md](docs/datenformat.md). `demo/erzeuge_demo.py` zeigt ein vollständiges Beispiel.
+
+## Sammler für Ollama
+
+`sammler.py` erzeugt diese `status.json` für einen Rechner mit **Ollama** (nur Standardbibliothek, nur lesend):
+geladenes Modell, Tempo aus dem Ollama-Protokoll (macOS `~/.ollama/logs/server.log`, Linux `journalctl -u ollama`),
+Grafikkarte (NVIDIA über `nvidia-smi`, Apple Silicon über `ioreg`, dort ohne Temperatur), Last und Arbeitsspeicher und
+optional eine eigene Warteschlange (`--warteschlange ORDNER`).
+
+```bash
+python3 sammler.py --einmal      # einmal sammeln und anzeigen
+python3 sammler.py              # dauerhaft, schreibt ~/.local/share/nachtwache/sammler/status.json
+```
+
+Dienstvorlagen: `launchd/sammler.plist.example` (macOS), `systemd/nachtwache-sammler.service.example` (Linux).
+Schritt für Schritt für Einsteiger: [docs/einsteiger.md](docs/einsteiger.md).
 
 ## Sicherheit
 

@@ -216,6 +216,89 @@ class Installer(unittest.TestCase):
         self.assertNotIn("echo '<?xml", skript)
 
 
+class OllamaSammler(unittest.TestCase):
+    """--ollama: Sammler als Dienst und Konfiguration mit Quelle "lokal"; alles mit Attrappe für launchctl und fremdem Home."""
+
+    def umgebung(self):
+        home = tempfile.mkdtemp(); bin_ = os.path.join(home, "bin"); os.makedirs(bin_)
+        logdatei = os.path.join(home, "launchctl.log")
+        with open(os.path.join(bin_, "launchctl"), "w") as f:       # schreibt mit; "print" meldet: Dienst nicht vorhanden
+            f.write(f'#!/bin/sh\necho "$@" >> "{logdatei}"\n[ "$1" = print ] && exit 1\nexit 0\n')
+        os.chmod(os.path.join(bin_, "launchctl"), 0o755)
+        return home, logdatei, dict(os.environ, HOME=home, PATH=bin_ + ":" + os.environ["PATH"])
+
+    def lauf_(self, env, skript, *args):
+        return subprocess.run(["bash", SKRIPT(skript), *args], env=env, capture_output=True, text=True, timeout=120)
+
+    def test_ollama_richtet_sammler_ein_und_uninstall_entfernt_ihn(self):
+        import plistlib
+        home, log, env = self.umgebung(); ziel = os.path.join(home, "nw")
+        r = self.lauf_(env, "install.sh", "--ollama", "--no-menubar", "--prefix", ziel)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        cfg = json.load(open(os.path.join(ziel, "config.json")))
+        self.assertEqual(cfg["quelle"], "lokal")
+        self.assertEqual(cfg["pfade"], {"status_json": "sammler/status.json", "warteschlange": "sammler/warteschlange"})
+        self.assertEqual(cfg["projekte"], [])
+        self.assertEqual(os.stat(os.path.join(ziel, "config.json")).st_mode & 0o077, 0)
+        for d in ("neu", "laeuft", "fertig"):
+            self.assertTrue(os.path.isdir(os.path.join(ziel, "sammler", "warteschlange", d)), d)
+        self.assertTrue(os.path.exists(os.path.join(ziel, "app", "sammler.py")))
+        plist = os.path.join(home, "Library", "LaunchAgents", "local.nachtwache-sammler.plist")
+        d = plistlib.load(open(plist, "rb"))
+        self.assertEqual(d["Label"], "local.nachtwache-sammler")
+        self.assertEqual(d["WorkingDirectory"], os.path.join(ziel, "app"))
+        self.assertEqual(d["ProgramArguments"][-3:], [os.path.join(ziel, "app", "sammler.py"), "--ausgabe", os.path.join(ziel, "sammler", "status.json")])
+        self.assertIn("bootstrap", open(log).read())
+        self.assertIn("local.nachtwache-sammler", open(log).read())
+        open(log, "w").close()
+        r = self.lauf_(env, "uninstall.sh", "--prefix", ziel)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertFalse(os.path.exists(plist))
+        self.assertIn("bootout gui/%d/local.nachtwache-sammler" % os.getuid(), open(log).read())
+
+    def test_purge_entfernt_den_sammlerordner(self):
+        home, log, env = self.umgebung(); ziel = os.path.join(home, "nw")
+        self.assertEqual(self.lauf_(env, "install.sh", "--ollama", "--no-menubar", "--no-launchd", "--prefix", ziel).returncode, 0)
+        self.assertTrue(os.path.isdir(os.path.join(ziel, "sammler")))
+        r = self.lauf_(env, "uninstall.sh", "--purge", "--prefix", ziel)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertFalse(os.path.exists(ziel))
+
+    def test_ollama_ohne_launchd_legt_keinen_dienst_an(self):
+        home, log, env = self.umgebung(); ziel = os.path.join(home, "nw")
+        r = self.lauf_(env, "install.sh", "--ollama", "--no-menubar", "--no-launchd", "--prefix", ziel)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue(os.path.exists(os.path.join(ziel, "app", "sammler.py")))
+        self.assertFalse(os.path.exists(os.path.join(home, "Library", "LaunchAgents", "local.nachtwache-sammler.plist")))
+        self.assertFalse(os.path.exists(log))
+
+    def test_ollama_und_demo_schliessen_sich_aus(self):
+        home, log, env = self.umgebung(); ziel = os.path.join(home, "nw")
+        r = self.lauf_(env, "install.sh", "--ollama", "--demo", "--no-launchd", "--prefix", ziel)
+        self.assertEqual(r.returncode, 2)
+        self.assertFalse(os.path.exists(ziel))
+
+    def test_ollama_laesst_bestehende_config_unveraendert(self):
+        home, log, env = self.umgebung(); ziel = os.path.join(home, "nw")
+        self.assertEqual(self.lauf_(env, "install.sh", "--demo", "--no-launchd", "--no-menubar", "--prefix", ziel).returncode, 0)
+        vorher = open(os.path.join(ziel, "config.json")).read()
+        r = self.lauf_(env, "install.sh", "--ollama", "--no-launchd", "--no-menubar", "--prefix", ziel)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(open(os.path.join(ziel, "config.json")).read(), vorher)
+        self.assertIn("status_json", r.stdout)     # Hinweis, was für den Sammler einzutragen ist
+
+    def test_uninstall_beruehrt_fremden_sammler_dienst_nicht(self):
+        home, log, env = self.umgebung(); ziel = os.path.join(home, "nw")
+        self.assertEqual(self.lauf_(env, "install.sh", "--demo", "--no-launchd", "--no-menubar", "--prefix", ziel).returncode, 0)
+        la = os.path.join(home, "Library", "LaunchAgents"); os.makedirs(la, exist_ok=True)
+        fremd = os.path.join(la, "local.nachtwache-sammler.plist")
+        open(fremd, "w").write("<plist>/Users/jemand/anderer-ordner/app/sammler.py</plist>")
+        r = self.lauf_(env, "uninstall.sh", "--purge", "--prefix", ziel)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue(os.path.exists(fremd), "fremde Plist wurde gelöscht")
+        self.assertFalse(os.path.exists(log), "launchctl wurde für einen fremden Dienst aufgerufen")
+
+
 class Dateilisten(unittest.TestCase):
     def test_jedes_importierte_modul_wird_installiert_und_ins_release_kopiert(self):
         """Regression: widget.py fehlte einmal in den festen Dateilisten, das Release hätte beim Start abgebrochen."""
