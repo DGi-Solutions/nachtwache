@@ -30,6 +30,8 @@ everything on `127.0.0.1`. The UI is in German. Try it without any setup: see "D
 - „Ersparnis“-Rechnung: Gegenwert der lokalen Tokens zu Listenpreisen (`preise.json`), ausdrücklich keine Barersparnis.
 - Menüleisten-App (Swift/AppKit) mit Kurzstatus.
 
+**Neu hier?** Die [Anleitung für Einsteiger](docs/einsteiger.md) führt Schritt für Schritt durch die Einrichtung mit Ollama.
+
 ## Demo (ohne eigene Daten)
 
 ```bash
@@ -99,8 +101,22 @@ Sie liest `http://127.0.0.1:8787/status`; bei anderem Port die Adresse in `main.
 ## Datenformat
 
 Das Dashboard erwartet eine `status.json` und Auftragsdateien in einem festen Format, beschrieben in
-[docs/datenformat.md](docs/datenformat.md). Einen passenden Sammler bringt dieses Projekt nicht mit; das Format ist
-bewusst einfach gehalten, und `demo/erzeuge_demo.py` zeigt ein vollständiges Beispiel.
+[docs/datenformat.md](docs/datenformat.md). `demo/erzeuge_demo.py` zeigt ein vollständiges Beispiel.
+
+## Sammler für Ollama
+
+`sammler.py` erzeugt diese `status.json` für einen Rechner mit **Ollama** (nur Standardbibliothek, nur lesend):
+geladenes Modell, Tempo aus dem Ollama-Protokoll (macOS `~/.ollama/logs/server.log`, Linux `journalctl -u ollama`),
+Grafikkarte (NVIDIA über `nvidia-smi`, Apple Silicon über `ioreg`, dort ohne Temperatur), Last und Arbeitsspeicher und
+optional eine eigene Warteschlange (`--warteschlange ORDNER`).
+
+```bash
+python3 sammler.py --einmal      # einmal sammeln und anzeigen
+python3 sammler.py              # dauerhaft, schreibt ~/.local/share/nachtwache/sammler/status.json
+```
+
+Dienstvorlagen: `launchd/sammler.plist.example` (macOS), `systemd/nachtwache-sammler.service.example` (Linux).
+Schritt für Schritt für Einsteiger: [docs/einsteiger.md](docs/einsteiger.md).
 
 ## Sicherheit
 

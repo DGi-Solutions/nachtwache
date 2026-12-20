@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>local.nachtwache.sammler</string>
+  <key>ProgramArguments</key><array>
+    <string>/usr/bin/python3</string><string>-I</string><string>/PFAD/ZU/nachtwache/sammler.py</string>
+  </array>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <!-- Log in den eigenen Benutzerordner (nicht nach /tmp): NAME ersetzen -->
+  <key>StandardErrorPath</key><string>/Users/NAME/Library/Logs/nachtwache-sammler.err</string>
+</dict></plist>

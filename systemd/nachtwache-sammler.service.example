@@ -1,0 +1,14 @@
+# Benutzerdienst für Linux: nach ~/.config/systemd/user/nachtwache-sammler.service kopieren, Pfad anpassen, dann
+#   systemctl --user daemon-reload && systemctl --user enable --now nachtwache-sammler
+# Das Ollama-Protokoll liest der Sammler mit journalctl; dafür muss Ihr Benutzer in der Gruppe systemd-journal
+# (oder adm) sein. Ohne diese Rechte fehlen nur die Tempo-Werte, alles andere funktioniert.
+[Unit]
+Description=Nachtwache-Sammler (schreibt status.json, nur lesend)
+
+[Service]
+ExecStart=/usr/bin/python3 -I %h/nachtwache/sammler.py
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target
