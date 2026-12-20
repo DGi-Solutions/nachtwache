@@ -17,7 +17,7 @@ everything on `127.0.0.1`. The UI is in German. Try it without any setup: see "D
   </picture>
 </p>
 
-*Die Bilder zeigen die Demo mit erfundenen Daten, in hellem und dunklem Erscheinungsbild.*
+<p align="center"><sub>* Demo mit erfundenen Daten, hier im hellen und im dunklen Erscheinungsbild.</sub></p>
 
 ## Eigenschaften
 
