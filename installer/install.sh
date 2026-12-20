@@ -3,25 +3,28 @@
 #
 #   ./install.sh                 installiert Dateien und Dienste; Dashboard startet, sobald config.json angepasst ist
 #   ./install.sh --demo          installiert mit Testdaten (sofort sichtbar, keine eigene Quelle nötig)
+#   ./install.sh --ollama        richtet zusätzlich den Sammler ein: Ollama läuft auf diesem Mac, keine eigene Quelle nötig
 #   Optionen: --port N (Standard 8787)  --no-menubar  --build-menubar (aus Quelltext bauen statt fertige Datei)
 #             --prefix ORDNER  --no-launchd
 set -euo pipefail
 
-DEMO=0; PORT=8787; MENUBAR=1; LAUNCHD=1; BUILD_MB=0
+DEMO=0; OLLAMA=0; PORT=8787; MENUBAR=1; LAUNCHD=1; BUILD_MB=0
 PREFIX="${NACHTWACHE_PREFIX:-${CLAWBOT_PREFIX:-$HOME/.local/share/nachtwache}}"
 while [ $# -gt 0 ]; do
   case "$1" in
     --demo) DEMO=1 ;;
+    --ollama) OLLAMA=1 ;;
     --port) PORT="${2:?--port braucht eine Zahl}"; shift ;;
     --no-menubar) MENUBAR=0 ;;
     --build-menubar) BUILD_MB=1 ;;
     --no-launchd) LAUNCHD=0 ;;
     --prefix) PREFIX="${2:?--prefix braucht einen Ordner}"; shift ;;
-    -h|--help) sed -n '2,9p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,10p' "$0"; exit 0 ;;
     *) echo "Unbekannte Option: $1" >&2; exit 2 ;;
   esac
   shift
 done
+[ "$DEMO$OLLAMA" != 11 ] || { echo "--demo und --ollama schließen sich aus." >&2; exit 2; }
 case "$PORT" in ''|*[!0-9]*) echo "Port muss eine Zahl sein." >&2; exit 2 ;; esac
 # Zielordner prüfen: absolut, ohne ".." und weder / noch der Benutzerordner noch ein Oberordner davon
 case "$PREFIX" in /*) ;; *) echo "--prefix muss ein absoluter Pfad sein." >&2; exit 2 ;; esac
@@ -82,7 +85,7 @@ APP="$PREFIX/app"; LA="$HOME/Library/LaunchAgents"; UID_="$(id -u)"
 echo "Installiere nach: $PREFIX (Python: $PY)"
 mkdir -p "$APP" "$PREFIX/daten" "$LA"; chmod 700 "$PREFIX/daten"
 touch "$PREFIX/.nachtwache-install"   # Markierung: nur dann entfernt uninstall.sh den Ordner
-for f in server.py auftraege.py verlauf.py konfig.py kopplung.py qr.py tls.py widget.py widget_token.py index.html preise.json LICENSE; do
+for f in server.py auftraege.py verlauf.py konfig.py kopplung.py qr.py tls.py widget.py widget_token.py sammler.py index.html preise.json LICENSE; do
   [ -f "$SRC/$f" ] && install -m 644 "$SRC/$f" "$APP/$f"
 done
 [ -f "$APP/preise.json" ] || { echo "preise.json fehlt." >&2; exit 1; }
@@ -131,6 +134,16 @@ json.dump({"port": int(sys.argv[2]), "quelle": "lokal",
            "datenordner": "daten"}, open(sys.argv[1], "w"), indent=2, ensure_ascii=False)
 PYEOF
     CONFIG_READY=1
+  elif [ "$OLLAMA" = 1 ]; then
+    # Ollama auf diesem Mac: Quelle "lokal" mit der Datei des Sammlers und einer leeren Warteschlange (relative Pfade: gelten auch bei --prefix)
+    mkdir -p "$PREFIX/sammler/warteschlange/neu" "$PREFIX/sammler/warteschlange/laeuft" "$PREFIX/sammler/warteschlange/fertig"
+    "$PY" -I - "$CFG" "$PORT" <<'PYEOF'
+import json, sys
+json.dump({"port": int(sys.argv[2]), "quelle": "lokal", "arbeiter": "Ollama",
+           "pfade": {"status_json": "sammler/status.json", "warteschlange": "sammler/warteschlange"},
+           "projekte": [], "datenordner": "daten"}, open(sys.argv[1], "w"), indent=2, ensure_ascii=False)
+PYEOF
+    CONFIG_READY=1
   elif [ -f "$SRC/config.example.json" ]; then
     "$PY" -I - "$SRC/config.example.json" "$CFG" "$PORT" <<'PYEOF'
 import json, sys
@@ -141,6 +154,7 @@ PYEOF
   chmod 600 "$CFG"
 else
   CONFIG_READY=1; echo "Bestehende config.json bleibt unverändert."
+  [ "$OLLAMA" = 1 ] && echo "Hinweis: Für den Sammler muss in config.json quelle \"lokal\" und pfade.status_json = $PREFIX/sammler/status.json stehen."
 fi
 
 # Menüleisten-App (App-Paket): fertiges, signiertes Paket aus dem Release, sonst aus dem Quelltext bauen
@@ -207,9 +221,10 @@ if [ "$LAUNCHD" = 1 ]; then
   alte_dienste_entfernen "$PREFIX"
   plist local.nachtwache "$PY" -I "$APP/server.py"
   [ "$DEMO" = 1 ] && plist local.nachtwache-demo "$PY" -I "$APP/demo/erzeuge_demo.py"
+  [ "$OLLAMA" = 1 ] && plist local.nachtwache-sammler "$PY" -I "$APP/sammler.py" --ausgabe "$PREFIX/sammler/status.json"
   [ "$MB" = 1 ] && plist local.nachtwache-menue "$MBEXE"
   if [ "$CONFIG_READY" = 1 ]; then
-    for l in local.nachtwache-demo local.nachtwache local.nachtwache-menue; do
+    for l in local.nachtwache-sammler local.nachtwache-demo local.nachtwache local.nachtwache-menue; do
       [ -f "$LA/$l.plist" ] || continue
       launchctl bootout "gui/$UID_/$l" 2>/dev/null || true
       # bootout arbeitet asynchron: erst warten, bis der Dienst wirklich weg ist, sonst scheitert bootstrap mit "Input/output error"

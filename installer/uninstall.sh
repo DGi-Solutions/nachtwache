@@ -25,7 +25,7 @@ pfad_pruefen "$PREFIX"
 UID_="$(id -u)"; LA="$HOME/Library/LaunchAgents"
 # Dienste nur abmelden und entfernen, wenn ihre Plist existiert UND zu genau diesem Zielordner gehört
 # (sonst würde ein Test oder eine zweite Installation die Dienste einer anderen Installation stoppen).
-for l in local.nachtwache-menue local.nachtwache local.nachtwache-demo local.clawbot-menue local.clawbot-dashboard local.clawbot-demo; do
+for l in local.nachtwache-menue local.nachtwache local.nachtwache-demo local.nachtwache-sammler local.clawbot-menue local.clawbot-dashboard local.clawbot-demo; do
   # exakter Vergleich des Arbeitsordners (kein Teilstring: verschachtelte Zielordner dürfen sich nicht stören)
   wd="$(/usr/bin/plutil -extract WorkingDirectory raw -o - "$LA/$l.plist" 2>/dev/null || true)"
   if [ -f "$LA/$l.plist" ] && [ "$wd" = "$PREFIX/app" ]; then
@@ -36,7 +36,7 @@ done
 rm -rf "$PREFIX/app" "$PREFIX/menubar"
 # --purge entfernt nur, was der Installer selbst angelegt hat (nie den ganzen Ordner), und danach den leeren Ordner
 if [ "$PURGE" = 1 ]; then
-  rm -rf "$PREFIX/app" "$PREFIX/menubar" "$PREFIX/daten" "$PREFIX/config.json" "$PREFIX/preise.json" "$PREFIX/.nachtwache-install" "$PREFIX/.clawbot-dashboard-install"
+  rm -rf "$PREFIX/app" "$PREFIX/menubar" "$PREFIX/daten" "$PREFIX/sammler" "$PREFIX/config.json" "$PREFIX/preise.json" "$PREFIX/.nachtwache-install" "$PREFIX/.clawbot-dashboard-install"
   if rmdir "$PREFIX" 2>/dev/null; then echo "Alles entfernt (inkl. Einstellungen und Daten)."
   else echo "Alles Eigene entfernt; $PREFIX enthält weitere, fremde Dateien und bleibt bestehen."; fi
 else echo "Entfernt. Einstellungen und Daten bleiben in $PREFIX (komplett löschen: --purge)."; fi

@@ -48,13 +48,14 @@ Laden Sie unter [Releases](https://github.com/DGi-Solutions/nachtwache/releases)
 
 ```bash
 ./install.sh --demo     # mit Testdaten, sofort sichtbar unter http://127.0.0.1:8787/
+./install.sh --ollama   # Ollama läuft auf diesem Mac: richtet den Sammler mit ein, keine eigene Quelle nötig (siehe docs/einsteiger.md)
 ./install.sh            # mit eigener Quelle: Einstellungen in ~/.local/share/nachtwache/config.json anpassen
 ```
 
 Frühere Stände hießen „Clawbot Dashboard“; der Installer übernimmt eine solche Installation samt Einstellungen und Daten und richtet die Dienste neu ein. Der Name des Arbeiters in der Oberfläche lässt sich in `config.json` (`"arbeiter"`) einstellen.
 
 Der Installer legt alles in Ihrem Benutzerordner ab (`~/.local/share/nachtwache`), richtet Dienste für den
-Anmeldezeitpunkt ein (Dashboard, Menüleisten-App, bei `--demo` der Datengenerator) und behält bei einem erneuten Lauf Ihre
+Anmeldezeitpunkt ein (Dashboard, Menüleisten-App, bei `--demo` der Datengenerator, bei `--ollama` der Sammler) und behält bei einem erneuten Lauf Ihre
 `config.json`. Optionen: `--port N`, `--no-menubar`, `--prefix ORDNER`, `--no-launchd`. Entfernen: `./uninstall.sh`
 (Einstellungen und Daten bleiben; `--purge` entfernt alles, was der Installer angelegt hat, und danach den leeren Ordner).
 
