@@ -16,14 +16,14 @@ Nachtwache kann einen kleinen Lese-Endpunkt anbieten, den die iOS-App und ihre W
 `arbeiter` ist der Anzeigename aus `config.json` (z. B. „Clawbot“ oder „Hermes“).
 
 ## Einrichten per Kopplung (empfohlen)
-Am Mac in der Menüleiste auf **Nachtwache → „iPhone koppeln …“**: Es erscheint ein QR-Code. Auf dem iPhone die Kamera darauf richten und
+Am Mac in der Menüleiste auf **Nachtwache → „iPhone koppeln …“** oder auf der Nachtwache-Seite oben rechts auf **„iPhone koppeln …“**: Es erscheint ein QR-Code. (Die Schaltfläche auf der Seite gibt es nur, wenn Sie die Seite lokal öffnen, also über `http://127.0.0.1:<Port>/`, nicht über einen Tunnel-Namen.) Auf dem iPhone die Kamera darauf richten und
 „Nachtwache öffnen“ tippen, in der App die Frage mit „Koppeln“ bestätigen. Adresse und Zugriffsschlüssel sind danach eingetragen;
 den Widget-Anschluss richtet Nachtwache dabei selbst ein (Adresse des Macs im Heimnetz, Port ab 8790).
 
 So bleibt der Schlüssel geheim: Im QR-Code steht nur ein **Einmalcode**, der 2 Minuten gilt, nur einmal einlösbar ist und nach 5 Fehlversuchen
 verfällt. Den Schlüssel erzeugt der Dienst erst, wenn das iPhone den Code einlöst; in der `config.json` landet nur dessen Hash, auf dem Bildschirm
 und im QR-Code steht er nie. Eine neue Kopplung ersetzt den bisherigen Schlüssel (es gibt einen Schlüssel, also ein Telefon). Der Start der Kopplung
-geht nur von diesem Rechner aus, nicht über einen Tunnel und nicht aus dem Browser.
+geht nur von diesem Rechner aus, nicht über einen Tunnel; die Seite darf ihn nur mit ihrem eigenen Seiten-Token und von der eigenen Adresse aus auslösen (nicht von fremden Webseiten).
 
 Die Kopplung braucht das Heimnetz (Mac und iPhone im selben WLAN). Ändert sich die Adresse des Macs, koppeln Sie neu oder tragen die neue Adresse in
 der App ein. Für unterwegs siehe unten (eigener Tunnel).

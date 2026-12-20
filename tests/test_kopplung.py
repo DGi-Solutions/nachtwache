@@ -183,6 +183,56 @@ class Ablauf(unittest.TestCase):
         self.assertEqual(self.anfrage(port, "POST", "/api/koppeln", body={"code": code})[0], 403)
         self.assertEqual(self.anfrage(port, "POST", "/api/koppeln", body={})[0], 403)
 
+    # ---- Kopplung aus der Webseite (lokal geöffnete Seite, Seiten-Token) ----
+    def seite(self, **kw):
+        kw.setdefault("host", f"127.0.0.1:{konfig.PORT}")
+        koepfe = kw.pop("koepfe", {})
+        koepfe.setdefault("X-Nachtwache-Token", konfig.TOKEN)
+        return self.anfrage(self.p1, "POST", "/api/koppeln/seite", koepfe=koepfe, **kw)
+
+    def test_07_seite_nur_mit_token_und_von_der_eigenen_seite(self):
+        h = f"127.0.0.1:{konfig.PORT}"
+        for kw in ({"koepfe": {"X-Nachtwache-Token": "falsch"}}, {"koepfe": {"X-Nachtwache-Token": ""}},
+                   {"koepfe": {"Origin": "http://evil.example"}}, {"koepfe": {"Sec-Fetch-Site": "cross-site"}}, {"koepfe": {"Sec-Fetch-Site": "same-site"}},
+                   {"koepfe": {"Sec-Fetch-Site": "none"}}, {"koepfe": {"Cf-Connecting-Ip": "203.0.113.5"}}, {"koepfe": {"X-Forwarded-For": "203.0.113.5"}}):
+            self.assertEqual(self.seite(host=h, **kw)[0], 403, kw)
+        konfig.ERLAUBTE_HOSTS.add("tunnel.example")
+        try: self.assertEqual(self.seite(host="tunnel.example")[0], 403)   # auch mit richtigem Token nicht über einen Tunnel-Hostnamen
+        finally: konfig.ERLAUBTE_HOSTS.discard("tunnel.example")
+        ohne = self.anfrage(self.p1, "POST", "/api/koppeln/seite", host=h)   # gar kein Token
+        self.assertEqual(ohne[0], 403)
+
+    def test_08_seite_liefert_nur_die_qr_matrix_und_der_code_loest_ein(self):
+        gesehen = []
+        echt = server.qr.erzeuge
+        server.qr.erzeuge = lambda t: (gesehen.append(t), echt(t))[1]
+        try:
+            st, body = self.seite(koepfe={"Origin": f"http://127.0.0.1:{konfig.PORT}", "Sec-Fetch-Site": "same-origin"})
+        finally:
+            server.qr.erzeuge = echt
+        self.assertEqual(st, 200, body)
+        j = json.loads(body)
+        self.assertEqual(set(j), {"ok", "zeilen", "gueltig_s", "adresse"}, "weder Code noch Link noch Schlüssel in der Antwort")
+        n = len(j["zeilen"]); self.assertIn(n, range(21, 58, 4))
+        self.assertTrue(all(len(z) == n and set(z) <= {"0", "1"} for z in j["zeilen"]))
+        self.assertEqual(j["zeilen"][0][:7], "1111111")   # Suchmuster oben links
+        self.assertEqual(len(gesehen), 1)
+        q = urllib.parse.parse_qs(urllib.parse.urlsplit(gesehen[0]).query); a = urllib.parse.urlsplit(q["a"][0])
+        st2, b2 = self.anfrage(a.port, "POST", "/api/koppeln", body={"code": q["c"][0]})
+        self.assertEqual(st2, 200, b2); self.assertTrue(json.loads(b2)["schluessel"])
+        self.assertEqual(self.anfrage(a.port, "POST", "/api/koppeln", body={"code": q["c"][0]})[0], 403)   # nur einmal
+
+    def test_09_knopf_und_token_nur_auf_lokal_geoeffneter_seite(self):
+        konfig.ERLAUBTE_HOSTS.add("tunnel.example")
+        try:
+            lokal = self.anfrage(self.p1, "GET", "/", host=f"127.0.0.1:{konfig.PORT}")
+            tunnel = self.anfrage(self.p1, "GET", "/", host="tunnel.example")
+        finally: konfig.ERLAUBTE_HOSTS.discard("tunnel.example")
+        self.assertEqual((lokal[0], tunnel[0]), (200, 200))
+        self.assertIn(b'"koppeln": true', lokal[1]); self.assertIn(konfig.TOKEN.encode(), lokal[1])
+        self.assertNotIn(b'"koppeln"', tunnel[1]); self.assertNotIn(konfig.TOKEN.encode(), tunnel[1])
+        self.assertNotIn(b'"koppeln"', server.seite_html("n").replace(b"kplB", b""))   # ohne ausdrücklichen Aufruf aus
+
 
 if __name__ == "__main__":
     unittest.main()

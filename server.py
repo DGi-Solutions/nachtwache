@@ -2,7 +2,7 @@
 """Nachtwache: nur lesend, nur 127.0.0.1. Holt status.json (per SSH oder lokal) alle 5 s."""
 import json, os, re, secrets, sys, subprocess, threading, time, http.server, datetime, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import konfig, auftraege, verlauf, widget, kopplung
+import konfig, auftraege, verlauf, widget, kopplung, qr
 import hashlib, hmac
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -102,10 +102,13 @@ def ersparnis(d):
     except Exception as e:
         return {"fehler": str(e)[:100]}
 
-def seite_html(nonce):
-    """Seite mit eingebetteter Konfiguration; jedes <script> trägt die Nonce dieser Antwort (Content-Security-Policy)."""
+def seite_html(nonce, koppeln=False):
+    """Seite mit eingebetteter Konfiguration; jedes <script> trägt die Nonce dieser Antwort (Content-Security-Policy).
+    koppeln=True nur, wenn die Seite lokal (nicht über Tunnel) geöffnet wurde: dann zeigt sie „iPhone koppeln“ und kennt das Seiten-Token dafür."""
     h = open(os.path.join(HERE, "index.html"), encoding="utf-8").read()
-    cfg = "<script>window.CFG=" + json.dumps(konfig.seiten_konfig(), ensure_ascii=False).replace("<", "\\u003c") + ";</script>"
+    d = konfig.seiten_konfig()
+    if koppeln: d["koppeln"] = True; d["token"] = konfig.TOKEN
+    cfg = "<script>window.CFG=" + json.dumps(d, ensure_ascii=False).replace("<", "\\u003c") + ";</script>"
     return h.replace("<!--CFG-->", cfg).replace("<script>", f'<script nonce="{nonce}">').encode("utf-8")
 
 
@@ -151,6 +154,8 @@ class H(http.server.BaseHTTPRequestHandler):
         pfad = self.path.split("?")[0]
         if pfad == "/api/koppeln/start":
             self._koppeln_start(); return
+        if pfad == "/api/koppeln/seite":
+            self._koppeln_seite(); return
         ausgang = {"/api/prioritaet": konfig.PRIO_AUSGANG, "/api/neu": konfig.EIN_AUSGANG}.get(pfad)
         if not ausgang:
             self.send_error(404); return
@@ -215,12 +220,37 @@ class H(http.server.BaseHTTPRequestHandler):
         except OSError:
             self._json(500, {"ok": False, "fehler": "Ausgang nicht beschreibbar"}); return
         self._json(200, {"ok": True, "id": name})
-    def _koppeln_start(self):
-        """Nur für die Menüleisten-App auf diesem Rechner: neuer Einmalcode und Link für den QR-Code. Nie über Tunnel oder aus dem Browser."""
+    def _nur_lokal(self):
+        """True nur bei einer Anfrage von diesem Rechner selbst: Gegenstelle Loopback, Host exakt die lokale Adresse (kein Tunnel-Hostname),
+        keine Proxy-Kopfzeilen."""
         host = (self.headers.get("Host") or "").strip().lower()
         lokal = self.client_address[0] in ("127.0.0.1", "::1") and host in (f"127.0.0.1:{konfig.PORT}", f"localhost:{konfig.PORT}", f"[::1]:{konfig.PORT}")
         weiter = any(k.lower().startswith(("cf-", "x-forwarded", "forwarded", "x-real-ip", "true-client-ip", "via")) for k in self.headers.keys())
-        if not lokal or weiter or self.headers.get("Origin") is not None or self.headers.get("Sec-Fetch-Site") is not None:
+        return lokal and not weiter
+
+    def _koppeln_seite(self):
+        """Für die Seite selbst („iPhone koppeln“ im Browser): wie der Start für die Menüleiste, aber nur mit dem Seiten-Token und nur von der
+        eigenen Seite (Origin und Sec-Fetch-Site müssen passen). Liefert die QR-Matrix, nie den Code oder Schlüssel im Klartext."""
+        host = (self.headers.get("Host") or "").strip().lower()
+        origin, site = self.headers.get("Origin"), self.headers.get("Sec-Fetch-Site")
+        if (not self._nur_lokal() or (origin is not None and origin.lower() != "http://" + host)
+                or (site is not None and site.lower() != "same-origin")
+                or not secrets.compare_digest(self.headers.get("X-Nachtwache-Token") or "", konfig.TOKEN)):
+            self.send_error(403, "Forbidden"); return
+        try:
+            adr = widget_listener_sicherstellen()
+        except OSError as e:
+            self._json(503, {"ok": False, "fehler": "Kopplung nicht möglich: " + str(e)[:80]}); return
+        code = KOPPLUNG.starten()
+        try:
+            zeilen = qr.zeilen(qr.erzeuge(kopplung.link(adr[0], adr[1], code)))
+        except ValueError:
+            self._json(500, {"ok": False, "fehler": "Link zu lang für den QR-Code"}); return
+        self._json(200, {"ok": True, "zeilen": zeilen, "gueltig_s": kopplung.GUELTIG_S, "adresse": "http://" + kopplung.adresse_text(*adr)})
+
+    def _koppeln_start(self):
+        """Nur für die Menüleisten-App auf diesem Rechner: neuer Einmalcode und Link für den QR-Code. Nie über Tunnel oder aus dem Browser."""
+        if not self._nur_lokal() or self.headers.get("Origin") is not None or self.headers.get("Sec-Fetch-Site") is not None:
             self.send_error(403, "Forbidden"); return
         try:
             adr = widget_listener_sicherstellen()
@@ -307,7 +337,7 @@ class H(http.server.BaseHTTPRequestHandler):
             body = json.dumps(auftraege.detail((params.get("id") or [""])[0]), ensure_ascii=False).encode()
             ctype = "application/json; charset=utf-8"
         elif self.path.split("?")[0] in ("/", "/index.html"):
-            nonce = secrets.token_urlsafe(16); body = seite_html(nonce); ctype = "text/html; charset=utf-8"
+            nonce = secrets.token_urlsafe(16); body = seite_html(nonce, self._nur_lokal()); ctype = "text/html; charset=utf-8"
         else:
             self.send_error(404); return
         self.send_response(200)
