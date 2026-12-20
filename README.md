@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/logo.svg" width="96" alt="Logo: Mondsichel über einer Puls-Linie"></p>
+<p align="center"><img src="docs/logo.svg" width="96" alt="Logo: Nachtwache – Mond, Berge und ein Turm mit Wächter und Fackel"></p>
 
 # Nachtwache
 
