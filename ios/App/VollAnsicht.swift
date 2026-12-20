@@ -80,6 +80,8 @@ struct UebersichtAnsicht: View {
     var schluessel: String
     var alleAuftraege: () -> Void
     @Environment(\.falz) private var falz
+    @State private var gewaehlt: String?
+    @State private var detail: VollDetail?
 
     var body: some View {
         NavigationStack {
@@ -113,11 +115,53 @@ struct UebersichtAnsicht: View {
             let breite = max(0, min(fenster.width, f.rahmen.minX - fenster.minX))
             let spalt = min(f.rahmen.width, max(0, fenster.width - breite))
             HStack(spacing: 0) {
-                scroll(unten: 24) { oben }.frame(width: breite)
+                scroll(unten: 24) { buchLinks }.frame(width: breite)
                 Color.clear.frame(width: spalt)
-                scroll(unten: 24) { unten }
+                scroll(unten: 24) { buchRechts }
             }
         }
+    }
+
+    // MARK: Buchansicht (iPhone Duo halb geklappt, Falz längs)
+
+    /// Linke Seite: die Lage auf einen Blick, mit den beiden Verläufen
+    @ViewBuilder private var buchLinks: some View {
+        NachtKopf(zeile: m.geholt.map { "Stand \($0.formatted(date: .omitted, time: .shortened))" } ?? "Wird geladen …")
+        if let f = m.fehler { Meldungszeile(text: f.text) }
+        Karte { KachelAnsicht(a: anzeige, breit: true).frame(minHeight: 110) }
+        heute
+        tempo
+        gpu
+    }
+
+    /// Rechte Seite: Aufträge als Liste, daneben (darunter) der gewählte Auftrag im Detail, ohne Sprung in ein anderes Fenster
+    @ViewBuilder private var buchRechts: some View {
+        let liste = Array(m.auftraege.prefix(4))
+        let aktiv = liste.first(where: { $0.id == gewaehlt }) ?? liste.first
+        Karte {
+            HStack { Kopf("Aufträge"); Spacer(); Button("Alle", action: alleAuftraege).font(.footnote).tint(Nacht.akzent) }
+            if liste.isEmpty { Text("Nichts in der Warteschlange").font(.footnote).foregroundStyle(Nacht.gedaempft) }
+            ForEach(liste) { a in
+                Button { gewaehlt = a.id } label: {
+                    AuftragZeile(a: a, laeuft: a.kategorie == "laeuft")
+                        .padding(.horizontal, 8).padding(.vertical, 4)
+                        .background(a.id == aktiv?.id ? Nacht.akzent.opacity(0.16) : Color.clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                }.buttonStyle(.plain)
+            }
+            if m.auftraege.count > liste.count { Text("und \(m.auftraege.count - liste.count) weitere").font(.footnote).foregroundStyle(Nacht.gedaempft) }
+        }
+        if let a = aktiv {
+            Karte {
+                Kopf("Auftrag")
+                Text(a.ziel ?? a.id).font(.headline)
+                Text([a.projekt, VollText.kategorie(a.kategorie), a.rc.map { "Ergebnis \($0)" }, a.dauerS.map { VollText.dauer($0) }].compactMap { $0 }.joined(separator: " · ")).font(.footnote).foregroundStyle(Nacht.gedaempft)
+                if let t = detail?.text, !t.isEmpty { Text(t).font(.footnote).lineLimit(3) }
+                if let t = detail?.antwort, !t.isEmpty { Divider().overlay(Nacht.kartenRand); Text(t).font(.footnote).foregroundStyle(Nacht.gedaempft).lineLimit(3) }
+                if detail == nil { ProgressView().frame(maxWidth: .infinity) }
+            }
+            .task(id: a.id) { detail = nil; detail = await m.detail(a.id, konfig, schluessel) }
+        }
+        system
     }
 
     private func scroll<C: View>(unten: CGFloat, @ViewBuilder _ inhalt: () -> C) -> some View {
