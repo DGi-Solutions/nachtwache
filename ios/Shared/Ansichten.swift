@@ -88,7 +88,7 @@ struct KachelAnsicht: View {
             } else if !a.hatZahlen {
                 Text(a.zusatz == nil ? "Noch keine Daten." : "Bitte in der App prüfen.").font(.system(size: 13)).foregroundStyle(.secondary)
             } else {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
                     zahl(a.wartend, "warten"); zahl(a.fertig, "fertig")
                     if breit || a.fehler > 0 { zahl(a.fehler, "Fehler", warn: a.fehler > 0) }
                 }
@@ -114,7 +114,7 @@ struct KachelAnsicht: View {
     private func zahl(_ n: Int, _ text: String, warn: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("\(n)").font(.system(size: 24, weight: .bold, design: .rounded)).monospacedDigit().foregroundStyle(warn ? Color.red : Color.primary)
-            Text(text).font(.system(size: 11)).foregroundStyle(.secondary)
+            Text(text).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7).fixedSize(horizontal: false, vertical: true)
         }
     }
 }
