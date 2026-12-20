@@ -1,6 +1,9 @@
 # Datenschutzerklärung der App „Nachtwache für iPhone“
 
-*Hinweis zur Veröffentlichung: Diese Fassung enthält den Inhalt. Die verlinkte Seite im App Store Connect muss zusätzlich Name und Anschrift des Verantwortlichen (der Herausgeberin der App) und eine Kontaktadresse nennen.*
+## Verantwortlicher
+Deep Gaming Industries GmbH (DGi Solutions), Neuenhofstraße 114, 52078 Aachen, Deutschland
+E-Mail: office@dgi-solutions.de · Telefon: +49 241 5100 6685
+Die Datenschutzhinweise zur Website dgi-solutions.de stehen unter https://dgi-solutions.de/datenschutz/; diese Erklärung gilt für die App.
 
 ## Kurz gefasst
 Die App erhebt keine Daten über Sie. Es gibt keine Konten, keine Werbung, keine Auswertung und keine Dienste Dritter. Die App spricht nur mit Ihrem eigenen Rechner.
@@ -21,4 +24,4 @@ Die App verwendet die Kamera nicht selbst. Das Koppeln per QR-Code erledigt die 
 Löschen Sie die App, sind alle ihre Daten vom Telefon entfernt (den Eintrag im Schlüsselbund entfernt iOS mit). Auf Ihrem Rechner können Sie die Kopplung jederzeit beenden, indem Sie unter `widget` in der `config.json` den Zugriffsschlüssel entfernen.
 
 ## Ihre Rechte
-Da wir keine personenbezogenen Daten über Sie erheben, gibt es nichts, was wir auskunftspflichtig speichern. Für Fragen wenden Sie sich an die oben genannte Kontaktadresse.
+Da wir keine personenbezogenen Daten über Sie erheben, gibt es nichts, was wir auskunftspflichtig speichern. Für Fragen wenden Sie sich an die oben genannte Kontaktadresse (office@dgi-solutions.de).

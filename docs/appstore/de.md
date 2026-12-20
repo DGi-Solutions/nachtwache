@@ -31,7 +31,7 @@ Verschlüsselung: nur Standard-TLS des Betriebssystems (Ausnahme nach ITSAppUses
 
 ## Datenschutz (App-Datenschutz-Angaben im App Store Connect)
 **Datenerhebung: „Daten werden nicht erhoben“.** Begründung: Die App sendet keine Daten an den Entwickler oder an Dritte; sie liest nur vom Rechner des Nutzers. Tracking: nein.
-Datenschutzerklärung (Text für die verlinkte Seite): siehe [datenschutz.md](datenschutz.md).
+Datenschutzerklärung (Text für die verlinkte Seite): siehe [datenschutz.md](datenschutz.md); Verantwortlicher und Kontakt stehen darin (wie im Impressum der Firmenwebsite).
 
 ## Was ist neu (Version 1.0)
 Erste Fassung: Widgets, Übersicht mit Diagrammen, Aufträge, Kopplung per QR-Code, durchgehend verschlüsselt.
