@@ -110,7 +110,8 @@ fehlt meist die Gruppe `systemd-journal` (siehe Fall B). Sie können den Ort auc
 **Läuft Ollama auf einem anderen Port?** Geben Sie ihn an: `python3 sammler.py --ollama http://127.0.0.1:PORT`.
 
 **Wird etwas ins Internet geschickt?** Nein. Sammler und Dashboard arbeiten nur auf Ihren Rechnern; das Dashboard ist
-nur auf diesem Mac selbst erreichbar (`127.0.0.1`).
+nur auf diesem Mac selbst erreichbar (`127.0.0.1`). Nutzen Sie die iPhone-Kopplung, ist zusätzlich ein verschlüsselter Anschluss
+(https) in Ihrem Heimnetz geöffnet (Port ab 8790); er wird erst bei der Kopplung eingerichtet und ist nur lesend.
 
 **Wie entferne ich alles?** Im entpackten Ordner `./uninstall.sh --purge`. Unter Linux zusätzlich
 `systemctl --user disable --now nachtwache-sammler` und den Ordner `~/nachtwache` löschen.
