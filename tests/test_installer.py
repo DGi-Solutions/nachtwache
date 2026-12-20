@@ -223,7 +223,12 @@ class Dateilisten(unittest.TestCase):
         eigene = {f[:-3] for f in os.listdir(WURZEL) if f.endswith(".py")}
         quellen = open(os.path.join(WURZEL, "server.py"), encoding="utf-8").read()
         noetig = set()
-        for m in re.finditer(r"^\s*(?:import|from)\s+([a-z_]+)", quellen, re.M):
+        for m in re.finditer(r"^\s*import\s+([^#\n]+)", quellen, re.M):
+            for name in m.group(1).split(","):
+                name = name.split(" as ")[0].strip()
+                if name in eigene:
+                    noetig.add(name + ".py")
+        for m in re.finditer(r"^\s*from\s+([a-z_]+)\s+import", quellen, re.M):
             if m.group(1) in eigene:
                 noetig.add(m.group(1) + ".py")
         self.assertTrue(noetig)
