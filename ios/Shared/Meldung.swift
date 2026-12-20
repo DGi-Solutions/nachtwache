@@ -1,0 +1,61 @@
+import Foundation
+
+/// Antwort von GET /api/widget (nur Zahlen und ein Zustandswort, siehe docs/widget.md).
+struct Meldung: Codable, Equatable {
+    var v: Int = 1
+    var arbeiter: String = "Arbeiter"
+    var zustand: String = "keine_daten"
+    var laeuft: Int = 0
+    var laeuftMin: Int = 0
+    var wartend: Int = 0
+    var fertig: Int = 0
+    var fehler: Int = 0
+    var zurueckgestellt: Int = 0
+    var tokS: Double?
+    var gpuPct: Int?
+    var gpuC: Int?
+    var alterS: Int?
+
+    enum CodingKeys: String, CodingKey {
+        case v, arbeiter, zustand, laeuft, wartend, heute
+        case laeuftMin = "laeuft_min", tokS = "tok_s", gpuPct = "gpu_pct", gpuC = "gpu_c", alterS = "alter_s"
+    }
+    enum HeuteKeys: String, CodingKey { case fertig, fehler, zurueckgestellt }
+
+    init() {}
+
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        v = (try? c.decode(Int.self, forKey: .v)) ?? 1
+        arbeiter = (try? c.decode(String.self, forKey: .arbeiter)) ?? "Arbeiter"
+        zustand = (try? c.decode(String.self, forKey: .zustand)) ?? "keine_daten"
+        laeuft = (try? c.decode(Int.self, forKey: .laeuft)) ?? 0
+        laeuftMin = (try? c.decode(Int.self, forKey: .laeuftMin)) ?? 0
+        wartend = (try? c.decode(Int.self, forKey: .wartend)) ?? 0
+        tokS = try? c.decode(Double.self, forKey: .tokS)
+        gpuPct = try? c.decode(Int.self, forKey: .gpuPct)
+        gpuC = try? c.decode(Int.self, forKey: .gpuC)
+        alterS = try? c.decode(Int.self, forKey: .alterS)
+        if let h = try? c.nestedContainer(keyedBy: HeuteKeys.self, forKey: .heute) {
+            fertig = (try? h.decode(Int.self, forKey: .fertig)) ?? 0
+            fehler = (try? h.decode(Int.self, forKey: .fehler)) ?? 0
+            zurueckgestellt = (try? h.decode(Int.self, forKey: .zurueckgestellt)) ?? 0
+        }
+    }
+
+    func encode(to e: Encoder) throws {
+        var c = e.container(keyedBy: CodingKeys.self)
+        try c.encode(v, forKey: .v); try c.encode(arbeiter, forKey: .arbeiter); try c.encode(zustand, forKey: .zustand)
+        try c.encode(laeuft, forKey: .laeuft); try c.encode(laeuftMin, forKey: .laeuftMin); try c.encode(wartend, forKey: .wartend)
+        try c.encodeIfPresent(tokS, forKey: .tokS); try c.encodeIfPresent(gpuPct, forKey: .gpuPct)
+        try c.encodeIfPresent(gpuC, forKey: .gpuC); try c.encodeIfPresent(alterS, forKey: .alterS)
+        var h = c.nestedContainer(keyedBy: HeuteKeys.self, forKey: .heute)
+        try h.encode(fertig, forKey: .fertig); try h.encode(fehler, forKey: .fehler); try h.encode(zurueckgestellt, forKey: .zurueckgestellt)
+    }
+}
+
+/// Letzter erfolgreicher Abruf, im gemeinsamen Speicher von App und Widget.
+struct Stand: Codable, Equatable {
+    var meldung: Meldung
+    var abgerufen: Date
+}

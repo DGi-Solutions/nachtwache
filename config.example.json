@@ -19,5 +19,6 @@
   "datenordner": "~/.local/share/nachtwache",
   "erlaubte_hosts": [],
   "prioritaet": { "ausgang": "" },
-  "eingabe": { "ausgang": "" }
+  "eingabe": { "ausgang": "" },
+  "widget": { "token_sha256": "", "lauschen": "" }
 }

@@ -2,7 +2,8 @@
 """Nachtwache: nur lesend, nur 127.0.0.1. Holt status.json (per SSH oder lokal) alle 5 s."""
 import json, os, re, secrets, sys, subprocess, threading, time, http.server, datetime, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import konfig, auftraege, verlauf
+import konfig, auftraege, verlauf, widget
+import hashlib, hmac
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CMD = konfig.befehl("cat", konfig.STATUS_JSON)
@@ -207,6 +208,20 @@ class H(http.server.BaseHTTPRequestHandler):
         except OSError:
             self._json(500, {"ok": False, "fehler": "Ausgang nicht beschreibbar"}); return
         self._json(200, {"ok": True, "id": name})
+    def _widget(self):
+        """Lese-Endpunkt für Widgets: nur mit Zugriffsschlüssel (Authorization: Bearer ...), sonst 404 (aus) oder 401."""
+        if not konfig.WIDGET_AKTIV:
+            self.send_error(404); return
+        kopf = (self.headers.get("Authorization") or "").strip()
+        rohschluessel = kopf[7:].strip() if kopf[:7].lower() == "bearer " else ""
+        gesehen = hashlib.sha256(rohschluessel.encode("utf-8", "replace")).hexdigest()
+        if not rohschluessel or len(rohschluessel) > 200 or not hmac.compare_digest(gesehen, konfig.WIDGET_TOKEN_SHA256):
+            time.sleep(0.5)   # bremst Raten; der Schlüssel hat 256 Bit
+            self._json(401, {"ok": False, "fehler": "Zugriffsschlüssel fehlt oder falsch"}); return
+        with lock:
+            st = dict(state)
+        self._json(200, widget.bauen(st, auftraege.zaehler_heute(), konfig.CFG.get("arbeiter")))
+
     def do_GET(self):
         # Schutz vor DNS-Rebinding: nur die eigenen Adressen als Host zulassen
         if (self.headers.get("Host") or "").strip().lower() not in konfig.ERLAUBTE_HOSTS:
@@ -216,6 +231,8 @@ class H(http.server.BaseHTTPRequestHandler):
         if pfad not in ("/", "/index.html") and (self.headers.get("Sec-Fetch-Site") or "same-origin") not in ("same-origin", "none"):
             self.send_error(403, "Forbidden"); return
         nonce = None
+        if pfad == "/api/widget":
+            self._widget(); return
         if self.path.split("?")[0] == "/status":
             with lock:
                 st = dict(state)
@@ -254,7 +271,19 @@ class H(http.server.BaseHTTPRequestHandler):
         self.send_header("Content-Security-Policy", csp_seite(nonce) if nonce else CSP_DATEN)
         self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
 
+class W(H):
+    """Zweiter Anschluss (widget.lauschen): liefert ausschließlich /api/widget, nichts sonst."""
+    def do_GET(self):
+        if self.path.split("?")[0] != "/api/widget":
+            self.send_error(404); return
+        self._widget()
+    def do_POST(self):
+        self.send_error(405)
+
+
 if __name__ == "__main__":
     threading.Thread(target=poll, daemon=True).start()
     auftraege.start()
+    if konfig.WIDGET_LAUSCHEN:
+        threading.Thread(target=http.server.ThreadingHTTPServer(konfig.WIDGET_LAUSCHEN, W).serve_forever, daemon=True).start()
     http.server.ThreadingHTTPServer(("127.0.0.1", konfig.PORT), H).serve_forever()

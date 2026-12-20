@@ -66,6 +66,10 @@ Das Release-Archiv selbst bauen: `installer/build-release.sh <Version>`. Ohne An
 `NACHTWACHE_SIGN_IDENTITY` (Developer-ID-Identität im Schlüsselbund) wird sie signiert, mit zusätzlich `NACHTWACHE_NOTARY_PROFILE`
 (Profil von `xcrun notarytool store-credentials`) notarisiert. Beides wird nie im Repository gespeichert.
 
+## iPhone-Widget (optional)
+Ein kleiner Lese-Endpunkt (`/api/widget`, standardmäßig aus, nur mit Zugriffsschlüssel, nur Zahlen) und eine iOS-App mit Widgets für den
+Sperrbildschirm zeigen unterwegs, ob Ihr Arbeiter richtig arbeitet. Einrichtung: [docs/widget.md](docs/widget.md), App: [ios/](ios/README.md).
+
 ## Einrichten (von Hand)
 
 1. `config.example.json` nach `config.json` kopieren und anpassen:

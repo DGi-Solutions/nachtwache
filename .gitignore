@@ -9,3 +9,10 @@ menubar/nachtwache
 menubar/*.neu
 .DS_Store
 dist/
+
+# iOS-App (XcodeGen erzeugt das Projekt aus ios/project.yml)
+ios/Nachtwache.xcodeproj/
+ios/build/
+ios/DerivedData/
+*.xcuserstate
+xcuserdata/

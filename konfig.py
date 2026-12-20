@@ -19,6 +19,7 @@ STANDARD = {
     "erlaubte_hosts": [],
     "prioritaet": {"ausgang": ""},   # leer = Schreibweg „Vorziehen“ aus
     "eingabe": {"ausgang": ""},      # leer = Eingabezeile „Neuer Auftrag / Frage“ aus
+    "widget": {"token_sha256": "", "lauschen": ""},   # leer = Widget-Endpunkt aus (siehe docs/widget.md)
 }
 
 
@@ -100,3 +101,23 @@ def seiten_konfig():
     d = {"projekte": PROJEKTE, "warteschlange": WARTESCHLANGE, "arbeiter": str(CFG.get("arbeiter") or "Arbeiter")[:40], "prio": bool(PRIO_AUSGANG), "eingabe": bool(EIN_AUSGANG)}
     if PRIO_AUSGANG or EIN_AUSGANG: d["token"] = TOKEN
     return d
+
+
+# Optionaler Lese-Endpunkt /api/widget für Widgets. Nur mit Zugriffsschlüssel: in der Konfiguration steht nur dessen
+# SHA-256 (hex, 64 Zeichen), den Schlüssel selbst erzeugt `python3 widget_token.py`. „lauschen“ (Adresse:Port, nie 0.0.0.0)
+# öffnet zusätzlich einen Anschluss NUR für diesen Endpunkt, z. B. im Heimnetz; für unterwegs genügt ein eigener Tunnel
+# auf den Hauptanschluss (dann den Hostnamen unter erlaubte_hosts eintragen).
+_W = CFG.get("widget") or {}
+WIDGET_TOKEN_SHA256 = str(_W.get("token_sha256") or "").strip().lower()
+if WIDGET_TOKEN_SHA256 and not (len(WIDGET_TOKEN_SHA256) == 64 and all(c in "0123456789abcdef" for c in WIDGET_TOKEN_SHA256)):
+    raise SystemExit("config.json: widget.token_sha256 muss 64 Hexzeichen haben (python3 widget_token.py erzeugt es).")
+WIDGET_AKTIV = bool(WIDGET_TOKEN_SHA256)
+WIDGET_LAUSCHEN = None
+_L = str(_W.get("lauschen") or "").strip()
+if _L:
+    if not WIDGET_AKTIV:
+        raise SystemExit("config.json: widget.lauschen braucht widget.token_sha256.")
+    _h, _, _p = _L.rpartition(":")
+    if not _h or _h in ("0.0.0.0", "::", "[::]", "*") or not _p.isdigit() or not 1024 <= int(_p) <= 65535 or int(_p) == PORT:
+        raise SystemExit("config.json: widget.lauschen muss \"Adresse:Port\" sein (konkrete Adresse, Port 1024-65535, nicht der Hauptport).")
+    WIDGET_LAUSCHEN = (_h.strip("[]"), int(_p))
