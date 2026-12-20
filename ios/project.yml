@@ -29,6 +29,9 @@ targets:
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         NachtwacheKeychainGroup: "$(AppIdentifierPrefix)de.dgi.nachtwache"
+        CFBundleURLTypes:
+          - CFBundleURLName: de.dgi.nachtwache
+            CFBundleURLSchemes: [nachtwache]
     entitlements:
       path: App/Nachtwache.entitlements
       properties:

@@ -13,10 +13,16 @@ Nur Zahlen und ein Zustandswort von `GET /api/widget` (siehe [docs/widget.md](..
 Projektnamen. Der Zugriffsschlüssel liegt im Schlüsselbund des Telefons, die Adresse in den App-Einstellungen.
 
 ## Einrichten
+**Am einfachsten per Kopplung:** Am Mac in der Menüleiste „Nachtwache → iPhone koppeln …“ wählen, die Kamera des iPhones auf den
+QR-Code richten, „Nachtwache öffnen“ tippen und in der App „Koppeln“ bestätigen. Adresse und Zugriffsschlüssel sind danach eingetragen
+(der Schlüssel erscheint nirgends; siehe [docs/widget.md](../docs/widget.md)). Voraussetzung: Mac und iPhone im selben WLAN.
+
+**Von Hand:**
 1. Auf dem Rechner mit Nachtwache `python3 widget_token.py` ausführen und den Hash in `config.json` eintragen
    (`docs/widget.md` beschreibt beide Wege: Heimnetz oder eigener Tunnel für unterwegs). Dienst neu starten.
-2. App auf dem iPhone öffnen, Adresse und Zugriffsschlüssel eintragen, „Jetzt abrufen“. Der Anzeigename lässt sich wählen
-   (vom Server, Clawbot, Hermes oder eigener Name).
+2. App auf dem iPhone öffnen, Adresse und Zugriffsschlüssel eintragen, „Jetzt abrufen“.
+
+Der Anzeigename lässt sich wählen (vom Server, Clawbot, Hermes oder eigener Name).
 3. Sperrbildschirm lange drücken, „Anpassen“, Widgets hinzufügen, Nachtwache.
 
 Heimnetz über http:// fragt iOS einmalig nach dem Zugriff auf das lokale Netzwerk (in der App beim ersten Abruf bestätigen).
@@ -31,10 +37,10 @@ cd ios && xcodegen generate
 xcodebuild -project Nachtwache.xcodeproj -scheme Nachtwache -sdk iphoneos \
   DEVELOPMENT_TEAM=<Ihre Team-ID> -allowProvisioningUpdates build
 ```
-Für den Simulator genügt `-sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO`.
+Für den Simulator: `-sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=YES` (ad hoc signiert; ganz ohne Signierung verweigert der Simulator den Schlüsselbund).
 Ohne Apple-ID kommt kein Widget auf ein echtes Telefon. Die Bundle-IDs (`de.dgi.nachtwache`, App Group, Schlüsselbundgruppe)
 passen Sie in `project.yml` an Ihr Team an.
 
 ## Prüfen ohne iOS-Simulator
 - `Vorschau/main.swift` rechnet alle Darstellungen als Bild (macOS): Aufruf siehe Kopfzeile der Datei.
-- `Pruefung/main.swift` prüft den Abruf gegen einen lokalen Demo-Server (richtiger/falscher Schlüssel, falsche Adressen, Endpunkt aus).
+- `Pruefung/main.swift` prüft den Link der Kopplung (gültige und abgelehnte Formen) und den Abruf gegen einen lokalen Demo-Server (richtiger/falscher Schlüssel, falsche Adressen, Endpunkt aus); mit einer Datei mit dem Link als zweitem Argument löst es zusätzlich eine Kopplung ein.

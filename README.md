@@ -68,7 +68,7 @@ Das Release-Archiv selbst bauen: `installer/build-release.sh <Version>`. Ohne An
 
 ## iPhone-Widget (optional)
 Ein kleiner Lese-Endpunkt (`/api/widget`, standardmäßig aus, nur mit Zugriffsschlüssel, nur Zahlen) und eine iOS-App mit Widgets für den
-Sperrbildschirm zeigen unterwegs, ob Ihr Arbeiter richtig arbeitet. Einrichtung: [docs/widget.md](docs/widget.md), App: [ios/](ios/README.md).
+Sperrbildschirm zeigen unterwegs, ob Ihr Arbeiter richtig arbeitet. Einrichtung (am einfachsten per QR-Code aus der Menüleiste: „iPhone koppeln …“): [docs/widget.md](docs/widget.md), App: [ios/](ios/README.md).
 
 ## Einrichten (von Hand)
 

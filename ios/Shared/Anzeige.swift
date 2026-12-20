@@ -141,6 +141,7 @@ struct Anzeige: Equatable {
         case .schluesselAbgewiesen: return "Schlüssel falsch"
         case .endpunktAus: return "Widget am Server aus"
         case .ungueltig: return "Antwort unlesbar"
+        case .kopplungAbgelehnt: return "Code abgelaufen"
         }
     }
 }

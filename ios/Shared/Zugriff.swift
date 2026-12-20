@@ -30,6 +30,7 @@ enum Zugriff {
     @discardableResult
     static func speichern(_ schluessel: String) -> Bool {
         let s = schluessel.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !s.isEmpty, lesen() == s { return true }   // unverändert: nicht löschen und neu anlegen (sonst kann eine gleichzeitige Abfrage ins Leere lesen)
         SecItemDelete(basis() as CFDictionary); SecItemDelete(basis(mitGruppe: false) as CFDictionary)
         if s.isEmpty { return true }
         // Mit gemeinsamer Gruppe (Signatur mit Team); ohne Team (Simulator, unsignierte Läufe) ohne Gruppe.

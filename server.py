@@ -2,7 +2,7 @@
 """Nachtwache: nur lesend, nur 127.0.0.1. Holt status.json (per SSH oder lokal) alle 5 s."""
 import json, os, re, secrets, sys, subprocess, threading, time, http.server, datetime, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import konfig, auftraege, verlauf, widget
+import konfig, auftraege, verlauf, widget, kopplung
 import hashlib, hmac
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -12,6 +12,11 @@ TAGE = os.path.join(konfig.DATEN, "tageswerte.json")
 POLL_PAUSE = 5
 state = {"daten": None, "geholt": 0, "fehler": "noch keine Daten"}
 lock = threading.Lock()
+KOPPLUNG = kopplung.Kopplung()
+KOPPLUNG_PORTS = range(8790, 8800)   # hier sucht die Kopplung einen freien Port für den Widget-Anschluss, wenn keiner konfiguriert ist
+_w_adr = None                        # (Adresse, Port) des laufenden Widget-Anschlusses
+_w_srv = None
+_w_lock = threading.Lock()
 EIN_ZEITEN = []   # Zeitpunkte der letzten angenommenen neuen Aufträge (Rate-Limit)
 EIN_STEUER = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 
@@ -144,6 +149,8 @@ class H(http.server.BaseHTTPRequestHandler):
         if host not in konfig.ERLAUBTE_HOSTS:
             self.send_error(421, "Misdirected Request"); return
         pfad = self.path.split("?")[0]
+        if pfad == "/api/koppeln/start":
+            self._koppeln_start(); return
         ausgang = {"/api/prioritaet": konfig.PRIO_AUSGANG, "/api/neu": konfig.EIN_AUSGANG}.get(pfad)
         if not ausgang:
             self.send_error(404); return
@@ -208,6 +215,45 @@ class H(http.server.BaseHTTPRequestHandler):
         except OSError:
             self._json(500, {"ok": False, "fehler": "Ausgang nicht beschreibbar"}); return
         self._json(200, {"ok": True, "id": name})
+    def _koppeln_start(self):
+        """Nur für die Menüleisten-App auf diesem Rechner: neuer Einmalcode und Link für den QR-Code. Nie über Tunnel oder aus dem Browser."""
+        host = (self.headers.get("Host") or "").strip().lower()
+        lokal = self.client_address[0] in ("127.0.0.1", "::1") and host in (f"127.0.0.1:{konfig.PORT}", f"localhost:{konfig.PORT}", f"[::1]:{konfig.PORT}")
+        weiter = any(k.lower().startswith(("cf-", "x-forwarded", "forwarded", "x-real-ip", "true-client-ip", "via")) for k in self.headers.keys())
+        if not lokal or weiter or self.headers.get("Origin") is not None or self.headers.get("Sec-Fetch-Site") is not None:
+            self.send_error(403, "Forbidden"); return
+        try:
+            adr = widget_listener_sicherstellen()
+        except OSError as e:
+            self._json(503, {"ok": False, "fehler": "Kopplung nicht möglich: " + str(e)[:80]}); return
+        code = KOPPLUNG.starten()
+        self._json(200, {"ok": True, "url": kopplung.link(adr[0], adr[1], code), "gueltig_s": kopplung.GUELTIG_S, "adresse": "http://" + kopplung.adresse_text(*adr)})
+
+    def _koppeln_einloesen(self):
+        """Am Widget-Anschluss: löst den Einmalcode ein, erzeugt den Zugriffsschlüssel, speichert nur dessen Hash und gibt ihn einmal zurück."""
+        if (self.headers.get("Content-Type") or "").split(";")[0].strip().lower() != "application/json":
+            self.send_error(415, "Unsupported Media Type"); return
+        try:
+            laenge = int(self.headers.get("Content-Length") or "0")
+        except ValueError:
+            laenge = -1
+        if not 0 < laenge <= 512:
+            self.send_error(413, "Payload Too Large"); return
+        try:
+            nutzlast = json.loads(self.rfile.read(laenge).decode("utf-8"))
+            code = nutzlast.get("code") if isinstance(nutzlast, dict) else None
+        except Exception:
+            self.send_error(400, "Bad Request"); return
+        if _w_adr is None or not KOPPLUNG.einloesen(code):
+            time.sleep(0.5)   # bremst Raten; der Code hat 128 Bit und verfällt nach 5 Fehlversuchen
+            self._json(403, {"ok": False, "fehler": "Kopplungscode ungültig oder abgelaufen"}); return
+        schluessel = secrets.token_urlsafe(32)
+        try:
+            konfig.widget_speichern(hashlib.sha256(schluessel.encode()).hexdigest(), kopplung.adresse_text(*_w_adr))
+        except (OSError, ValueError):
+            self._json(500, {"ok": False, "fehler": "Konfiguration nicht beschreibbar"}); return
+        self._json(200, {"ok": True, "schluessel": schluessel, "name": str(konfig.CFG.get("arbeiter") or "Arbeiter")[:40]})
+
     def _widget(self):
         """Lese-Endpunkt für Widgets: nur mit Zugriffsschlüssel (Authorization: Bearer ...), sonst 404 (aus) oder 401."""
         if not konfig.WIDGET_AKTIV:
@@ -278,12 +324,40 @@ class W(H):
             self.send_error(404); return
         self._widget()
     def do_POST(self):
-        self.send_error(405)
+        if self.path.split("?")[0] != "/api/koppeln":
+            self.send_error(405); return
+        self._koppeln_einloesen()
+
+
+def widget_listener_starten(adr):
+    global _w_adr, _w_srv
+    srv = http.server.ThreadingHTTPServer(adr, W)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    _w_adr, _w_srv = (adr[0], adr[1]), srv
+    return srv
+
+
+def widget_listener_sicherstellen():
+    """(Adresse, Port) des Widget-Anschlusses: der laufende oder konfigurierte, sonst ein neuer auf der Adresse dieses Rechners im
+    lokalen Netz. Konfiguriert wird er erst, wenn die Kopplung gelingt (ohne Schlüssel wäre eine Konfiguration ungültig)."""
+    with _w_lock:
+        if _w_adr:
+            return _w_adr
+        ip = kopplung.lan_adresse()
+        for port in KOPPLUNG_PORTS:
+            if port == konfig.PORT:
+                continue
+            try:
+                widget_listener_starten((ip, port))
+                return _w_adr
+            except OSError:
+                continue
+        raise OSError("kein freier Port für den Widget-Anschluss")
 
 
 if __name__ == "__main__":
     threading.Thread(target=poll, daemon=True).start()
     auftraege.start()
     if konfig.WIDGET_LAUSCHEN:
-        threading.Thread(target=http.server.ThreadingHTTPServer(konfig.WIDGET_LAUSCHEN, W).serve_forever, daemon=True).start()
+        widget_listener_starten(konfig.WIDGET_LAUSCHEN)
     http.server.ThreadingHTTPServer(("127.0.0.1", konfig.PORT), H).serve_forever()

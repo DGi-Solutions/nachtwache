@@ -1,4 +1,5 @@
 import AppKit
+import CoreImage
 
 // Menüleisten-Anzeige: liest nur http://127.0.0.1:<Port>/status (lokal, nur lesend).
 // Port: Umgebungsvariable NACHTWACHE_PORT (früher CLAWBOT_PORT), sonst 8787.
@@ -7,6 +8,8 @@ final class App: NSObject, NSApplicationDelegate {
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     let menu = NSMenu()
     var timer: Timer?
+    var panel: NSPanel?
+    var panelTimer: Timer?
 
     func applicationDidFinishLaunching(_ n: Notification) {
         item.button?.title = "Nachtwache …"
@@ -22,11 +25,69 @@ final class App: NSObject, NSApplicationDelegate {
         menu.addItem(.separator())
         let open = NSMenuItem(title: "Anzeige öffnen", action: #selector(openPage), keyEquivalent: "o"); open.target = self
         menu.addItem(open)
+        let koppeln = NSMenuItem(title: "iPhone koppeln …", action: #selector(iphoneKoppeln), keyEquivalent: "k"); koppeln.target = self
+        menu.addItem(koppeln)
         let quit = NSMenuItem(title: "Beenden", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.addItem(quit)
     }
 
     @objc func openPage() { NSWorkspace.shared.open(URL(string: "http://127.0.0.1:\(port)/")!) }
+
+    // Kopplung: Der Dienst (nur lokal) liefert einen Einmalcode als Link; er wird als QR-Code gezeigt. Der Zugriffsschlüssel
+    // erscheint nirgends: Er entsteht erst, wenn das iPhone den Code einlöst.
+    @objc func iphoneKoppeln() {
+        var req = URLRequest(url: URL(string: "http://127.0.0.1:\(port)/api/koppeln/start")!)
+        req.httpMethod = "POST"; req.timeoutInterval = 6
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type"); req.httpBody = Data("{}".utf8)
+        URLSession.shared.dataTask(with: req) { [weak self] data, resp, _ in
+            var link: String?, gueltig = 120
+            if let d = data, (resp as? HTTPURLResponse)?.statusCode == 200,
+               let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any], let u = j["url"] as? String {
+                link = u; gueltig = (j["gueltig_s"] as? Int) ?? 120
+            }
+            DispatchQueue.main.async { self?.zeigeKopplung(link: link, gueltig: gueltig) }
+        }.resume()
+    }
+
+    func qr(_ text: String, seite: CGFloat) -> NSImage? {
+        guard let f = CIFilter(name: "CIQRCodeGenerator") else { return nil }
+        f.setValue(Data(text.utf8), forKey: "inputMessage"); f.setValue("M", forKey: "inputCorrectionLevel")
+        guard let out = f.outputImage else { return nil }
+        let k = floor(seite / out.extent.width)
+        let gross = out.transformed(by: CGAffineTransform(scaleX: k, y: k))
+        let rep = NSCIImageRep(ciImage: gross)
+        let img = NSImage(size: rep.size); img.addRepresentation(rep); return img
+    }
+
+    func zeigeKopplung(link: String?, gueltig: Int) {
+        panelTimer?.invalidate(); panel?.close()
+        let p = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 360, height: 440), styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        p.title = "iPhone koppeln"; p.level = .floating; p.isReleasedWhenClosed = false
+        let text = NSTextField(wrappingLabelWithString: "")
+        text.alignment = .center; text.font = .systemFont(ofSize: 13)
+        text.frame = NSRect(x: 20, y: 20, width: 320, height: 86)
+        // Der QR-Code braucht einen hellen Rand (Ruhezone), auch im dunklen Erscheinungsbild; daher eine weiße Fläche dahinter.
+        let flaeche = NSView(frame: NSRect(x: 40, y: 120, width: 280, height: 280))
+        flaeche.wantsLayer = true; flaeche.layer?.backgroundColor = NSColor.white.cgColor; flaeche.layer?.cornerRadius = 12
+        let bild = NSImageView(frame: NSRect(x: 24, y: 24, width: 232, height: 232))
+        guard let link, let img = qr(link, seite: 232) else {
+            text.stringValue = "Die Kopplung ist gerade nicht möglich. Läuft der Anzeige-Dienst, und ist der Mac im Heimnetz?"
+            text.frame = NSRect(x: 20, y: 150, width: 320, height: 120)
+            p.contentView?.addSubview(text); p.center(); p.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true); panel = p; return
+        }
+        bild.image = img; bild.imageScaling = .scaleProportionallyUpOrDown
+        flaeche.addSubview(bild); p.contentView?.addSubview(flaeche); p.contentView?.addSubview(text)
+        var rest = gueltig
+        func beschriften() {
+            text.stringValue = "Kamera des iPhones auf den Code richten und „Nachtwache öffnen“ tippen. Der Code gilt noch \(rest) s und nur einmal; der Zugriffsschlüssel entsteht erst auf dem iPhone."
+        }
+        beschriften()
+        panelTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self, weak p] t in
+            rest -= 1
+            if rest <= 0 { t.invalidate(); p?.close(); self?.panel = nil } else { beschriften() }
+        }
+        p.center(); p.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true); panel = p
+    }
 
     func set(_ text: String, _ color: NSColor?) {
         let a = NSMutableAttributedString(string: text, attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)])

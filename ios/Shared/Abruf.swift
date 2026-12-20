@@ -1,7 +1,7 @@
 import Foundation
 
 enum AbrufFehler: Error, Equatable {
-    case nichtEingerichtet, adresseUngueltig, netz, schluesselAbgewiesen, endpunktAus, ungueltig
+    case nichtEingerichtet, adresseUngueltig, netz, schluesselAbgewiesen, endpunktAus, ungueltig, kopplungAbgelehnt
 
     var text: String {
         switch self {
@@ -11,6 +11,7 @@ enum AbrufFehler: Error, Equatable {
         case .schluesselAbgewiesen: return "Zugriffsschlüssel abgewiesen"
         case .endpunktAus: return "Widget-Schnittstelle ist auf dem Server aus"
         case .ungueltig: return "Unerwartete Antwort"
+        case .kopplungAbgelehnt: return "Code abgelaufen oder schon benutzt – am Mac „iPhone koppeln“ neu öffnen"
         }
     }
 }

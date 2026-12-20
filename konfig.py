@@ -5,7 +5,7 @@ Das Dashboard liest zwei Dinge, nur lesend:
   2. die Auftragsordner der Warteschlange (laeuft/, neu/, fertig/).
 Beides liegt entweder auf einem anderen Rechner (Quelle "ssh") oder lokal (Quelle "lokal", z. B. Demo).
 """
-import json, os, secrets, shlex
+import json, os, secrets, shlex, threading
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STANDARD = {
@@ -112,12 +112,48 @@ WIDGET_TOKEN_SHA256 = str(_W.get("token_sha256") or "").strip().lower()
 if WIDGET_TOKEN_SHA256 and not (len(WIDGET_TOKEN_SHA256) == 64 and all(c in "0123456789abcdef" for c in WIDGET_TOKEN_SHA256)):
     raise SystemExit("config.json: widget.token_sha256 muss 64 Hexzeichen haben (python3 widget_token.py erzeugt es).")
 WIDGET_AKTIV = bool(WIDGET_TOKEN_SHA256)
-WIDGET_LAUSCHEN = None
-_L = str(_W.get("lauschen") or "").strip()
-if _L:
-    if not WIDGET_AKTIV:
-        raise SystemExit("config.json: widget.lauschen braucht widget.token_sha256.")
-    _h, _, _p = _L.rpartition(":")
-    if not _h or _h in ("0.0.0.0", "::", "[::]", "*") or not _p.isdigit() or not 1024 <= int(_p) <= 65535 or int(_p) == PORT:
-        raise SystemExit("config.json: widget.lauschen muss \"Adresse:Port\" sein (konkrete Adresse, Port 1024-65535, nicht der Hauptport).")
-    WIDGET_LAUSCHEN = (_h.strip("[]"), int(_p))
+
+
+def lauschen_pruefen(text, aktiv):
+    """Prüft widget.lauschen: gibt (Adresse, Port) zurück, bei leerem Text None; sonst ValueError mit Klartext."""
+    t = str(text or "").strip()
+    if not t:
+        return None
+    if not aktiv:
+        raise ValueError("config.json: widget.lauschen braucht widget.token_sha256.")
+    h, _, p = t.rpartition(":")
+    if not h or h in ("0.0.0.0", "::", "[::]", "*") or not p.isdigit() or not 1024 <= int(p) <= 65535 or int(p) == PORT:
+        raise ValueError("config.json: widget.lauschen muss \"Adresse:Port\" sein (konkrete Adresse, Port 1024-65535, nicht der Hauptport).")
+    return (h.strip("[]"), int(p))
+
+
+try:
+    WIDGET_LAUSCHEN = lauschen_pruefen(_W.get("lauschen"), WIDGET_AKTIV)
+except ValueError as _e:
+    raise SystemExit(str(_e))
+
+_SCHREIBEN = threading.Lock()
+
+
+def widget_speichern(token_sha256, lauschen=None):
+    """Schreibt widget.token_sha256 (und, wenn angegeben, widget.lauschen) atomar in die config.json (Rechte 0600)
+    und übernimmt beides sofort im laufenden Dienst. Es wird nur der Hash gespeichert, nie der Schlüssel."""
+    global WIDGET_TOKEN_SHA256, WIDGET_AKTIV, WIDGET_LAUSCHEN
+    h = str(token_sha256 or "").strip().lower()
+    if not (len(h) == 64 and all(c in "0123456789abcdef" for c in h)):
+        raise ValueError("token_sha256 muss 64 Hexzeichen haben")
+    neu = lauschen_pruefen(lauschen, True) if lauschen is not None else WIDGET_LAUSCHEN
+    with _SCHREIBEN:
+        with open(CFG_PFAD, encoding="utf-8") as f:
+            roh = json.load(f)
+        w = roh.get("widget") if isinstance(roh.get("widget"), dict) else {}
+        w["token_sha256"] = h
+        if lauschen is not None:
+            w["lauschen"] = str(lauschen).strip()
+        roh["widget"] = w
+        tmp = CFG_PFAD + ".neu"
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(json.dumps(roh, indent=2, ensure_ascii=False) + "\n")
+        os.replace(tmp, CFG_PFAD)
+        WIDGET_TOKEN_SHA256, WIDGET_AKTIV, WIDGET_LAUSCHEN = h, True, neu

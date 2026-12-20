@@ -3,6 +3,9 @@ import WidgetKit
 
 struct HauptAnsicht: View {
     @Environment(\.scenePhase) private var phase
+    @Binding var kopplung: KopplungsLink?
+    @State private var koppelt = false
+    @State private var kopplungsMeldung: String?
     @State private var konfig = Speicher.konfiguration()
     @State private var schluessel = Zugriff.lesen() ?? ""
     @State private var stand = Speicher.stand()
@@ -15,6 +18,9 @@ struct HauptAnsicht: View {
     var body: some View {
         NavigationStack {
             Form {
+                if let m = kopplungsMeldung {
+                    Section { Label(m, systemImage: m.hasPrefix("Gekoppelt") ? "checkmark.circle" : "exclamationmark.triangle").font(.footnote) }
+                }
                 Section {
                     KachelAnsicht(a: anzeige, breit: true).frame(minHeight: 120)
                     if let f = fehler, f != .nichtEingerichtet {
@@ -52,6 +58,12 @@ struct HauptAnsicht: View {
             }
             .navigationTitle("Nachtwache")
             .scrollDismissesKeyboard(.interactively)
+            .alert("Mit diesem Mac koppeln?", isPresented: Binding(get: { kopplung != nil }, set: { if !$0 { kopplung = nil } }), presenting: kopplung) { l in
+                Button("Koppeln") { Task { await koppeln(l) } }
+                Button("Abbrechen", role: .cancel) {}
+            } message: { l in
+                Text("Adresse: \(l.adresseText)\nDie bisherige Einrichtung (Adresse und Zugriffsschlüssel) wird ersetzt. Koppeln Sie nur mit Ihrem eigenen Rechner.")
+            }
             .onChange(of: konfig) { _, neu in Speicher.sichern(neu); WidgetCenter.shared.reloadAllTimelines() }
             .onChange(of: schluessel) { _, neu in Zugriff.speichern(neu); WidgetCenter.shared.reloadAllTimelines() }
             .onChange(of: phase) { _, p in if p == .active { Task { await pruefen() } } }
@@ -66,6 +78,24 @@ struct HauptAnsicht: View {
     private func setzeAuswahl(_ v: String) {
         if v == "\u{0}eigen" { eigenerName = true; if Konfiguration.vorschlaege.contains(konfig.anzeigename) { konfig.anzeigename = "" } }
         else { eigenerName = false; konfig.anzeigename = v }
+    }
+
+    private func koppeln(_ l: KopplungsLink) async {
+        koppelt = true; defer { koppelt = false }
+        kopplungsMeldung = "Koppelt …"
+        do {
+            let r = try await Kopplung.einloesen(l)
+            konfig.adresse = l.adresseText
+            if !r.name.isEmpty, !eigenerName { konfig.anzeigename = "" }   // ohne eigenen Namen gilt der Name des Servers
+            schluessel = r.schluessel
+            Speicher.sichern(konfig); Zugriff.speichern(r.schluessel)   // sofort ablegen: die Abfrage unten liest aus dem Speicher, bevor onChange feuert
+            kopplungsMeldung = "Gekoppelt mit \(l.adresse.host ?? "dem Mac")."
+            await pruefen()
+        } catch let f as AbrufFehler {
+            kopplungsMeldung = f.text
+        } catch {
+            kopplungsMeldung = AbrufFehler.netz.text
+        }
     }
 
     private func pruefen() async {
