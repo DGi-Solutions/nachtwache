@@ -18,7 +18,31 @@ class Dashboard(unittest.TestCase):
     def test_zeichnen_ruft_die_karte_auf_und_blendet_ohne_abschnitt_aus(self):
         s = lesen("index.html")
         self.assertIn("ohBau(d.openhack)", s)
-        self.assertRegex(s, r"if\(!o\|\|typeof o!=='object'\|\|Array\.isArray\(o\)\)\{sec\.hidden=true;return\}")
+        self.assertRegex(s, r"if\(!o\|\|typeof o!=='object'\|\|Array\.isArray\(o\)\)\{sec\.hidden=true;OHDATA=null;return\}")
+
+    def test_karte_hat_projektfilter_und_sortierung(self):
+        s = lesen("index.html")
+        self.assertRegex(s, r'id="s-oh"[^>]*>.*?<div id="ohT" class="wtools"></div><div id="oh"></div>')
+        for k in ("neu", "alt", "projekt", "schwere"):
+            self.assertIn("['" + k + "',", s[s.index("const OH_SORTS"):s.index("const OHUI")], k)
+        self.assertIn("data-ohp=", s)
+        self.assertIn("data-ohn=", s)
+        self.assertIn("oh-ui", s)
+
+    def test_filterleiste_maskiert_projektnamen_und_prueft_gespeicherte_werte(self):
+        s = lesen("index.html")
+        teil = s[s.index("function ohZeichnen"):s.index("function draw")]
+        self.assertIn('data-ohp="${esc(k)}"', teil)
+        self.assertRegex(teil, r"\$\{esc\(k\)\} <small>")
+        self.assertIn("!pn.includes(OHUI.proj)", teil)        # gespeicherter Filter ohne Treffer fällt auf „Alle“ zurück
+        kopf = s[s.index("const OHUI"):s.index("let OHDATA")]
+        self.assertIn("OH_SORTS.some(", kopf)                 # unbekannte gespeicherte Sortierung wird ersetzt
+        self.assertIn("catch(e){}", kopf)                     # kaputtes JSON im Speicher bricht die Seite nicht
+
+    def test_laufende_scans_stehen_immer_oben(self):
+        s = lesen("index.html")
+        teil = s[s.index("function ohZeichnen"):s.index("function draw")]
+        self.assertLess(teil.index("for(const x of la2)"), teil.index("for(const x of le2)"))
 
     def test_befundtexte_werden_maskiert(self):
         s = lesen("index.html")

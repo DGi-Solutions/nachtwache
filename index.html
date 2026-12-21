@@ -217,7 +217,7 @@ html{font-size:clamp(16px,.75vw + 6px,30px)}
 <details class="card sek" id="s-spar" open style="margin-bottom:12px"><summary>Ersparnis durch den Arbeiter</summary><div id="spar"></div></details>
 <div class="row"><details class="card sek" id="s-ki" open><summary>KI-Zustand</summary><div id="ki"></div></details><details class="card sek" id="s-nacht" open><summary>Nachtvorrat</summary><pre id="nacht"></pre></details></div>
 <details class="card sek" id="s-ws" open style="margin-bottom:12px"><summary>Warteschlange</summary><div id="wsNeu"></div><div id="ws"></div></details>
-<details class="card sek" id="s-oh" open style="margin-bottom:12px" hidden><summary>Sicherheitsscans</summary><div id="oh"></div></details>
+<details class="card sek" id="s-oh" open style="margin-bottom:12px" hidden><summary>Sicherheitsscans</summary><div id="ohT" class="wtools"></div><div id="oh"></div></details>
 <div class="vlbar" id="vlbar"></div>
 <div class="row"><details class="card sek" id="s-g1" open><summary>Tokens pro Sekunde (<span class="vlt">2 h</span>)</summary><div class="leg"><b style="background:var(--ac)"></b>aus<b style="background:var(--ac2)"></b>ein</div><div class="gw" id="w1"><svg id="g1" viewBox="0 0 600 120" preserveAspectRatio="none"></svg><div class="ya"></div><div class="xh"></div><div class="tp"></div></div><div class="ax"><span class="a0">–</span><span class="am"></span><span class="a1">jetzt</span></div></details>
 <details class="card sek" id="s-g2" open><summary>GPU °C, Auslastung und Lüfter (<span class="vlt">2 h</span>)</summary><div class="leg"><b style="background:var(--bad)"></b>°C<b style="background:var(--ac)"></b>Auslastung %<b style="background:var(--ok)"></b>Lüfter %</div><div class="gw" id="w2"><svg id="g2" viewBox="0 0 600 120" preserveAspectRatio="none"></svg><div class="ya"></div><div class="xh"></div><div class="tp"></div></div><div class="ax"><span class="a0">–</span><span class="am"></span><span class="a1">jetzt</span></div></details></div>
@@ -397,26 +397,55 @@ function ohSchwere(b){const t=['critical','high','medium','low','info'].filter(k
 function ohBefunde(l){if(!Array.isArray(l)||!l.length)return'';
  const rj=x=>x.pruefung==='rejected',ord=[...l.filter(x=>!rj(x)),...l.filter(rj)];
  return`<details class="ohd"><summary>${l.length} Befund${l.length==1?'':'e'} anzeigen</summary><div class="ohb">${ord.map(x=>`<span class="sv ${esc(x.schwere in OH_Z?x.schwere:'info')}">${esc(OH_Z[x.schwere]||x.schwere||'?')}</span><span class="${rj(x)?'rj':''}"><span class="ti">${esc(x.titel)}</span><div class="de">${esc([x.cwe,x.datei&&(x.datei+(x.zeile!=null?':'+x.zeile:''))].filter(Boolean).join(' · '))}</div></span><span class="ohm">${esc(OH_P[x.pruefung]||x.pruefung||'')}</span>`).join('')}</div></details>`}
-function ohBau(o){const el=$('oh'),sec=$('s-oh');
- if(!o||typeof o!=='object'||Array.isArray(o)){sec.hidden=true;return}
- sec.hidden=false;
+const OH_SORTS=[['neu','Neueste zuerst'],['alt','Älteste zuerst'],['projekt','Nach Projekt'],['schwere','Schwerste Befunde zuerst']];
+const OHUI=(()=>{let u={};try{u=JSON.parse(localStorage.getItem('oh-ui')||'{}')}catch(e){}if(!u||typeof u!=='object')u={};
+ return{proj:typeof u.proj==='string'?u.proj.slice(0,80):'alle',sort:OH_SORTS.some(x=>x[0]===u.sort)?u.sort:'neu',nur:u.nur===true}})();
+let OHDATA=null;
+const ohSpeichern=()=>{try{localStorage.setItem('oh-ui',JSON.stringify(OHUI))}catch(e){}};
+const ohAnz=b=>b&&typeof b==='object'?['critical','high','medium','low','info'].reduce((s,k)=>s+(b[k]|0),0):0;
+const ohGewicht=b=>b&&typeof b==='object'?(b.critical|0)*1e6+(b.high|0)*1e4+(b.medium|0)*100+(b.low|0)*1+(b.info|0)*0.01:0;
+const ohT=x=>Date.parse(x.ende||x.start)||0;
+function ohSort(l){const a=[...l];
+ if(OHUI.sort==='alt')a.sort((x,y)=>ohT(x)-ohT(y));
+ else if(OHUI.sort==='projekt')a.sort((x,y)=>String(x.projekt||'').localeCompare(String(y.projekt||''),'de')||ohT(y)-ohT(x));
+ else if(OHUI.sort==='schwere')a.sort((x,y)=>ohGewicht(y.befunde)-ohGewicht(x.befunde)||ohT(y)-ohT(x));
+ else a.sort((x,y)=>ohT(y)-ohT(x));
+ return a}
+function ohBau(o){const sec=$('s-oh');
+ if(!o||typeof o!=='object'||Array.isArray(o)){sec.hidden=true;OHDATA=null;return}
+ sec.hidden=false;OHDATA=o;ohZeichnen()}
+function ohZeichnen(){const o=OHDATA,el=$('oh'),tb=$('ohT');if(!o)return;
  const la=Array.isArray(o.laufend)?o.laufend:[],le=Array.isArray(o.letzte)?o.letzte:[];
+ const alle=[...la,...le],pn=[...new Set(alle.map(x=>String(x.projekt||'?')))].sort((a,b)=>a.localeCompare(b,'de'));
+ if(OHUI.proj!=='alle'&&!pn.includes(OHUI.proj))OHUI.proj='alle';      // gespeicherter Filter ohne Treffer: nicht leer anzeigen
+ const pc=k=>alle.filter(x=>String(x.projekt||'?')===k).length;
+ tb.innerHTML=`<div class="chips"><button class="cp ${OHUI.proj==='alle'?'on':''}" data-ohp="alle">Alle <small>${alle.length}</small></button>`+
+  pn.map(k=>`<button class="cp ${OHUI.proj===k?'on':''}" data-ohp="${esc(k)}">${esc(k)} <small>${pc(k)}</small></button>`).join('')+
+  `<button class="cp ${OHUI.nur?'on':''}" data-ohn="1" title="Nur Läufe mit mindestens einem Befund">Mit Befunden <small>${alle.filter(x=>ohAnz(x.befunde)>0).length}</small></button></div>`+
+  `<select id="ohS" title="Sortierung der Anzeige (laufende Scans stehen immer oben)">${OH_SORTS.map(([k,l])=>`<option value="${k}"${OHUI.sort===k?' selected':''}>${l}</option>`).join('')}</select>`;
+ const pass=x=>(OHUI.proj==='alle'||String(x.projekt||'?')===OHUI.proj)&&(!OHUI.nur||ohAnz(x.befunde)>0);
+ const la2=ohSort(la.filter(pass)),le2=ohSort(le.filter(pass));
  const pill=z=>{const[c,t]=OH_ZU[z]||['',z||'?'];return`<span class="pill ${c}">${esc(t)}</span>`};
  let h='';
  if(o.fehler)h+=`<div class="ohe">Scans konnten nicht gelesen werden: ${esc(o.fehler)}</div>`;
- for(const x of la){const ev=x.letztes_ereignis;
+ for(const x of la2){const ev=x.letztes_ereignis;
   h+=`<div class="ohl"><div class="ohk">${pill(x.zustand)}<b>${esc(x.projekt)}</b><span class="ohm">${esc(x.phase)}</span></div>
    <div class="ohm" style="margin-top:4px">seit ${ohDau(x.laufzeit_s)} · ${n(x.anfragen)} Anfragen · ${n(x.token_ein)} Token ein / ${n(x.token_aus)} aus${x.modell?' · '+esc(x.modell):''}</div>
    ${ev&&ev.text?`<div class="ohe">${esc(ohZeit(ev.zeit))} · ${esc(ev.text)}</div>`:''}
    <div class="ohz">${ohSchwere(x.befunde)}</div>${ohBefunde(x.liste)}</div>`}
- for(const x of le){
+ for(const x of le2){
   h+=`<div class="ohl"><div class="ohk">${pill(x.zustand)}<b>${esc(x.projekt)}</b><span class="ohm">${esc(ohZeit(x.ende||x.start))} · ${ohDau(x.laufzeit_s)}${x.modell?' · '+esc(x.modell):''}</span></div>
    <div class="ohz">${ohSchwere(x.befunde)}${x.bestaetigt?`<span class="sv">${n(x.bestaetigt)} bestätigt</span>`:''}</div>
    <div class="ohm" style="margin-top:6px">${n(x.anfragen)} Anfragen · ${n(x.token_ein)} Token ein / ${n(x.token_aus)} aus</div>
    ${x.fehler?`<div class="ohe">${esc(x.fehler)}</div>`:''}${ohBefunde(x.liste)}</div>`}
- if(!la.length&&!le.length&&!o.fehler)h='<div class="s">Keine Scans gefunden.</div>';
+ if(!alle.length&&!o.fehler)h='<div class="s">Keine Scans gefunden.</div>';
+ else if(alle.length&&!la2.length&&!le2.length)h+='<div class="s">Kein Scan passt zum Filter.</div>';
  el.innerHTML=h;
 }
+$('s-oh').addEventListener('click',e=>{const t=e.target.closest('[data-ohp],[data-ohn]');if(!t)return;
+ if(t.dataset.ohp!==undefined)OHUI.proj=t.dataset.ohp;else OHUI.nur=!OHUI.nur;
+ ohSpeichern();ohZeichnen()});
+$('s-oh').addEventListener('change',e=>{if(e.target.id!=='ohS'||!OH_SORTS.some(x=>x[0]===e.target.value))return;OHUI.sort=e.target.value;ohSpeichern();ohZeichnen()});
 function draw(r){
  const d=r.daten,alt=d?(r.jetzt-Date.parse(d.stand)/1000):null,kd=!d||alt>30;
  $('kd').style.display=kd?'block':'none';$('kd').textContent=!d?('keine Daten – '+(r.fehler||'')):(alt>30?`keine Daten – letzter Stand vor ${Math.round(alt)} s${r.fehler?' ('+r.fehler+')':''}`:'');
