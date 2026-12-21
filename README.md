@@ -29,6 +29,7 @@ everything on `127.0.0.1`. The UI is in German. Try it without any setup: see "D
 - Laufender Auftrag mit Zeitbalken und, wenn der Arbeiter es meldet, einem zweiten Balken mit seinem **selbst gemeldeten Fortschritt** (Prozent, ungefähre Restdauer, aktueller Schritt); Format in `docs/datenformat.md`.
 - „Ersparnis“-Rechnung: Gegenwert der lokalen Tokens zu Listenpreisen (`preise.json`), ausdrücklich keine Barersparnis.
 - Menüleisten-App (Swift/AppKit) mit Kurzstatus.
+- Optional: **Sicherheitsscans mit [OpenHack](https://github.com/openhackai/OpenHack)** mitverfolgen (laufender Scan, letzte Läufe, Befunde nach Schwere) – im Dashboard, in der Menüleisten-App und in der iPhone-App; siehe unten.
 
 **Neu hier?** Die [Anleitung für Einsteiger](docs/einsteiger.md) führt Schritt für Schritt durch die Einrichtung mit Ollama.
 
@@ -118,6 +119,53 @@ python3 sammler.py              # dauerhaft, schreibt ~/.local/share/nachtwache/
 
 Dienstvorlagen: `launchd/sammler.plist.example` (macOS), `systemd/nachtwache-sammler.service.example` (Linux).
 Schritt für Schritt für Einsteiger: [docs/einsteiger.md](docs/einsteiger.md).
+
+## Sicherheitsscans mit OpenHack (optional)
+
+[OpenHack](https://github.com/openhackai/OpenHack) ist ein quelloffenes Werkzeug, das Quellcode mit einem KI-Modell auf
+Sicherheitslücken prüft – auf Wunsch auch mit einem lokalen Modell über Ollama. Solche Scans laufen oft lange (bei uns mit
+einem lokalen Modell 25–60 Minuten für eine einzelne Datei). Der Sammler kann sie mitverfolgen:
+
+```bash
+python3 sammler.py --openhack ~/mein-projekt            # Ordner, in dem OpenHack läuft (enthält .openhack/)
+./install.sh --ollama --openhack ~/mein-projekt         # Mac: Sammler-Dienst gleich mit dieser Option einrichten
+```
+
+Der Sammler liest dafür nur die Ergebnisdateien, die OpenHack ohnehin schreibt (`.openhack/projects/*/scans/*.json`, und
+nur solche, die wie ein OpenHack-Scan aufgebaut sind), folgt keinen symbolischen Links und startet oder steuert OpenHack nicht. In `status.json` erscheint dann ein Abschnitt `openhack` mit
+
+- dem **laufenden Scan**: Projektname, Modell, Phase, Laufzeit, Anfragen, Ein- und Ausgabe-Tokens und dem letzten Schritt,
+- den **letzten fünf Läufen**: Ergebnis (vollständig, teilweise, unterbrochen, hängt), Dauer, Tokens, gekürzte Fehlermeldung,
+- den **Befunden** je Lauf: Anzahl nach Schwere (kritisch bis Info) und eine kurze Liste mit Titel, Schwere, CWE-Nummer,
+  Datei, Zeile und Prüfurteil von OpenHack (bestätigt, unsicher, verworfen). Verworfene Befunde zählen nicht mit.
+
+**Bewusst nicht übernommen** werden Codeausschnitte, Datenflüsse und Abhilfetexte: Befunde sind Schwachstellen, und
+`status.json` kann zum Dashboard und zur iPhone-App gelangen. Die Einzelheiten bleiben in den OpenHack-Dateien auf dem
+Rechner, auf dem gescannt wurde. Dateipfade außerhalb des gescannten Projekts werden auf den Dateinamen gekürzt.
+
+### Was die Anzeige zeigt
+
+Sobald der Sammler den Abschnitt `openhack` liefert, erscheint er an drei Stellen; ohne den Abschnitt (älterer Sammler oder
+Option nicht gesetzt) zeigt sich nichts, auch keine leere Karte.
+
+- **Dashboard:** eine Karte „Sicherheitsscans“. Ein laufender Scan zeigt Projekt, Phase, Laufzeit, Anfragen, Tokens und den
+  letzten Schritt. Darunter stehen die letzten Läufe mit Ergebnis, Dauer und den Befunden nach Schwere (immer mit Wort und
+  Zahl, nie nur als Farbe). „Befunde anzeigen“ klappt die Liste auf; von OpenHack verworfene Befunde stehen zuletzt,
+  gedämpft und durchgestrichen.
+- **Menüleisten-App:** solange ein Scan läuft, steht „Scan“ im Titel und eine Menüzeile nennt Projekt und Laufzeit. Hat der
+  letzte Lauf kritische oder hohe Befunde, erscheint zusätzlich ein Warnzeichen (⚠︎) mit einer Zeile zum letzten Scan.
+- **iPhone-App:** dieselbe Karte in der Übersicht, auch in der Buchansicht des iPhone Duo. Widgets sind dafür nicht nötig.
+
+<p align="center">
+  <img alt="Dashboard: Karte Sicherheitsscans, hell (Demo-Daten)" src="docs/sicherheitsscans-hell.jpg" width="420">
+  <img alt="Dashboard: Karte Sicherheitsscans, dunkel (Demo-Daten)" src="docs/sicherheitsscans-dunkel.jpg" width="420">
+  <img alt="iPhone-App: Sicherheitsscans mit aufgeklappter Befundliste (Demo-Daten)" src="docs/sicherheitsscans-iphone.jpg" width="230">
+</p>
+<p align="center"><sub>Demo mit erfundenen Daten (<code>demo/erzeuge_demo.py</code> enthält Beispielscans).</sub></p>
+
+Die Anzeige speichert nichts aus den Befunden zusätzlich und gibt nichts weiter; sie zeigt nur die knappen Felder aus
+`status.json` (Format in [docs/datenformat.md](docs/datenformat.md#openhack-optional)). Texte werden als Text dargestellt,
+nie als Seitenquelltext.
 
 ## Sicherheit
 

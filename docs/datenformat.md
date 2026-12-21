@@ -17,10 +17,46 @@ Zeiten sind ISO-8601 mit Zeitzone. Ein vollständiges Beispiel erzeugt `python3 
 | `nas_luefter` | optional: `stufe`, `sys_rpm` (Systemlüfter; ältere Quellen liefern ihn als `rpm`), `cpu_rpm` (Prozessorlüfter, optional; `null` = noch nicht geliefert), `cpu_c` (Prozessortemperatur, optional), `grund`, `system_c`, `nvme_c`, `hdd_c`, `stand` |
 | `warteschlange` | `pausiert`, `laeuft` (Liste), `wartend` (Zahl), `wartend_liste` (Reihenfolge der Tagesaufträge), `heute_fertig`, `heute_fehler`, `heute_zurueckgestellt`, `letzte`, `projekte` (je Projekt-Key: `wartend`, `laeuft`, `heute_fertig`, `heute_fehler`, `heute_zurueckgestellt`) |
 | `nacht` | Freitext zur Nachtplanung |
+| `openhack` | optional, nur mit `sammler.py --openhack`: laufende und letzte Sicherheitsscans, siehe [unten](#openhack-optional) |
 | `verlauf` | Liste von Messpunkten `{t (Unix-Sekunden), ein_tok_s, aus_tok_s, gpu_c, gpu_pct, gpu_luefter, last, cpu_druck}`, etwa alle 12 s, die letzten ca. 2 Stunden |
 
 Einträge in `laeuft`, `wartend_liste` und `letzte`: `id`, `von`, `projekt`, `modus`, `ziel`, `frist_s`, `gestartet`, `fertig`,
 `rc`, `dauer_s` (bei `laeuft` zusätzlich `laeuft_s`).
+
+
+### `openhack` (optional)
+
+Vom Sammler aus den Ergebnisdateien von [OpenHack](https://github.com/openhackai/OpenHack) zusammengefasst
+(`.openhack/projects/*/scans/*.json`, nur lesend):
+
+```json
+"openhack": {
+  "stand": "2026-12-21T10:55:00+01:00",
+  "laufend": [ { …wie unten, mit "zustand": "laeuft" und "letztes_ereignis": {"zeit": "…", "text": "coordinator: …"} } ],
+  "letzte": [ {
+    "id": "1797844614382-7852e37e", "projekt": "shop", "modell": "qwen3:30b",
+    "zustand": "complete", "phase": "Source assignments complete",
+    "start": "2026-12-21T10:16:54+01:00", "ende": "2026-12-21T10:53:20+01:00", "laufzeit_s": 2185,
+    "anfragen": 21, "token_ein": 106583, "token_aus": 86260, "dateien": 1,
+    "befunde": {"critical": 0, "high": 0, "medium": 0, "low": 3, "info": 0}, "bestaetigt": 0,
+    "liste": [ {"titel": "…", "schwere": "low", "cwe": "CWE-538", "datei": "contact.php", "zeile": 73, "pruefung": "uncertain"} ],
+    "fehler": "nur bei abgebrochenen Läufen, gekürzt"
+  } ]
+}
+```
+
+| Feld | Inhalt |
+|---|---|
+| `zustand` | `laeuft` (in den letzten 45 min fortgeschrieben und noch ohne Ende oder mit Sperrdatei), sonst der Endzustand von OpenHack (`complete`, `partial`, …), `unterbrochen` (ohne Ende, seit 45 min unverändert) oder `haengt` (ebenso, aber die Sperrdatei von OpenHack liegt noch da) |
+| `laufzeit_s` | bei laufenden Scans seit dem Start, sonst die von OpenHack gemessene Arbeitszeit |
+| `befunde` | Anzahl je Schwere ohne von OpenHack verworfene Befunde (`pruefung: "rejected"`) |
+| `liste` | höchstens 20 Befunde, schwerste zuerst, verworfene zuletzt; ohne Codeausschnitte, Datenflüsse und Abhilfetexte |
+| `letzte` | höchstens 5 abgeschlossene Läufe, neueste zuerst |
+
+Textlängen: `projekt` 60, `modell` 80, `phase` 120, `titel` 160, `datei` 120, `fehler` und `letztes_ereignis.text` 200 Zeichen.
+Gelesen werden nur Dateien, die wie ein OpenHack-Scan aufgebaut sind (Felder `startedAt` und `state`); eine fehlerhafte
+Datei wird übersprungen. Fehlt der Ordner oder ist er leer, sind beide Listen leer. Kann der Sammler den Abschnitt nicht lesen, steht dort
+`fehler` und beide Listen sind leer; der Rest von `status.json` bleibt unberührt.
 
 ## Warteschlange
 

@@ -5,15 +5,16 @@
 #   ./install.sh --demo          installiert mit Testdaten (sofort sichtbar, keine eigene Quelle nötig)
 #   ./install.sh --ollama        richtet zusätzlich den Sammler ein: Ollama läuft auf diesem Mac, keine eigene Quelle nötig
 #   Optionen: --port N (Standard 8787)  --no-menubar  --build-menubar (aus Quelltext bauen statt fertige Datei)
-#             --prefix ORDNER  --no-launchd
+#             --prefix ORDNER  --no-launchd  --openhack ORDNER (mit --ollama: OpenHack-Scans in diesem Ordner mitverfolgen)
 set -euo pipefail
 
-DEMO=0; OLLAMA=0; PORT=8787; MENUBAR=1; LAUNCHD=1; BUILD_MB=0
+DEMO=0; OLLAMA=0; PORT=8787; MENUBAR=1; LAUNCHD=1; BUILD_MB=0; OPENHACK=""
 PREFIX="${NACHTWACHE_PREFIX:-${CLAWBOT_PREFIX:-$HOME/.local/share/nachtwache}}"
 while [ $# -gt 0 ]; do
   case "$1" in
     --demo) DEMO=1 ;;
     --ollama) OLLAMA=1 ;;
+    --openhack) OPENHACK="${2:?--openhack braucht einen Ordner}"; shift ;;
     --port) PORT="${2:?--port braucht eine Zahl}"; shift ;;
     --no-menubar) MENUBAR=0 ;;
     --build-menubar) BUILD_MB=1 ;;
@@ -25,6 +26,10 @@ while [ $# -gt 0 ]; do
   shift
 done
 [ "$DEMO$OLLAMA" != 11 ] || { echo "--demo und --ollama schließen sich aus." >&2; exit 2; }
+if [ -n "$OPENHACK" ]; then
+  [ "$OLLAMA" = 1 ] || { echo "--openhack geht nur zusammen mit --ollama (es erweitert den Sammler)." >&2; exit 2; }
+  OPENHACK="$(CDPATH= cd -- "$OPENHACK" 2>/dev/null && pwd -P)" || { echo "--openhack: Ordner nicht gefunden." >&2; exit 2; }
+fi
 case "$PORT" in ''|*[!0-9]*) echo "Port muss eine Zahl sein." >&2; exit 2 ;; esac
 # Zielordner prüfen: absolut, ohne ".." und weder / noch der Benutzerordner noch ein Oberordner davon
 case "$PREFIX" in /*) ;; *) echo "--prefix muss ein absoluter Pfad sein." >&2; exit 2 ;; esac
@@ -85,7 +90,7 @@ APP="$PREFIX/app"; LA="$HOME/Library/LaunchAgents"; UID_="$(id -u)"
 echo "Installiere nach: $PREFIX (Python: $PY)"
 mkdir -p "$APP" "$PREFIX/daten" "$LA"; chmod 700 "$PREFIX/daten"
 touch "$PREFIX/.nachtwache-install"   # Markierung: nur dann entfernt uninstall.sh den Ordner
-for f in server.py auftraege.py verlauf.py konfig.py kopplung.py qr.py tls.py widget.py widget_token.py sammler.py index.html preise.json LICENSE; do
+for f in server.py auftraege.py verlauf.py konfig.py kopplung.py qr.py tls.py widget.py widget_token.py sammler.py openhack.py index.html preise.json LICENSE; do
   [ -f "$SRC/$f" ] && install -m 644 "$SRC/$f" "$APP/$f"
 done
 [ -f "$APP/preise.json" ] || { echo "preise.json fehlt." >&2; exit 1; }
@@ -221,7 +226,7 @@ if [ "$LAUNCHD" = 1 ]; then
   alte_dienste_entfernen "$PREFIX"
   plist local.nachtwache "$PY" -I "$APP/server.py"
   [ "$DEMO" = 1 ] && plist local.nachtwache-demo "$PY" -I "$APP/demo/erzeuge_demo.py"
-  [ "$OLLAMA" = 1 ] && plist local.nachtwache-sammler "$PY" -I "$APP/sammler.py" --ausgabe "$PREFIX/sammler/status.json"
+  [ "$OLLAMA" = 1 ] && plist local.nachtwache-sammler "$PY" -I "$APP/sammler.py" --ausgabe "$PREFIX/sammler/status.json" ${OPENHACK:+--openhack "$OPENHACK"}
   [ "$MB" = 1 ] && plist local.nachtwache-menue "$MBEXE"
   if [ "$CONFIG_READY" = 1 ]; then
     for l in local.nachtwache-sammler local.nachtwache-demo local.nachtwache local.nachtwache-menue; do

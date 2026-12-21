@@ -196,6 +196,20 @@ html{font-size:clamp(16px,.75vw + 6px,30px)}
 #kplD h2{margin:0 0 10px;color:var(--tx);font-size:1rem;text-transform:none;letter-spacing:0}#kplD .qr{background:#fff;border-radius:8px;padding:6px;width:260px;height:260px;margin:0 auto 10px}#kplD .qr svg{display:block;width:100%;height:100%}
 #kplD .kv{display:flex;gap:8px;align-items:flex-start;text-align:left;font-size:0.75rem;color:var(--mut);margin:8px 0 0}#kplD .kv input{margin-top:2px}#kplD p{margin:6px 0;color:var(--mut);font-size:0.8125rem}#kplD .zt{color:var(--tx);font-variant-numeric:tabular-nums}#kplD .kz{display:flex;gap:8px;justify-content:center;margin-top:12px}
 #kplD button{font:inherit;font-size:0.8125rem;background:var(--bg);color:var(--tx);border:1px solid var(--ln);border-radius:8px;padding:6px 12px;cursor:pointer}#kplD button.pri{background:var(--ac);color:#fff;border-color:var(--ac)}
+#oh .ohl{border:1px solid var(--ln);border-radius:10px;padding:10px 12px;margin:0 0 10px;background:var(--bg)}
+#oh .ohk{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}#oh .ohk b{font-size:0.9375rem}
+#oh .ohm{color:var(--mut);font-size:0.75rem;font-variant-numeric:tabular-nums}
+#oh .ohz{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 0}
+#oh .sv{display:inline-block;border-radius:999px;padding:1px 9px;font-size:0.75rem;font-weight:600;font-variant-numeric:tabular-nums;border:1px solid var(--ln);white-space:nowrap}
+#oh .sv.critical{background:var(--bad);border-color:var(--bad);color:#fff}
+#oh .sv.high{border-color:var(--bad);color:var(--bad);font-weight:700}
+#oh .sv.medium{border-color:var(--warn);color:var(--warn)}
+#oh .sv.low{color:var(--tx)}#oh .sv.info{color:var(--mut);font-weight:500}#oh .sv.null{opacity:.5;font-weight:400}
+#oh details.ohd>summary{cursor:pointer;color:var(--mut);font-size:0.75rem;margin:8px 0 0}
+#oh .ohb{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;margin:8px 0 0;align-items:baseline;font-size:0.8125rem}
+#oh .ohb .ti{overflow-wrap:anywhere}#oh .ohb .de{color:var(--mut);font-size:0.75rem;overflow-wrap:anywhere}
+#oh .ohb .rj{opacity:.55}#oh .ohb .rj .ti{text-decoration:line-through}
+#oh .ohe{margin:6px 0 0;font-size:0.75rem;color:var(--mut);overflow-wrap:anywhere}
 </style></head><body>
 <header class="kopf"><svg class="lg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Nachtwache"><defs><linearGradient id="nwg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1030"/><stop offset=".7" stop-color="#1b3560"/><stop offset="1" stop-color="#2a4e78"/></linearGradient><radialGradient id="nwf" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffb04a" stop-opacity=".85"/><stop offset="1" stop-color="#ff8a2a" stop-opacity="0"/></radialGradient><mask id="nwm"><rect width="64" height="64" fill="#000"/><circle cx="47" cy="15" r="8" fill="#fff"/><circle cx="50.5" cy="12.5" r="7" fill="#000"/></mask></defs><rect width="64" height="64" rx="14" fill="url(#nwg)"/><g fill="#fff"><circle cx="12" cy="10" r=".9"/><circle cx="24" cy="6" r=".7"/><circle cx="35" cy="13" r=".8"/><circle cx="9" cy="24" r=".7"/><circle cx="55" cy="30" r=".6"/></g><rect width="64" height="64" fill="#f6e7b4" mask="url(#nwm)"/><path d="M0 50 L13 37 L22 45 L30 33 L42 48 L52 40 L64 49 V64 H0Z" fill="#101f40"/><path d="M0 50 L13 37 L22 45 L30 33 L42 48 L52 40 L64 49" fill="none" stroke="#bcd6ff" stroke-opacity=".45" stroke-width="1"/><circle cx="40" cy="25" r="11" fill="url(#nwf)"/><rect x="20" y="46" width="24" height="18" fill="#070b18"/><path d="M20 46v-4h5v4M29.5 46v-4h5v4M39 46v-4h5v4" fill="#070b18"/><path d="M32 42 L27.6 42 L29 30.5 Q29.4 26.5 32 26.5 Q34.6 26.5 35 30.5 L36.4 42Z" fill="#04060d"/><circle cx="32" cy="27.4" r="3.1" fill="#04060d"/><path d="M36 35 L39.6 25.5" stroke="#3a2a1a" stroke-width="1.3" stroke-linecap="round"/><path d="M39.6 24.8 C37.8 22.8 38.6 20.4 39.8 18.6 C41 20.6 42.3 22.6 39.6 24.8Z" fill="#ffb347"/><path d="M39.7 24.2 C39 22.9 39.4 21.8 39.8 21 C40.6 22.2 40.7 23.2 39.7 24.2Z" fill="#fff1b8"/><path d="M20 46h24" stroke="#8fb4e8" stroke-opacity=".5" stroke-width=".8"/></svg><div><h1>Nachtwache</h1><div class="sub"><span id="sub">lädt …</span><span id="abruf"></span></div></div><button type="button" class="kplb" id="kplB" hidden>iPhone koppeln …</button></header>
 <div id="kplD" hidden><div class="kb" role="dialog" aria-modal="true" aria-labelledby="kplT"><h2 id="kplT">iPhone koppeln</h2><div class="qr" id="kplQ" role="img" aria-label="QR-Code zum Koppeln"></div><p id="kplS">Kamera des iPhones auf den Code richten, „Nachtwache öffnen“ tippen und in der App „Koppeln“ bestätigen.</p><p class="zt" id="kplZ"></p><label class="kv"><input type="checkbox" id="kplV" checked> Aufträge, Diagramme und Warteschlange auch in der App zeigen</label><div class="kz"><button type="button" id="kplN">Neuer Code</button><button type="button" class="pri" id="kplX">Schließen</button></div></div></div><div id="kd">keine Daten</div>
@@ -203,6 +217,7 @@ html{font-size:clamp(16px,.75vw + 6px,30px)}
 <details class="card sek" id="s-spar" open style="margin-bottom:12px"><summary>Ersparnis durch den Arbeiter</summary><div id="spar"></div></details>
 <div class="row"><details class="card sek" id="s-ki" open><summary>KI-Zustand</summary><div id="ki"></div></details><details class="card sek" id="s-nacht" open><summary>Nachtvorrat</summary><pre id="nacht"></pre></details></div>
 <details class="card sek" id="s-ws" open style="margin-bottom:12px"><summary>Warteschlange</summary><div id="wsNeu"></div><div id="ws"></div></details>
+<details class="card sek" id="s-oh" open style="margin-bottom:12px" hidden><summary>Sicherheitsscans</summary><div id="oh"></div></details>
 <div class="vlbar" id="vlbar"></div>
 <div class="row"><details class="card sek" id="s-g1" open><summary>Tokens pro Sekunde (<span class="vlt">2 h</span>)</summary><div class="leg"><b style="background:var(--ac)"></b>aus<b style="background:var(--ac2)"></b>ein</div><div class="gw" id="w1"><svg id="g1" viewBox="0 0 600 120" preserveAspectRatio="none"></svg><div class="ya"></div><div class="xh"></div><div class="tp"></div></div><div class="ax"><span class="a0">–</span><span class="am"></span><span class="a1">jetzt</span></div></details>
 <details class="card sek" id="s-g2" open><summary>GPU °C, Auslastung und Lüfter (<span class="vlt">2 h</span>)</summary><div class="leg"><b style="background:var(--bad)"></b>°C<b style="background:var(--ac)"></b>Auslastung %<b style="background:var(--ok)"></b>Lüfter %</div><div class="gw" id="w2"><svg id="g2" viewBox="0 0 600 120" preserveAspectRatio="none"></svg><div class="ya"></div><div class="xh"></div><div class="tp"></div></div><div class="ax"><span class="a0">–</span><span class="am"></span><span class="a1">jetzt</span></div></details></div>
@@ -374,6 +389,34 @@ async function ladeVerlauf(){try{
 }catch(e){}}
 vlBau();ladeVerlauf();
 
+const OH_Z={critical:'kritisch',high:'hoch',medium:'mittel',low:'niedrig',info:'Hinweis'},OH_P={confirmed:'bestätigt',uncertain:'unsicher',pending:'offen',rejected:'verworfen'};
+const OH_ZU={laeuft:['ok','läuft'],complete:['ok','fertig'],partial:['warn','teilweise'],unterbrochen:['warn','unterbrochen'],haengt:['bad','hängt']};
+const ohDau=s=>{if(s==null)return'–';s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+' h '+String(m).padStart(2,'0')+' min':m?m+' min '+String(s%60).padStart(2,'0')+' s':s+' s'};
+const ohZeit=t=>{const d=t?new Date(t):null;return d&&!isNaN(d)?d.toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'–'};
+function ohSchwere(b){const t=['critical','high','medium','low','info'].filter(k=>b&&(b[k]|0)>0).map(k=>`<span class="sv ${k}">${OH_Z[k]} ${b[k]|0}</span>`).join('');return t||'<span class="sv null">keine Befunde</span>'}
+function ohBefunde(l){if(!Array.isArray(l)||!l.length)return'';
+ const rj=x=>x.pruefung==='rejected',ord=[...l.filter(x=>!rj(x)),...l.filter(rj)];
+ return`<details class="ohd"><summary>${l.length} Befund${l.length==1?'':'e'} anzeigen</summary><div class="ohb">${ord.map(x=>`<span class="sv ${esc(x.schwere in OH_Z?x.schwere:'info')}">${esc(OH_Z[x.schwere]||x.schwere||'?')}</span><span class="${rj(x)?'rj':''}"><span class="ti">${esc(x.titel)}</span><div class="de">${esc([x.cwe,x.datei&&(x.datei+(x.zeile!=null?':'+x.zeile:''))].filter(Boolean).join(' · '))}</div></span><span class="ohm">${esc(OH_P[x.pruefung]||x.pruefung||'')}</span>`).join('')}</div></details>`}
+function ohBau(o){const el=$('oh'),sec=$('s-oh');
+ if(!o||typeof o!=='object'||Array.isArray(o)){sec.hidden=true;return}
+ sec.hidden=false;
+ const la=Array.isArray(o.laufend)?o.laufend:[],le=Array.isArray(o.letzte)?o.letzte:[];
+ const pill=z=>{const[c,t]=OH_ZU[z]||['',z||'?'];return`<span class="pill ${c}">${esc(t)}</span>`};
+ let h='';
+ if(o.fehler)h+=`<div class="ohe">Scans konnten nicht gelesen werden: ${esc(o.fehler)}</div>`;
+ for(const x of la){const ev=x.letztes_ereignis;
+  h+=`<div class="ohl"><div class="ohk">${pill(x.zustand)}<b>${esc(x.projekt)}</b><span class="ohm">${esc(x.phase)}</span></div>
+   <div class="ohm" style="margin-top:4px">seit ${ohDau(x.laufzeit_s)} · ${n(x.anfragen)} Anfragen · ${n(x.token_ein)} Token ein / ${n(x.token_aus)} aus${x.modell?' · '+esc(x.modell):''}</div>
+   ${ev&&ev.text?`<div class="ohe">${esc(ohZeit(ev.zeit))} · ${esc(ev.text)}</div>`:''}
+   <div class="ohz">${ohSchwere(x.befunde)}</div>${ohBefunde(x.liste)}</div>`}
+ for(const x of le){
+  h+=`<div class="ohl"><div class="ohk">${pill(x.zustand)}<b>${esc(x.projekt)}</b><span class="ohm">${esc(ohZeit(x.ende||x.start))} · ${ohDau(x.laufzeit_s)}${x.modell?' · '+esc(x.modell):''}</span></div>
+   <div class="ohz">${ohSchwere(x.befunde)}${x.bestaetigt?`<span class="sv">${n(x.bestaetigt)} bestätigt</span>`:''}</div>
+   <div class="ohm" style="margin-top:6px">${n(x.anfragen)} Anfragen · ${n(x.token_ein)} Token ein / ${n(x.token_aus)} aus</div>
+   ${x.fehler?`<div class="ohe">${esc(x.fehler)}</div>`:''}${ohBefunde(x.liste)}</div>`}
+ if(!la.length&&!le.length&&!o.fehler)h='<div class="s">Keine Scans gefunden.</div>';
+ el.innerHTML=h;
+}
 function draw(r){
  const d=r.daten,alt=d?(r.jetzt-Date.parse(d.stand)/1000):null,kd=!d||alt>30;
  $('kd').style.display=kd?'block':'none';$('kd').textContent=!d?('keine Daten – '+(r.fehler||'')):(alt>30?`keine Daten – letzter Stand vor ${Math.round(alt)} s${r.fehler?' ('+r.fehler+')':''}`:'');
@@ -422,6 +465,7 @@ function draw(r){
  const tag=(t,c)=>`<span class="tg ${c||''}">${esc(t)}</span>`;
  const rcInfo=rc=>rc===0?['ok','✓','fertig']:rc===-15?['bad','✕','abgebrochen (Frist oder Stopp, rc −15)']:['bad','✕','Fehler (rc '+rc+')'];
  renderLauf(w);
+ ohBau(d.openhack);
  const v=d.verlauf||[];
  
  

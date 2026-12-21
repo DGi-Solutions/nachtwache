@@ -2,6 +2,7 @@
 #   systemctl --user daemon-reload && systemctl --user enable --now nachtwache-sammler
 # Das Ollama-Protokoll liest der Sammler mit journalctl; dafür muss Ihr Benutzer in der Gruppe systemd-journal
 # (oder adm) sein. Ohne diese Rechte fehlen nur die Tempo-Werte, alles andere funktioniert.
+# Optional: --warteschlange ORDNER (eigene Aufträge) und --openhack ORDNER (OpenHack-Scans) an ExecStart anhängen.
 [Unit]
 Description=Nachtwache-Sammler (schreibt status.json, nur lesend)
 
