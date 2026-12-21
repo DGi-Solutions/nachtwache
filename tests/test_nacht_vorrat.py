@@ -57,7 +57,7 @@ class Statisch(unittest.TestCase):
 @unittest.skipUnless(os.path.exists(JSC), "JavaScriptCore (jsc) nicht gefunden")
 class Verhalten(unittest.TestCase):
     def lauf(self, ausdruck, text):
-        code = ("const PJ={projekt-a:['Projekt A','--p1']};const esc=s=>String(s);const dot=k=>'';\n" + baustein(quelle())
+        code = ("const PJ={'projekt-a':['Projekt A','--p1']};const esc=s=>String(s);const dot=k=>'';\n" + baustein(quelle())
                 + "\nprint(JSON.stringify(" + ausdruck + "));")
         code = code.replace("__TEXT__", json.dumps(text))
         return json.loads(jsc_lauf(code))
