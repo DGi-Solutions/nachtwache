@@ -47,7 +47,7 @@ Vom Sammler aus den Ergebnisdateien von [OpenHack](https://github.com/openhackai
 
 | Feld | Inhalt |
 |---|---|
-| `zustand` | `laeuft` (noch ohne Ende und in den letzten 45 min fortgeschrieben), sonst der Endzustand von OpenHack (`complete`, `partial`, …), `unterbrochen` (ohne Ende, seit 45 min unverändert) oder `haengt` (ebenso, aber die Sperrdatei von OpenHack liegt noch da) |
+| `zustand` | `laeuft` (in den letzten 45 min fortgeschrieben und noch ohne Ende oder mit Sperrdatei), sonst der Endzustand von OpenHack (`complete`, `partial`, …), `unterbrochen` (ohne Ende, seit 45 min unverändert) oder `haengt` (ebenso, aber die Sperrdatei von OpenHack liegt noch da) |
 | `laufzeit_s` | bei laufenden Scans seit dem Start, sonst die von OpenHack gemessene Arbeitszeit |
 | `befunde` | Anzahl je Schwere ohne von OpenHack verworfene Befunde (`pruefung: "rejected"`) |
 | `liste` | höchstens 20 Befunde, schwerste zuerst, verworfene zuletzt; ohne Codeausschnitte, Datenflüsse und Abhilfetexte |

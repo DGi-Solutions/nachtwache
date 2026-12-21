@@ -97,6 +97,15 @@ class Scans(unittest.TestCase):
         with open(p, 'w') as f: f.write('{"id": "g", "find')
         self.assertEqual(len(openhack.lesen(self.tmp.name)['laufend']), 1)
 
+    def test_dauerhaft_kaputte_laufende_datei_wird_haengend(self):
+        p = self.scan('k2', sperre=True)
+        self.assertEqual(len(openhack.lesen(self.tmp.name)['laufend']), 1)
+        with open(p, 'w') as f: f.write('{"id": "k2", "find')
+        t = time.time() - openhack.HAENGT_NACH_S - 60
+        os.utime(p, (t, t))
+        o = openhack.lesen(self.tmp.name)
+        self.assertEqual((o['laufend'], o['letzte'][0]['zustand']), ([], 'haengt'))
+
     def test_neueste_zuerst_und_begrenzt(self):
         for i in range(8):
             self.scan('s%d' % i, alter_s=1000 - i * 10, state='complete', finishedAt='2026-12-21T09:30:00.000Z')

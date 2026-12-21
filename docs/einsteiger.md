@@ -116,6 +116,10 @@ noch kein Scan lief, bleiben die Listen leer. Für den Dauerbetrieb:
 - **Linux (Fall B):** Hängen Sie `--openhack ~/mein-projekt` hinten an die Zeile `ExecStart=` des Sammler-Dienstes an und
   starten Sie ihn neu (`systemctl --user restart nachtwache-sammler`).
 
+Liegt das Projekt auf dem Mac in „Dokumente“, „Schreibtisch“ oder „Downloads“, fragt macOS beim ersten Zugriff des Dienstes
+nach einer Freigabe (oder verweigert sie still); bleiben die Listen leer, erlauben Sie Python unter Systemeinstellungen →
+Datenschutz & Sicherheit → Dateien und Ordner, oder legen Sie das Projekt woanders ab.
+
 Der Sammler liest nur; er startet keine Scans und ändert nichts an OpenHack.
 Codeausschnitte und Lösungsvorschläge aus den Befunden zeigt die Nachtwache absichtlich nicht – die stehen in OpenHack selbst.
 

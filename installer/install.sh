@@ -28,7 +28,7 @@ done
 [ "$DEMO$OLLAMA" != 11 ] || { echo "--demo und --ollama schließen sich aus." >&2; exit 2; }
 if [ -n "$OPENHACK" ]; then
   [ "$OLLAMA" = 1 ] || { echo "--openhack geht nur zusammen mit --ollama (es erweitert den Sammler)." >&2; exit 2; }
-  OPENHACK="$(cd "$OPENHACK" 2>/dev/null && pwd -P)" || { echo "--openhack: Ordner nicht gefunden." >&2; exit 2; }
+  OPENHACK="$(CDPATH= cd -- "$OPENHACK" 2>/dev/null && pwd -P)" || { echo "--openhack: Ordner nicht gefunden." >&2; exit 2; }
 fi
 case "$PORT" in ''|*[!0-9]*) echo "Port muss eine Zahl sein." >&2; exit 2 ;; esac
 # Zielordner prüfen: absolut, ohne ".." und weder / noch der Benutzerordner noch ein Oberordner davon

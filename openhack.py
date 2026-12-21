@@ -11,7 +11,7 @@ Die Details bleiben in den OpenHack-Dateien auf dem Rechner.
 Gelesen werden nur Dateien unter .../projects/*/scans/ bzw. einem angegebenen scans-Ordner, die wie ein OpenHack-Scan
 aussehen (Felder startedAt und state); symbolische Links werden weder für Dateien noch für Ordner verfolgt.
 """
-import datetime, glob, json, os, re, time
+import datetime, glob, json, os, re, stat, time
 
 SCHWEREN = ('critical', 'high', 'medium', 'low', 'info')
 MAX_DATEI = 32 * 1024 * 1024        # größere Dateien werden übersprungen
@@ -67,7 +67,8 @@ def _ist_scan(j):
 def _lies_json(p):
     fd = os.open(p, os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0))
     with os.fdopen(fd, 'rb') as f:
-        if not os.path.isfile(p) or os.fstat(f.fileno()).st_size > MAX_DATEI:
+        st = os.fstat(f.fileno())
+        if not stat.S_ISREG(st.st_mode) or st.st_size > MAX_DATEI:
             raise ValueError('keine passende Datei')
         return json.loads(f.read(MAX_DATEI + 1).decode('utf-8'))
 
@@ -164,6 +165,9 @@ def lesen(ordner, anzahl=5):
                 if not alt:          # Datei wird gerade geschrieben: letzten guten Stand behalten
                     continue
                 d = alt[1]
+                if d['zustand'] == 'laeuft' and jetzt - mtime >= HAENGT_NACH_S:   # bleibt sie kaputt, nicht ewig „läuft“
+                    d = {k: v for k, v in d.items() if k != 'letztes_ereignis'}
+                    d['zustand'] = 'haengt'
             _CACHE[p] = (schluessel, d)
         (laufend if d['zustand'] == 'laeuft' else fertig).append(d)
     return {'stand': datetime.datetime.now().astimezone().isoformat(timespec='seconds'),
