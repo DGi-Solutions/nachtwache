@@ -85,7 +85,7 @@ APP="$PREFIX/app"; LA="$HOME/Library/LaunchAgents"; UID_="$(id -u)"
 echo "Installiere nach: $PREFIX (Python: $PY)"
 mkdir -p "$APP" "$PREFIX/daten" "$LA"; chmod 700 "$PREFIX/daten"
 touch "$PREFIX/.nachtwache-install"   # Markierung: nur dann entfernt uninstall.sh den Ordner
-for f in server.py auftraege.py verlauf.py konfig.py kopplung.py qr.py tls.py widget.py widget_token.py sammler.py index.html preise.json LICENSE; do
+for f in server.py auftraege.py verlauf.py konfig.py kopplung.py qr.py tls.py widget.py widget_token.py sammler.py openhack.py index.html preise.json LICENSE; do
   [ -f "$SRC/$f" ] && install -m 644 "$SRC/$f" "$APP/$f"
 done
 [ -f "$APP/preise.json" ] || { echo "preise.json fehlt." >&2; exit 1; }

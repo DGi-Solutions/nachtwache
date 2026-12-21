@@ -6,12 +6,14 @@ Nur Python 3 mit Standardbibliothek, nur lesend. Sammelt:
   (macOS: ~/.ollama/logs/server.log, Linux: journalctl -u ollama),
 - Grafikkarte: NVIDIA über nvidia-smi, Apple Silicon über ioreg (nur Auslastung und Speicher),
 - System: Last, Arbeitsspeicher, Swap,
-- optional eine Warteschlange im Format aus docs/datenformat.md (Ordner neu/, laeuft/, fertig/).
+- optional eine Warteschlange im Format aus docs/datenformat.md (Ordner neu/, laeuft/, fertig/),
+- optional OpenHack-Sicherheitsscans (Läufe, Fortschritt, Befunde nach Schwere; siehe openhack.py).
 
 Aufruf:
   python3 sammler.py                         # schreibt nach ~/.local/share/nachtwache/sammler/status.json
   python3 sammler.py --einmal                # einmal sammeln, ausgeben, beenden (zum Ausprobieren)
   python3 sammler.py --warteschlange ORDNER  # zusätzlich eigene Aufträge zählen
+  python3 sammler.py --openhack ORDNER       # zusätzlich OpenHack-Scans zeigen (Arbeitsordner oder .openhack)
 Weitere Optionen: --ausgabe DATEI, --ollama URL, --log DATEI|journal|aus, --intervall SEKUNDEN.
 """
 import argparse, collections, datetime, glob, json, os, platform, re, shutil, subprocess, sys, threading, time, urllib.request
@@ -235,6 +237,19 @@ def schreiben(pfad, d):
     os.replace(t, pfad)
 
 
+_OH = []
+
+
+def _openhack():
+    """openhack.py aus dem Ordner dieses Skripts laden (auch bei python3 -I, wo dieser Ordner nicht im Suchpfad steht)."""
+    if not _OH:
+        import importlib.util
+        pfad = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'openhack.py')
+        spec = importlib.util.spec_from_file_location('nachtwache_openhack', pfad)
+        m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); _OH.append(m)
+    return _OH[0]
+
+
 def sammeln(a, letzter_eimer):
     g, s, k, w = gpu(), system(), ki(a.ollama), warteschlange(a.warteschlange, a.projekte)
     now = time.time()
@@ -250,8 +265,16 @@ def sammeln(a, letzter_eimer):
                             'last': s['last'][0], 'cpu_druck': s['cpu_druck_pct']})
             S.update(eimer_ein=0, eimer_aus=0, eimer_aus_s=0.0); letzter_eimer = now
     nacht = 'Sammler ohne Nachtplanung.' if not a.warteschlange else ''
+    oh = None
+    if a.openhack:
+        try:
+            oh = _openhack().lesen(a.openhack)
+        except Exception as e:
+            oh = {'fehler': ('%s: %s' % (type(e).__name__, e))[:140], 'laufend': [], 'letzte': []}
     d = {'stand': datetime.datetime.now().astimezone().isoformat(timespec='seconds'), 'ki': k, 'tokens': tok, 'gpu': g,
          'system': s, 'warteschlange': w, 'nacht': nacht, 'verlauf': list(VERLAUF)}
+    if oh is not None:
+        d['openhack'] = oh
     return d, letzter_eimer
 
 
@@ -262,12 +285,14 @@ def main(argv=None):
     p.add_argument('--log', default='', help='Ollama-Protokoll: Datei, "journal" oder "aus" (Standard: automatisch)')
     p.add_argument('--warteschlange', default='', help='Ordner mit neu/, laeuft/, fertig/ (optional)')
     p.add_argument('--projekte', default='', help='Projekt-Keys, durch Komma getrennt (optional)')
+    p.add_argument('--openhack', default='', help='OpenHack-Arbeitsordner oder .openhack-Ordner (optional)')
     p.add_argument('--intervall', type=float, default=5.0)
     p.add_argument('--einmal', action='store_true', help='einmal sammeln, als JSON ausgeben und beenden')
     a = p.parse_args(argv)
     a.ausgabe = os.path.expanduser(a.ausgabe)
     a.warteschlange = os.path.expanduser(a.warteschlange) if a.warteschlange else ''
     a.projekte = [x.strip().lower() for x in a.projekte.split(',') if x.strip()]
+    a.openhack = os.path.expanduser(a.openhack) if a.openhack else ''
     quelle = protokoll_quelle(a.log)
     if quelle and not a.einmal:
         S['protokoll'] = '%s:%s' % quelle

@@ -98,6 +98,23 @@ und tragen denselben Ordner in `config.json` unter `"pfade"` → `"warteschlange
 
 ---
 
+## Zusatz: Sicherheitsscans mit OpenHack mitverfolgen (optional)
+
+Nutzen Sie [OpenHack](https://github.com/openhackai/OpenHack), um Ihren Code auf Sicherheitslücken prüfen zu lassen,
+kann die Nachtwache solche Scans mitverfolgen. Geben Sie dem Sammler den Ordner an, in dem Sie OpenHack starten
+(dort liegt ein versteckter Ordner `.openhack`):
+
+```bash
+python3 sammler.py --einmal --openhack ~/mein-projekt
+```
+
+Unter `"openhack"` sehen Sie dann den laufenden Scan und die letzten Läufe mit der Zahl der Befunde. Für den Dauerbetrieb
+hängen Sie `--openhack ~/mein-projekt` an die Startzeile des Sammler-Dienstes an (macOS: in der plist-Datei als weiteres
+`<string>`, Linux: hinter `ExecStart=`). Der Sammler liest nur; er startet keine Scans und ändert nichts an OpenHack.
+Codeausschnitte und Lösungsvorschläge aus den Befunden zeigt die Nachtwache absichtlich nicht – die stehen in OpenHack selbst.
+
+---
+
 ## Häufige Fragen
 
 **Das Dashboard zeigt „keine Daten“.** Läuft der Sammler? Prüfen Sie mit `python3 sammler.py --einmal`, ob er Werte

@@ -134,8 +134,39 @@ def status(verlauf, zaehler):
                           "heute_zurueckgestellt": sum(1 for j in heute if j["rc"] == 5),
                           "letzte": [kurz(j) for j in sorted(fertig, key=lambda j: j["fertig"] or "")[-10:]], "projekte": proj},
         "nacht": "\n".join(f"{p}: Vorrat 5 offen; heute Nacht zugeteilt 0" for p in PROJEKTE),
+        "openhack": demo_openhack(jetzt),
         "verlauf": verlauf[-600:],
     }
+
+
+def demo_openhack(jetzt):
+    """Erfundene OpenHack-Scans im Format von openhack.py (ein laufender, zwei fertige)."""
+    t = jetzt.timestamp()
+    lauf_s = int(t) % 1800 + 120
+    befund = lambda titel, schwere, cwe, datei, zeile, pruefung: {"titel": titel, "schwere": schwere, "cwe": cwe, "datei": datei,
+                                                                  "zeile": zeile, "pruefung": pruefung}
+    return {"stand": iso(jetzt), "laufend": [{
+        "id": "demo-laeuft", "projekt": "shop", "modell": "demo-modell:35b", "zustand": "laeuft", "phase": "Reviewing findings",
+        "start": iso(jetzt - datetime.timedelta(seconds=lauf_s)), "ende": None, "laufzeit_s": lauf_s,
+        "anfragen": 4 + lauf_s // 120, "token_ein": 9000 + lauf_s * 40, "token_aus": 4000 + lauf_s * 25, "dateien": 12,
+        "befunde": {"critical": 0, "high": 0, "medium": 1, "low": 0, "info": 0}, "bestaetigt": 0,
+        "liste": [befund("Eingabe im Suchfeld wird ungeprüft in die Seite geschrieben", "medium", "CWE-79", "src/suche.php", 41, "pending")],
+        "letztes_ereignis": {"zeit": iso(jetzt - datetime.timedelta(seconds=20)), "text": "advocate: Prüfe Befund 1 von 1"}}],
+        "letzte": [{
+            "id": "demo-gestern", "projekt": "shop", "modell": "demo-modell:35b", "zustand": "complete", "phase": "Scan finished",
+            "start": iso(jetzt - datetime.timedelta(hours=20)), "ende": iso(jetzt - datetime.timedelta(hours=19, minutes=22)),
+            "laufzeit_s": 2280, "anfragen": 21, "token_ein": 106000, "token_aus": 86000, "dateien": 12,
+            "befunde": {"critical": 0, "high": 1, "medium": 0, "low": 2, "info": 0}, "bestaetigt": 1,
+            "liste": [befund("Passwort-Zurücksetzen ohne Ablaufzeit des Links", "high", "CWE-640", "src/konto.php", 118, "confirmed"),
+                      befund("Fehlermeldung verrät, ob ein Konto existiert", "low", "CWE-204", "src/login.php", 57, "uncertain"),
+                      befund("Sitzungs-Cookie ohne SameSite", "low", "CWE-1275", "src/sitzung.php", 9, "uncertain"),
+                      befund("Vermutete SQL-Einschleusung", "medium", "CWE-89", "src/suche.php", 63, "rejected")]},
+            {"id": "demo-vorgestern", "projekt": "blog", "modell": "demo-modell:35b", "zustand": "partial",
+             "phase": "Review finished · some agents failed", "start": iso(jetzt - datetime.timedelta(days=2)),
+             "ende": iso(jetzt - datetime.timedelta(days=2) + datetime.timedelta(minutes=25)), "laufzeit_s": 1500,
+             "anfragen": 16, "token_ein": 88000, "token_aus": 53000, "dateien": 3,
+             "befunde": {"critical": 0, "high": 0, "medium": 0, "low": 0, "info": 0}, "bestaetigt": 0, "liste": [],
+             "fehler": "Modell-Anfrage nach 3 Versuchen abgebrochen (Zeitüberschreitung)"}]}
 
 
 def schreibe(d):

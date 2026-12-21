@@ -29,6 +29,7 @@ everything on `127.0.0.1`. The UI is in German. Try it without any setup: see "D
 - Laufender Auftrag mit Zeitbalken und, wenn der Arbeiter es meldet, einem zweiten Balken mit seinem **selbst gemeldeten Fortschritt** (Prozent, ungefähre Restdauer, aktueller Schritt); Format in `docs/datenformat.md`.
 - „Ersparnis“-Rechnung: Gegenwert der lokalen Tokens zu Listenpreisen (`preise.json`), ausdrücklich keine Barersparnis.
 - Menüleisten-App (Swift/AppKit) mit Kurzstatus.
+- Optional: **Sicherheitsscans mit [OpenHack](https://github.com/openhackai/OpenHack)** mitverfolgen (laufender Scan, letzte Läufe, Befunde nach Schwere); siehe unten.
 
 **Neu hier?** Die [Anleitung für Einsteiger](docs/einsteiger.md) führt Schritt für Schritt durch die Einrichtung mit Ollama.
 
@@ -118,6 +119,31 @@ python3 sammler.py              # dauerhaft, schreibt ~/.local/share/nachtwache/
 
 Dienstvorlagen: `launchd/sammler.plist.example` (macOS), `systemd/nachtwache-sammler.service.example` (Linux).
 Schritt für Schritt für Einsteiger: [docs/einsteiger.md](docs/einsteiger.md).
+
+## Sicherheitsscans mit OpenHack (optional)
+
+[OpenHack](https://github.com/openhackai/OpenHack) ist ein quelloffenes Werkzeug, das Quellcode mit einem KI-Modell auf
+Sicherheitslücken prüft – auf Wunsch auch mit einem lokalen Modell über Ollama. Solche Scans laufen oft lange (bei uns mit
+einem lokalen Modell 25–60 Minuten für eine einzelne Datei). Der Sammler kann sie mitverfolgen:
+
+```bash
+python3 sammler.py --openhack ~/mein-projekt            # Ordner, in dem OpenHack läuft (enthält .openhack/)
+```
+
+Der Sammler liest dafür nur die Ergebnisdateien, die OpenHack ohnehin schreibt (`.openhack/projects/*/scans/*.json`), und
+startet oder steuert OpenHack nicht. In `status.json` erscheint dann ein Abschnitt `openhack` mit
+
+- dem **laufenden Scan**: Phase, Laufzeit, Anfragen, Ein- und Ausgabe-Tokens und dem letzten Schritt,
+- den **letzten fünf Läufen**: Ergebnis (vollständig, teilweise, unterbrochen), Dauer, Tokens, Fehlermeldung,
+- den **Befunden** je Lauf: Anzahl nach Schwere (kritisch bis Info) und eine kurze Liste mit Titel, Schwere, CWE-Nummer,
+  Datei, Zeile und Prüfurteil von OpenHack (bestätigt, unsicher, verworfen). Verworfene Befunde zählen nicht mit.
+
+**Bewusst nicht übernommen** werden Codeausschnitte, Datenflüsse und Abhilfetexte: Befunde sind Schwachstellen, und
+`status.json` kann zum Dashboard und zur iPhone-App gelangen. Die Einzelheiten bleiben in den OpenHack-Dateien auf dem
+Rechner, auf dem gescannt wurde. Dateipfade außerhalb des gescannten Projekts werden auf den Dateinamen gekürzt.
+
+Die Anzeige im Dashboard und in den Apps folgt in einer der nächsten Versionen; die Daten stehen ab jetzt in
+`status.json` bereit (Format in [docs/datenformat.md](docs/datenformat.md#openhack-optional)).
 
 ## Sicherheit
 

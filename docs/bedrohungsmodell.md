@@ -50,6 +50,14 @@ Content-Security-Policy: `default-src 'none'`; Skripte **nur mit Nonce** (je Ant
 `style-src 'unsafe-inline'` (die Seite setzt Style-Attribute), Bilder nur als `data:`, Verbindungen nur zur eigenen Adresse,
 keine Einbettung in fremde Seiten. Datenantworten (`/status`, `/api/*`) erlauben gar keine Skripte.
 
+## OpenHack-Befunde (optional, seit 21.12.2026)
+
+Mit `sammler.py --openhack` gelangen Zusammenfassungen von Sicherheitsscans in `status.json` und damit ins Dashboard und zur
+gekoppelten App. Befunde beschreiben Schwachstellen; deshalb übernimmt der Sammler nur Titel, Schwere, CWE, Datei und Zeile,
+nie Codeausschnitte, Datenflüsse oder Abhilfetexte, und kürzt Pfade außerhalb des Projekts auf den Dateinamen. Er folgt keinen
+symbolischen Links und überspringt Dateien über 32 MiB. Wer auch die Titel nicht auf anderen Geräten sehen möchte, lässt die
+Option weg.
+
 ## Nicht geprüft
 
 Menüleisten-App (nur lesender Zugriff auf `127.0.0.1`; der Quelltext wurde in der zweiten Prüfung gelesen: nur JSON, kein WebView), Reproduzierbarkeit der fertig gebauten Menüleisten-App (signiert und notarisiert, aber nicht aus dem Quelltext nachgebaut verglichen), Einzelansicht eines Auftrags im Fuzz-Test (nur im Code gelesen), Verhalten bei sehr großen Warteschlangen, Windows und Linux. Ein Port, den ein anderer lokaler Benutzer belegt, während der Dienst gestoppt ist, kann der Menüleiste fremde Inhalte zeigen (siehe 6).
