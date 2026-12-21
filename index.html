@@ -266,7 +266,7 @@ function nachtBau(t){
  NACHT=nachtZeilen(t);
  const el=$('nacht');
  el.innerHTML=NACHT.length?NACHT.map(z=>z.roh!==undefined?`<div class="s">${esc(z.roh)}</div>`:
-  `<div class="nz"><div><b>${nachtName(z)}</b> · Vorrat <b>${z.vorrat}</b> · zugeteilt <b>${z.zugeteilt}</b></div><div class="s">${esc(nachtHinweis(z))}${z.zaehlt?' · zählt '+z.zaehlt[0]+'/'+z.zaehlt[1]:''}${z.anspr?' · anspruchsvoll '+z.anspr[0]+'/'+z.anspr[1]:''}${z.reserve?' · Reserve '+z.reserve:''}</div></div>`).join(''):'–';
+  `<div class="nz"><div><b>${nachtName(z)}</b> · Vorrat <b>${z.vorrat}</b> · zugeteilt <b>${z.zugeteilt}</b></div><div class="s">${esc(nachtHinweis(z))}${z.zaehlt?' · zählt '+z.zaehlt[0]+'/'+z.zaehlt[1]:''}${z.anspr?' · anspruchsvoll '+z.anspr[0]+' (mind. '+z.anspr[1]+')':''}${z.reserve?' · Reserve '+z.reserve:''}</div></div>`).join(''):'–';
  wsListe();
 }
 function wsBau(){

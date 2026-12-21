@@ -44,6 +44,12 @@ class Statisch(unittest.TestCase):
         self.assertRegex(s, r"k==='nacht'&&!cnt\(k\)&&nachtSumme\(\)>0")
         self.assertIn("im Vorrat", s)
 
+    def test_anspruchsvoll_steht_als_mindestziel_da(self):
+        # 21/7 heisst: 21 anspruchsvoll, Mindestziel 7 (keine Obergrenze)
+        s = quelle()
+        self.assertIn("' (mind. '+z.anspr[1]+')'", s)
+        self.assertNotIn("z.anspr[0]+'/'+z.anspr[1]", s)
+
     def test_zuteilungszeit_ist_eine_konstante(self):
         self.assertRegex(quelle(), r"const NACHT_AB='\d\d:\d\d'")
 
