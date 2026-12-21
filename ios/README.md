@@ -9,6 +9,8 @@ selbst („keine Verbindung“, Ausrufezeichen, „Stand vor 40 Min“), statt a
 
 Auf Geräten mit mehreren Bildschirmen (z. B. iPhone Duo) und auf dem Küchen-Display, das iPhone-Widgets spiegelt, gelten dieselben
 
+**Sicherheitsscans (optional):** Liefert der Sammler den Abschnitt `openhack` (siehe [README](../README.md#sicherheitsscans-mit-openhack-optional)), zeigt die Übersicht eine Karte „Sicherheitsscans“ mit dem laufenden Scan, den letzten Läufen und den Befunden nach Schwere; ohne den Abschnitt erscheint nichts. Die App speichert davon nichts.
+
 **Faltbare Geräte (iPhone Duo):** Halb geklappt teilt die Übersicht sich am Falz: auf der einen Seite Zustand, „Heute“ und Tempo, auf der anderen die Warteschlange und die Grafikkarte. Die App fragt den Falz über die reservierten Bereiche von UIKit ab (iOS 27.1); geschlossen und ganz offen bleibt es eine Spalte. Auf anderen Geräten ändert sich nichts.
 Widget-Größen; es gibt keine eigene Anpassung.
 
