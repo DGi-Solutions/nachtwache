@@ -270,7 +270,7 @@ def sammeln(a, letzter_eimer):
         try:
             oh = _openhack().lesen(a.openhack)
         except Exception as e:
-            oh = {'fehler': ('%s: %s' % (type(e).__name__, e))[:140], 'laufend': [], 'letzte': []}
+            oh = {'fehler': 'OpenHack-Abschnitt nicht lesbar (%s)' % type(e).__name__, 'laufend': [], 'letzte': []}
     d = {'stand': datetime.datetime.now().astimezone().isoformat(timespec='seconds'), 'ki': k, 'tokens': tok, 'gpu': g,
          'system': s, 'warteschlange': w, 'nacht': nacht, 'verlauf': list(VERLAUF)}
     if oh is not None:

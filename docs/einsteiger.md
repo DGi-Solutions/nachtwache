@@ -108,9 +108,15 @@ kann die Nachtwache solche Scans mitverfolgen. Geben Sie dem Sammler den Ordner 
 python3 sammler.py --einmal --openhack ~/mein-projekt
 ```
 
-Unter `"openhack"` sehen Sie dann den laufenden Scan und die letzten Läufe mit der Zahl der Befunde. Für den Dauerbetrieb
-hängen Sie `--openhack ~/mein-projekt` an die Startzeile des Sammler-Dienstes an (macOS: in der plist-Datei als weiteres
-`<string>`, Linux: hinter `ExecStart=`). Der Sammler liest nur; er startet keine Scans und ändert nichts an OpenHack.
+Unter `"openhack"` sehen Sie dann den laufenden Scan und die letzten Läufe mit der Zahl der Befunde. Solange in dem Ordner
+noch kein Scan lief, bleiben die Listen leer. Für den Dauerbetrieb:
+
+- **Mac (Fall A):** Installieren Sie mit `./install.sh --ollama --openhack ~/mein-projekt`. Geben Sie die Option auch bei
+  jeder späteren Aktualisierung wieder mit an, sonst richtet der Installer den Sammler ohne sie ein.
+- **Linux (Fall B):** Hängen Sie `--openhack ~/mein-projekt` hinten an die Zeile `ExecStart=` des Sammler-Dienstes an und
+  starten Sie ihn neu (`systemctl --user restart nachtwache-sammler`).
+
+Der Sammler liest nur; er startet keine Scans und ändert nichts an OpenHack.
 Codeausschnitte und Lösungsvorschläge aus den Befunden zeigt die Nachtwache absichtlich nicht – die stehen in OpenHack selbst.
 
 ---

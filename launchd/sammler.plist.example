@@ -4,6 +4,7 @@
   <key>Label</key><string>local.nachtwache.sammler</string>
   <key>ProgramArguments</key><array>
     <string>/usr/bin/python3</string><string>-I</string><string>/PFAD/ZU/nachtwache/sammler.py</string>
+    <!-- optional: <string>--openhack</string><string>/Users/NAME/mein-projekt</string> -->
   </array>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>

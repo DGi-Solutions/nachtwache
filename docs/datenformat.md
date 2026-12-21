@@ -47,13 +47,15 @@ Vom Sammler aus den Ergebnisdateien von [OpenHack](https://github.com/openhackai
 
 | Feld | Inhalt |
 |---|---|
-| `zustand` | `laeuft` (Sperrdatei vorhanden oder seit weniger als 45 min fortgeschrieben), sonst der Endzustand von OpenHack (`complete`, `partial`, …) oder `unterbrochen` (ohne Ende und seit 45 min unverändert) |
+| `zustand` | `laeuft` (noch ohne Ende und in den letzten 45 min fortgeschrieben), sonst der Endzustand von OpenHack (`complete`, `partial`, …), `unterbrochen` (ohne Ende, seit 45 min unverändert) oder `haengt` (ebenso, aber die Sperrdatei von OpenHack liegt noch da) |
 | `laufzeit_s` | bei laufenden Scans seit dem Start, sonst die von OpenHack gemessene Arbeitszeit |
 | `befunde` | Anzahl je Schwere ohne von OpenHack verworfene Befunde (`pruefung: "rejected"`) |
 | `liste` | höchstens 20 Befunde, schwerste zuerst, verworfene zuletzt; ohne Codeausschnitte, Datenflüsse und Abhilfetexte |
 | `letzte` | höchstens 5 abgeschlossene Läufe, neueste zuerst |
 
-Fehlt der Ordner oder ist er leer, sind beide Listen leer. Kann der Sammler den Abschnitt nicht lesen, steht dort
+Textlängen: `projekt` 60, `modell` 80, `phase` 120, `titel` 160, `datei` 120, `fehler` und `letztes_ereignis.text` 200 Zeichen.
+Gelesen werden nur Dateien, die wie ein OpenHack-Scan aufgebaut sind (Felder `startedAt` und `state`); eine fehlerhafte
+Datei wird übersprungen. Fehlt der Ordner oder ist er leer, sind beide Listen leer. Kann der Sammler den Abschnitt nicht lesen, steht dort
 `fehler` und beide Listen sind leer; der Rest von `status.json` bleibt unberührt.
 
 ## Warteschlange

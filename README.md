@@ -128,13 +128,14 @@ einem lokalen Modell 25–60 Minuten für eine einzelne Datei). Der Sammler kann
 
 ```bash
 python3 sammler.py --openhack ~/mein-projekt            # Ordner, in dem OpenHack läuft (enthält .openhack/)
+./install.sh --ollama --openhack ~/mein-projekt         # Mac: Sammler-Dienst gleich mit dieser Option einrichten
 ```
 
-Der Sammler liest dafür nur die Ergebnisdateien, die OpenHack ohnehin schreibt (`.openhack/projects/*/scans/*.json`), und
-startet oder steuert OpenHack nicht. In `status.json` erscheint dann ein Abschnitt `openhack` mit
+Der Sammler liest dafür nur die Ergebnisdateien, die OpenHack ohnehin schreibt (`.openhack/projects/*/scans/*.json`, und
+nur solche, die wie ein OpenHack-Scan aufgebaut sind), folgt keinen symbolischen Links und startet oder steuert OpenHack nicht. In `status.json` erscheint dann ein Abschnitt `openhack` mit
 
-- dem **laufenden Scan**: Phase, Laufzeit, Anfragen, Ein- und Ausgabe-Tokens und dem letzten Schritt,
-- den **letzten fünf Läufen**: Ergebnis (vollständig, teilweise, unterbrochen), Dauer, Tokens, Fehlermeldung,
+- dem **laufenden Scan**: Projektname, Modell, Phase, Laufzeit, Anfragen, Ein- und Ausgabe-Tokens und dem letzten Schritt,
+- den **letzten fünf Läufen**: Ergebnis (vollständig, teilweise, unterbrochen, hängt), Dauer, Tokens, gekürzte Fehlermeldung,
 - den **Befunden** je Lauf: Anzahl nach Schwere (kritisch bis Info) und eine kurze Liste mit Titel, Schwere, CWE-Nummer,
   Datei, Zeile und Prüfurteil von OpenHack (bestätigt, unsicher, verworfen). Verworfene Befunde zählen nicht mit.
 

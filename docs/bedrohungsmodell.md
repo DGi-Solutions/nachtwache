@@ -53,10 +53,14 @@ keine Einbettung in fremde Seiten. Datenantworten (`/status`, `/api/*`) erlauben
 ## OpenHack-Befunde (optional, seit 21.12.2026)
 
 Mit `sammler.py --openhack` gelangen Zusammenfassungen von Sicherheitsscans in `status.json` und damit ins Dashboard und zur
-gekoppelten App. Befunde beschreiben Schwachstellen; deshalb übernimmt der Sammler nur Titel, Schwere, CWE, Datei und Zeile,
-nie Codeausschnitte, Datenflüsse oder Abhilfetexte, und kürzt Pfade außerhalb des Projekts auf den Dateinamen. Er folgt keinen
-symbolischen Links und überspringt Dateien über 32 MiB. Wer auch die Titel nicht auf anderen Geräten sehen möchte, lässt die
-Option weg.
+gekoppelten App. Befunde beschreiben Schwachstellen; deshalb übernimmt der Sammler je Befund nur Titel, Schwere, CWE, Datei,
+Zeile und Prüfurteil, je Lauf außerdem Projektname, Modell, Phase, Zeiten, Token-Zahlen, eine gekürzte Fehlermeldung und beim
+laufenden Scan den letzten Schritt (alle Texte gekürzt, Längen in `docs/datenformat.md`). Nie übernommen werden Codeausschnitte,
+Datenflüsse, Abhilfetexte, Folgenbeschreibungen, die Erkundung des Projekts und die Liste gelesener Dateien. Pfade außerhalb
+des Projekts (absolut, Laufwerksbuchstabe, `~`, URL, `..`) werden auf den Dateinamen gekürzt. Gelesen werden nur Dateien, die
+wie ein OpenHack-Scan aufgebaut sind; symbolischen Links folgt der Sammler weder bei Dateien noch bei Ordnern, Dateien über
+32 MiB überspringt er. Titel stammen vom KI-Modell und können kurze Codebegriffe enthalten. Wer auch das nicht auf anderen
+Geräten sehen möchte, lässt die Option weg.
 
 ## Nicht geprüft
 

@@ -77,9 +77,11 @@ class Scans(unittest.TestCase):
     def test_pfade_bleiben_im_projekt(self):
         self.scan('e', state='complete', finishedAt='2026-12-21T09:30:00.000Z', findings=[
             befund('a', 'low', datei='/etc/passwd'), befund('b', 'low', datei='../../geheim/x.php'),
-            befund('c', 'low', datei='./.htaccess'), befund('d', 'low', datei='src/a.php')])
+            befund('c', 'low', datei='./.htaccess'), befund('d', 'low', datei='src/a.php'),
+            befund('e', 'low', datei='C:\\Users\\name\\proj\\a.php'), befund('f', 'low', datei='\\\\server\\share\\b.php'),
+            befund('g', 'low', datei='~/geheim/c.php'), befund('h', 'low', datei='file:///home/u/d.php'), befund('i', 'low', datei=['x'])])
         dateien = [b['datei'] for b in openhack.lesen(self.tmp.name)['letzte'][0]['liste']]
-        self.assertEqual(dateien, ['passwd', 'x.php', '.htaccess', 'src/a.php'])
+        self.assertEqual(dateien, ['passwd', 'x.php', '.htaccess', 'src/a.php', 'a.php', 'b.php', 'c.php', 'd.php', ''])
 
     def test_kaputte_und_fremde_dateien_werden_uebersprungen(self):
         with open(os.path.join(self.scans, 'kaputt.json'), 'w') as f: f.write('{nicht json')
@@ -106,6 +108,54 @@ class Scans(unittest.TestCase):
         for ordner in (self.tmp.name, os.path.join(self.tmp.name, '.openhack'), os.path.dirname(self.scans), self.scans):
             openhack._CACHE.clear()
             self.assertEqual(len(openhack.lesen(ordner)['letzte']), 1, ordner)
+
+    def test_arbeitsordner_ohne_openhack_liest_keine_fremden_json(self):
+        projekt = os.path.join(self.tmp.name, 'projekt')
+        os.makedirs(projekt)
+        with open(os.path.join(projekt, 'package.json'), 'w') as f:
+            json.dump({'project': 'pp', 'model': 'm', 'phase': 'p', 'state': 'x', 'startedAt': 'y'}, f)
+        o = openhack.lesen(projekt)
+        self.assertEqual((o['laufend'], o['letzte']), ([], []))
+
+    def test_fremdes_json_im_scans_ordner_wird_ignoriert(self):
+        with open(os.path.join(self.scans, 'notiz.json'), 'w') as f: json.dump({'title': 'kein Scan'}, f)
+        self.scan('k', state='complete', finishedAt='2026-12-21T09:30:00.000Z')
+        self.assertEqual([r['id'] for r in openhack.lesen(self.tmp.name)['letzte']], ['k'])
+
+    def test_falsche_typen_verdraengen_gute_dateien_nicht(self):
+        self.scan('gut', alter_s=600, state='complete', finishedAt='2026-12-21T09:30:00.000Z', findings=[befund('A', 'high')])
+        self.scan('t1', alter_s=10, state='complete', finishedAt='2026-12-21T09:30:00.000Z', findings=5, events=5)
+        self.scan('t2', alter_s=20, state='complete', finishedAt='2026-12-21T09:30:00.000Z', findings=[{'severity': ['high'], 'title': 'x'}])
+        self.scan('t3', alter_s=30, state='complete', startedAt='0001-01-01T00:00:00+14:00', finishedAt='9999-12-31T23:59:59-14:00')
+        tief = os.path.join(self.scans, 't4.json')
+        with open(tief, 'w') as f: f.write('{"startedAt": 1, "state": ' + '[' * 100000 + ']' * 100000 + '}')
+        o = openhack.lesen(self.tmp.name, anzahl=10)
+        ids = [r['id'] for r in o['letzte']]
+        self.assertIn('gut', ids)
+        r = {r['id']: r for r in o['letzte']}
+        self.assertEqual(r['t1']['befunde']['high'], 0)
+        self.assertEqual(r['t2']['liste'][0]['schwere'], '')
+
+    def test_zustand_wird_gekuerzt(self):
+        self.scan('z', state='x' * 500, finishedAt='2026-12-21T09:30:00.000Z')
+        self.assertLessEqual(len(openhack.lesen(self.tmp.name)['letzte'][0]['zustand']), 30)
+
+    def test_verwaiste_sperrdatei_gilt_als_haengend(self):
+        self.scan('w', alter_s=openhack.HAENGT_NACH_S + 60, sperre=True)
+        o = openhack.lesen(self.tmp.name)
+        self.assertEqual((o['laufend'], o['letzte'][0]['zustand']), ([], 'haengt'))
+
+    def test_verlinkte_ordner_werden_nicht_verfolgt(self):
+        aussen = tempfile.mkdtemp()
+        try:
+            os.makedirs(os.path.join(aussen, 'scans'))
+            j = {'id': 'aussen', 'startedAt': '2026-12-21T09:00:00Z', 'state': 'complete', 'finishedAt': '2026-12-21T09:30:00Z'}
+            with open(os.path.join(aussen, 'scans', 'aussen.json'), 'w') as f: json.dump(j, f)
+            os.symlink(aussen, os.path.join(self.tmp.name, '.openhack', 'projects', 'verlinkt'))
+            self.scan('innen', state='complete', finishedAt='2026-12-21T09:30:00.000Z')
+            self.assertEqual([r['id'] for r in openhack.lesen(self.tmp.name)['letzte']], ['innen'])
+        finally:
+            import shutil; shutil.rmtree(aussen)
 
     def test_leerer_ordner(self):
         o = openhack.lesen(os.path.join(self.tmp.name, 'gibt-es-nicht'))
