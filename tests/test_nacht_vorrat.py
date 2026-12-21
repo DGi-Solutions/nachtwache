@@ -57,17 +57,17 @@ class Statisch(unittest.TestCase):
 @unittest.skipUnless(os.path.exists(JSC), "JavaScriptCore (jsc) nicht gefunden")
 class Verhalten(unittest.TestCase):
     def lauf(self, ausdruck, text):
-        code = ("const PJ={gubernavi:['Gubernavi','--p1']};const esc=s=>String(s);const dot=k=>'';\n" + baustein(quelle())
+        code = ("const PJ={'projekt-a':['Projekt A','--p1']};const esc=s=>String(s);const dot=k=>'';\n" + baustein(quelle())
                 + "\nprint(JSON.stringify(" + ausdruck + "));")
         code = code.replace("__TEXT__", json.dumps(text))
         return json.loads(jsc_lauf(code))
 
     def test_echte_zeile_wird_gelesen(self):
-        t = ("gubernavi: Vorrat 21 offen; heute Nacht zugeteilt 0 (Reserve 0); zählt 21/21 anspruchsvoll 21/7\n"
-             "nekosys: Vorrat 20 offen; heute Nacht zugeteilt 0 (Reserve 0); zählt 20/29 anspruchsvoll 10/9")
+        t = ("projekt-a: Vorrat 21 offen; heute Nacht zugeteilt 0 (Reserve 0); zählt 21/21 anspruchsvoll 21/7\n"
+             "projekt-b: Vorrat 20 offen; heute Nacht zugeteilt 0 (Reserve 0); zählt 20/29 anspruchsvoll 10/9")
         z = self.lauf("nachtZeilen(" + json.dumps(t) + ")", t)
         self.assertEqual(len(z), 2)
-        self.assertEqual((z[0]["p"], z[0]["vorrat"], z[0]["zugeteilt"], z[0]["reserve"]), ("gubernavi", 21, 0, 0))
+        self.assertEqual((z[0]["p"], z[0]["vorrat"], z[0]["zugeteilt"], z[0]["reserve"]), ("projekt-a", 21, 0, 0))
         self.assertEqual(z[0]["zaehlt"], [21, 21]); self.assertEqual(z[0]["anspr"], [21, 7])
         self.assertEqual(z[1]["anspr"], [10, 9])
 
