@@ -117,8 +117,22 @@ final class App: NSObject, NSApplicationDelegate {
         let temp = (g["temp_c"] as? Double) ?? 0
         let emergency = (ki["emergency"] as? Bool) ?? false
         let pause = (w["pausiert"] as? Bool) ?? false
+        // Optional: OpenHack-Sicherheitsscans (nur wenn der Sammler den Abschnitt liefert; sonst ändert sich nichts)
+        var scanLauf: String? = nil, scanLetzter: String? = nil, scanWarnt = false
+        if let oh = d["openhack"] as? [String: Any] {
+            if let l = (oh["laufend"] as? [[String: Any]])?.first {
+                scanLauf = "Sicherheitsscan läuft: " + String((l["projekt"] as? String ?? "").prefix(30)) + " · " + dauer(l["laufzeit_s"])
+            }
+            if let z = (oh["letzte"] as? [[String: Any]])?.first {
+                let b = z["befunde"] as? [String: Any] ?? [:]
+                let namen = [("critical", "kritisch"), ("high", "hoch"), ("medium", "mittel"), ("low", "niedrig"), ("info", "Hinweis")]
+                let teile = namen.compactMap { k, n -> String? in let c = (b[k] as? Int) ?? 0; return c > 0 ? "\(c) \(n)" : nil }
+                scanWarnt = ((b["critical"] as? Int) ?? 0) + ((b["high"] as? Int) ?? 0) > 0
+                scanLetzter = (scanWarnt ? "⚠︎ " : "") + "Letzter Scan: " + String((z["projekt"] as? String ?? "").prefix(30)) + " · " + (teile.isEmpty ? "keine Befunde" : teile.joined(separator: ", "))
+            }
+        }
         let color: NSColor? = emergency || temp >= 83 ? .systemRed : (temp >= 72 || pause ? .systemOrange : nil)
-        set(String(format: "%.1f t/s · %.0f°C", aus, temp) + (emergency ? " !" : (pause ? " ⏸" : "")), color)
+        set(String(format: "%.1f t/s · %.0f°C", aus, temp) + (emergency ? " !" : (pause ? " ⏸" : "")) + (scanLauf != nil ? " · Scan" : "") + (scanWarnt ? " ⚠︎" : ""), color)
         let laeuft = (w["laeuft"] as? [[String: Any]])?.first
         let wartend = (w["wartend"] as? Int) ?? 0
         let last = (s["last"] as? [Double]) ?? []
@@ -149,8 +163,15 @@ final class App: NSObject, NSApplicationDelegate {
             lines.append(String(format: "Ersparnis (Gegenwert %@): heute %.2f €, Monat %.2f € (Eingabe voll gerechnet: %.2f € / %.2f €)", (e["modell"] as? String) ?? "", h[0], mo[0], h[1], mo[1]))
         }
         if let l = laeuft { lines.append("Läuft: " + String((l["ziel"] as? String ?? "").prefix(60))) }
+        if let x = scanLauf { lines.append(x) }
+        if let x = scanLetzter { lines.append(x) }
         if emergency { lines.insert("NOTFALL aktiv", at: 0) }
         rebuild(lines: lines)
+    }
+
+    func dauer(_ v: Any?) -> String {
+        let sek = Int((v as? Double) ?? 0), h = sek / 3600, m = sek % 3600 / 60
+        return h > 0 ? "\(h) h \(String(format: "%02d", m)) min" : (m > 0 ? "\(m) min" : "\(sek) s")
     }
 
     func fmt(_ v: Any?) -> String {

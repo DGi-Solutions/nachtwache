@@ -44,6 +44,26 @@ extension VollModell {
         return m
     }()
 
+    /// Erfundene Beispielscans (nur Demo, keine echten Befunde)
+    static var demoScans: String {
+        let f = ISO8601DateFormatter(), jetzt = Date()
+        func z(_ s: Double) -> String { f.string(from: jetzt.addingTimeInterval(-s)) }
+        return """
+        {"stand":"\(z(0))","laufend":[{"id":"demo-scan-1","projekt":"shop","modell":"demo-modell:35b","zustand":"laeuft","phase":"Befunde werden geprüft","start":"\(z(1769))","laufzeit_s":1769,"anfragen":18,"token_ein":79760,"token_aus":48225,
+        "befunde":{"critical":0,"high":0,"medium":1,"low":0,"info":0},"bestaetigt":0,
+        "liste":[{"titel":"Eingabe im Suchfeld wird ungeprüft in die Seite geschrieben","schwere":"medium","cwe":"CWE-79","datei":"suche.php","zeile":41,"pruefung":"pending"}],
+        "letztes_ereignis":{"zeit":"\(z(20))","text":"Befund 1 von 1 wird geprüft"}}],
+        "letzte":[{"id":"demo-scan-2","projekt":"shop","modell":"demo-modell:35b","zustand":"complete","phase":"Scan beendet","start":"\(z(90000))","ende":"\(z(87700))","laufzeit_s":2280,"anfragen":21,"token_ein":106000,"token_aus":86000,
+        "befunde":{"critical":0,"high":1,"medium":0,"low":2,"info":0},"bestaetigt":1,
+        "liste":[{"titel":"Passwort-Zurücksetzen ohne Ablaufzeit des Links","schwere":"high","cwe":"CWE-640","datei":"konto.php","zeile":118,"pruefung":"confirmed"},
+        {"titel":"Fehlermeldung verrät, ob ein Konto existiert","schwere":"low","cwe":"CWE-204","datei":"login.php","zeile":57,"pruefung":"uncertain"},
+        {"titel":"Sitzungs-Cookie ohne SameSite","schwere":"low","cwe":"CWE-1275","datei":"sitzung.php","zeile":9,"pruefung":"uncertain"},
+        {"titel":"Vermutete SQL-Einschleusung","schwere":"medium","cwe":"CWE-89","datei":"suche.php","zeile":63,"pruefung":"rejected"}]},
+        {"id":"demo-scan-3","projekt":"blog","modell":"demo-modell:35b","zustand":"partial","phase":"Scan teilweise beendet","start":"\(z(172000))","ende":"\(z(170500))","laufzeit_s":1500,"anfragen":16,"token_ein":88000,"token_aus":53000,
+        "befunde":{"critical":0,"high":0,"medium":0,"low":0,"info":0},"bestaetigt":0,"fehler":"Modell-Anfrage nach 3 Versuchen abgebrochen (Zeitüberschreitung)","liste":[]}]}
+        """
+    }
+
     func demoLaden() {
         demo = true; fehler = nil; geholt = Date()
         let n = 120, jetzt = Date().timeIntervalSince1970
@@ -63,7 +83,7 @@ extension VollModell {
         "gpu":{"temp_c":67,"auslastung_pct":80,"vram_mib":21000,"vram_gesamt_mib":24576,"leistung_w":240},
         "system":{"ram_frei_gib":12.5,"ram_gesamt_gib":32,"cpu_druck_pct":4,"swap_belegt_gib":0},
         "warteschlange":{"pausiert":false,"wartend":12,"heute_fertig":18,"heute_fehler":4,"heute_zurueckgestellt":4,
-        "laeuft":[\(laeuft.joined(separator: ","))],"wartend_liste":[\(wartend.joined(separator: ","))],"letzte":[\(letzte.joined(separator: ","))]}}}
+        "laeuft":[\(laeuft.joined(separator: ","))],"wartend_liste":[\(wartend.joined(separator: ","))],"letzte":[\(letzte.joined(separator: ","))]},"openhack":\(Self.demoScans)}}
         """
         let d = JSONDecoder(); d.keyDecodingStrategy = .convertFromSnakeCase
         status = try? d.decode(VollStatus.self, from: Data(json.utf8))
@@ -161,6 +181,7 @@ struct UebersichtAnsicht: View {
             }
             .task(id: a.id) { detail = nil; detail = await m.detail(a.id, konfig, schluessel) }
         }
+        scans
         system
     }
 
@@ -181,10 +202,15 @@ struct UebersichtAnsicht: View {
     }
 
     @ViewBuilder private var unten: some View {
-        if falz == nil { gpu; system; schlange } else { schlange; gpu; system }
+        if falz == nil { gpu; system; schlange; scans } else { schlange; scans; gpu; system }
     }
 
     private var daten: VollStatus.Daten? { m.status?.daten }
+
+    /// Sicherheitsscans: nur wenn der Sammler sie liefert und es etwas zu zeigen gibt
+    @ViewBuilder private var scans: some View {
+        if let oh = daten?.openhack?.wert, oh.hatInhalt { ScanKarte(oh: oh) }
+    }
 
     private var heute: some View {
         let q = daten?.warteschlange, t = daten?.tokens
@@ -284,6 +310,119 @@ struct UebersichtAnsicht: View {
             if (q?.laeuft ?? []).isEmpty && (q?.wartendListe ?? []).isEmpty { Text("Nichts in der Warteschlange").font(.footnote).foregroundStyle(Nacht.gedaempft) }
             else if (q?.wartend ?? 0) > 6 { Text("und \((q?.wartend ?? 0) - 6) weitere").font(.footnote).foregroundStyle(Nacht.gedaempft) }
         }
+    }
+}
+
+// MARK: Sicherheitsscans (optional)
+
+struct ScanKarte: View {
+    var oh: OpenHack
+    var body: some View {
+        let alle = (oh.laufend ?? []).map { ($0, true) } + (oh.letzte ?? []).prefix(3).map { ($0, false) }
+        Karte {
+            Kopf("Sicherheitsscans")
+            if let f = oh.fehler, !f.isEmpty { Text("Scans nicht lesbar: \(f)").font(.footnote).foregroundStyle(Nacht.warn) }
+            ForEach(Array(alle.enumerated()), id: \.offset) { i, e in
+                if i > 0 { Divider().overlay(Nacht.kartenRand) }
+                ScanZeile(s: e.0, laeuft: e.1)
+            }
+        }
+    }
+}
+
+struct ScanZeile: View {
+    var s: OpenHack.Scan
+    var laeuft: Bool
+
+    private var zustand: (String, Color) {
+        switch s.zustand ?? "" {
+        case "laeuft": return ("läuft", Nacht.ok)
+        case "complete": return ("fertig", Nacht.ok)
+        case "partial": return ("teilweise", Nacht.warn)
+        case "unterbrochen": return ("unterbrochen", Nacht.warn)
+        case "haengt": return ("hängt", Nacht.schlecht)
+        case let z: return (z.isEmpty ? "?" : z, Nacht.gedaempft)
+        }
+    }
+    private var zeit: String? {
+        guard let t = laeuft ? nil : (s.ende ?? s.start), let d = ISO8601DateFormatter().date(from: t) else { return nil }
+        return d.formatted(.dateTime.day().month().hour().minute())
+    }
+    private var ereignis: String? {
+        guard laeuft, let e = s.letztesEreignis, let t = e.text, !t.isEmpty else { return nil }
+        return t
+    }
+    private var befunde: [(String, Int)] {
+        let b = s.befunde ?? .init()
+        return [("critical", b.critical ?? 0), ("high", b.high ?? 0), ("medium", b.medium ?? 0), ("low", b.low ?? 0), ("info", b.info ?? 0)].filter { $0.1 > 0 }
+    }
+    /// Verworfene Befunde zuletzt (der Server liefert sie schon so; hier nur abgesichert)
+    private var liste: [OpenHack.Befund] {
+        let l = s.liste ?? []
+        return l.filter { $0.pruefung != "rejected" } + l.filter { $0.pruefung == "rejected" }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Text(zustand.0).font(.caption.weight(.semibold)).padding(.horizontal, 8).padding(.vertical, 2)
+                    .background(zustand.1.opacity(0.18), in: Capsule()).foregroundStyle(zustand.1)
+                Text(s.projekt ?? "–").font(.subheadline.weight(.semibold)).lineLimit(1)
+                Spacer(minLength: 0)
+                if let z = zeit { Text(z).font(.caption).foregroundStyle(Nacht.gedaempft).monospacedDigit() }
+            }
+            if laeuft, let p = s.phase, !p.isEmpty { Text(p).font(.footnote).foregroundStyle(Nacht.gedaempft) }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 126), spacing: 6, alignment: .leading)], alignment: .leading, spacing: 6) {
+                if befunde.isEmpty { SchwereChip(art: "keine", text: "keine Befunde") }
+                ForEach(befunde, id: \.0) { SchwereChip(art: $0.0, text: "\(SchwereChip.name($0.0)) \($0.1)") }
+                if let b = s.bestaetigt, b > 0 { SchwereChip(art: "keine", text: "\(b) bestätigt") }
+            }
+            Text("\(laeuft ? "seit " : "")\(VollText.dauer(s.laufzeitS)) · \(VollText.zahl(s.anfragen)) Anfragen · \(VollText.zahl(s.tokenEin)) ein / \(VollText.zahl(s.tokenAus)) aus")
+                .font(.caption).foregroundStyle(Nacht.gedaempft).monospacedDigit()
+            if let e = ereignis { Text(e).font(.caption).foregroundStyle(Nacht.gedaempft).lineLimit(2) }
+            if let f = s.fehler, !f.isEmpty { Text(f).font(.caption).foregroundStyle(Nacht.warn).lineLimit(3) }
+            if !liste.isEmpty {
+                DisclosureGroup("\(liste.count) Befund\(liste.count == 1 ? "" : "e")") {
+                    VStack(alignment: .leading, spacing: 10) {
+                        ForEach(Array(liste.enumerated()), id: \.offset) { _, b in
+                            let verworfen = b.pruefung == "rejected"
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                SchwereChip(art: b.schwere ?? "info", text: SchwereChip.name(b.schwere ?? "info")).frame(width: 78, alignment: .leading)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(b.titel ?? "–").font(.footnote).strikethrough(verworfen)
+                                    Text([b.cwe, b.datei.map { $0 + (b.zeile.map { ":\($0)" } ?? "") }].compactMap { $0 }.joined(separator: " · "))
+                                        .font(.caption2).foregroundStyle(Nacht.gedaempft)
+                                    if let p = b.pruefung { Text(Self.pruefung(p)).font(.caption2).foregroundStyle(Nacht.gedaempft) }
+                                }
+                            }.opacity(verworfen ? 0.55 : 1)
+                        }
+                    }.padding(.top, 6)
+                }.font(.footnote).tint(Nacht.akzent).foregroundStyle(Nacht.gedaempft)
+            }
+        }
+    }
+
+    static func pruefung(_ p: String) -> String {
+        switch p { case "confirmed": return "bestätigt"; case "uncertain": return "unsicher"; case "pending": return "offen"; case "rejected": return "verworfen"; default: return p }
+    }
+}
+
+/// Schwere als Wort und Umriss (nie nur Farbe)
+struct SchwereChip: View {
+    var art: String
+    var text: String
+    static func name(_ a: String) -> String {
+        switch a { case "critical": return "kritisch"; case "high": return "hoch"; case "medium": return "mittel"; case "low": return "niedrig"; case "info": return "Hinweis"; default: return a }
+    }
+    private var farbe: Color {
+        switch art { case "critical", "high": return Nacht.schlecht; case "medium": return Nacht.warn; case "low": return Nacht.text; default: return Nacht.gedaempft }
+    }
+    var body: some View {
+        Text(text).font(.caption.weight(art == "critical" || art == "high" ? .bold : .semibold)).monospacedDigit().lineLimit(1)
+            .padding(.horizontal, 9).padding(.vertical, 2)
+            .foregroundStyle(art == "critical" ? Nacht.grund : farbe)
+            .background(art == "critical" ? Nacht.schlecht : Color.clear, in: Capsule())
+            .overlay(Capsule().stroke(art == "critical" ? Nacht.schlecht : (art == "keine" ? Nacht.kartenRand : farbe.opacity(0.7)), lineWidth: 1))
     }
 }
 

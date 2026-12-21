@@ -47,6 +47,7 @@ struct VollStatus: Decodable {
         var system: System?
         var warteschlange: Schlange?
         var verlauf: [VollPunkt]?
+        var openhack: Tolerant<OpenHack>?
     }
     struct KI: Decodable { var activeGenerations: Int?, queuedGenerations: Int?; var emergency: Bool?; var modell: [Modell]?; var worker: String?, ollama: String?, proxy: String? }
     struct Modell: Decodable, Equatable { var name: String?; var kontext: Int? }
@@ -63,6 +64,37 @@ struct VollStatus: Decodable {
     }
     struct Heute: Decodable { var fertig: Int?, fehler: Int?, eingereiht: Int? }
     struct Gesamt: Decodable { var ein: Int?, aus: Int?, anfragen: Int?; var seit: String?; var tage: Int? }
+}
+
+/// Optionale Sicherheitsscans (OpenHack), vom Sammler in `daten.openhack`; fehlt der Abschnitt oder hat er eine unerwartete Form, bleibt er nil
+/// und die übrige Ansicht unberührt. Es wird nichts davon gespeichert.
+struct Tolerant<T: Decodable>: Decodable {
+    var wert: T?
+    init(from decoder: Decoder) throws { wert = try? T(from: decoder) }
+}
+
+struct OpenHack: Decodable {
+    var stand: String?, fehler: String?
+    var laufend: [Scan]?, letzte: [Scan]?
+
+    struct Scan: Decodable {
+        var id: String?, projekt: String?, modell: String?, zustand: String?, phase: String?, start: String?, ende: String?
+        var laufzeitS: Double?
+        var anfragen: Int?, tokenEin: Int?, tokenAus: Int?, bestaetigt: Int?
+        var befunde: Befunde?
+        var fehler: String?
+        var liste: [Befund]?
+        var letztesEreignis: Ereignis?
+    }
+    struct Befunde: Decodable, Equatable { var critical: Int?, high: Int?, medium: Int?, low: Int?, info: Int? }
+    struct Befund: Decodable {
+        var titel: String?, schwere: String?, cwe: String?, datei: String?, pruefung: String?
+        var zeile: Int?
+    }
+    struct Ereignis: Decodable { var zeit: String?, text: String? }
+
+    /// Zeigt die Karte nur, wenn es etwas zu zeigen gibt (keine leere Karte)
+    var hatInhalt: Bool { !((laufend ?? []).isEmpty && (letzte ?? []).isEmpty && (fehler ?? "").isEmpty) }
 }
 
 enum VollAbruf {

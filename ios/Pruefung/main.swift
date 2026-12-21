@@ -27,6 +27,30 @@ func linkPruefung() {
     }
 }
 
+/// Optionale Sicherheitsscans in der Vollansicht: fehlt der Abschnitt oder ist er fehlerhaft, bleibt der Rest der Antwort lesbar.
+func scanPruefung() {
+    let d = JSONDecoder(); d.keyDecodingStrategy = .convertFromSnakeCase
+    func status(_ oh: String?) -> VollStatus? {
+        let teil = oh.map { ",\"openhack\":" + $0 } ?? ""
+        return try? d.decode(VollStatus.self, from: Data("{\"daten\":{\"tokens\":{\"heute_ein\":5}\(teil)},\"jetzt\":1}".utf8))
+    }
+    let ohne = status(nil)
+    pruefe("Scans: ohne Abschnitt lesbar, nichts angezeigt", ohne?.daten?.tokens?.heuteEin == 5 && ohne?.daten?.openhack == nil)
+    let gut = status("""
+        {"stand":"2026-12-21T10:55:00+01:00","laufend":[{"projekt":"shop","zustand":"laeuft","phase":"Review","laufzeit_s":1769,"anfragen":18,"token_ein":79760,"token_aus":48225,
+         "letztes_ereignis":{"zeit":"2026-12-21T10:54:00+01:00","text":"Befund 1 wird geprüft"},"befunde":{"medium":1}}],
+         "letzte":[{"projekt":"blog","zustand":"complete","befunde":{"critical":0,"high":1,"medium":0,"low":2,"info":0},"bestaetigt":1,
+         "liste":[{"titel":"A","schwere":"high","cwe":"CWE-640","datei":"k.php","zeile":118,"pruefung":"confirmed"},{"titel":"B","schwere":"low","pruefung":"rejected"}]}]}
+        """)?.daten?.openhack?.wert
+    pruefe("Scans: Abschnitt gelesen", gut?.laufend?.first?.projekt == "shop" && gut?.laufend?.first?.laufzeitS == 1769 && gut?.laufend?.first?.tokenEin == 79760 && gut?.letzte?.first?.befunde?.high == 1 && gut?.letzte?.first?.liste?.count == 2 && gut?.laufend?.first?.letztesEreignis?.text == "Befund 1 wird geprüft")
+    pruefe("Scans: Karte nur mit Inhalt", gut?.hatInhalt == true && status("{\"laufend\":[],\"letzte\":[]}")?.daten?.openhack?.wert?.hatInhalt == false)
+    pruefe("Scans: Fehlerhinweis zeigt die Karte", status("{\"fehler\":\"nicht lesbar\",\"laufend\":[],\"letzte\":[]}")?.daten?.openhack?.wert?.hatInhalt == true)
+    for (name, t) in [("Abschnitt ist ein Text", "\"kaputt\""), ("Abschnitt ist eine Liste", "[1,2]"), ("Listen haben falsche Typen", "{\"laufend\":\"x\",\"letzte\":5}"), ("null", "null")] {
+        let s = status(t)
+        pruefe("Scans: \(name) lässt den Rest lesbar", s?.daten?.tokens?.heuteEin == 5 && s?.daten?.openhack?.wert?.hatInhalt != true)
+    }
+}
+
 func adressPruefung() async {
     pruefe("Adresse: https, Pfad wird ersetzt", Abruf.adresse("https://h.example:8790/irgendein/pfad?x=1")?.absoluteString == "https://h.example:8790/api/widget")
     for t in ["http://127.0.0.1:8790", "ftp://h", "h.example", "https://", ""] { pruefe("Adresse abgelehnt: \"\(t)\"", Abruf.adresse(t) == nil) }
@@ -44,6 +68,7 @@ func adressPruefung() async {
 
 func lauf() async {
     linkPruefung()
+    scanPruefung()
     await adressPruefung()
     if CommandLine.arguments.count > 1, let t = (try? String(contentsOfFile: CommandLine.arguments[1], encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines),
        let link = URL(string: t).flatMap(KopplungsLink.von) {

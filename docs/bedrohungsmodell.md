@@ -62,6 +62,11 @@ wie ein OpenHack-Scan aufgebaut sind; symbolischen Links folgt der Sammler weder
 32 MiB überspringt er. Titel stammen vom KI-Modell und können kurze Codebegriffe enthalten. Wer auch das nicht auf anderen
 Geräten sehen möchte, lässt die Option weg.
 
+Die Anzeige (Dashboard, Menüleisten-App, iPhone-App) stellt Titel, Dateinamen und Fehlertexte nur als Text dar: im Dashboard
+maskiert, in den Apps als reiner Text, nie als Seitenquelltext oder Link. Sie speichert nichts davon und leitet es nicht weiter;
+die iPhone-App hält die Scans nur im Arbeitsspeicher, solange die Ansicht geladen ist. Ein fehlerhafter Abschnitt `openhack`
+lässt den Rest der Anzeige unberührt (das Dashboard blendet die Karte aus, die App ignoriert ihn).
+
 ## Nicht geprüft
 
 Menüleisten-App (nur lesender Zugriff auf `127.0.0.1`; der Quelltext wurde in der zweiten Prüfung gelesen: nur JSON, kein WebView), Reproduzierbarkeit der fertig gebauten Menüleisten-App (signiert und notarisiert, aber nicht aus dem Quelltext nachgebaut verglichen), Einzelansicht eines Auftrags im Fuzz-Test (nur im Code gelesen), Verhalten bei sehr großen Warteschlangen, Windows und Linux. Ein Port, den ein anderer lokaler Benutzer belegt, während der Dienst gestoppt ist, kann der Menüleiste fremde Inhalte zeigen (siehe 6).

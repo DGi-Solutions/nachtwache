@@ -108,7 +108,7 @@ kann die Nachtwache solche Scans mitverfolgen. Geben Sie dem Sammler den Ordner 
 python3 sammler.py --einmal --openhack ~/mein-projekt
 ```
 
-Unter `"openhack"` sehen Sie dann den laufenden Scan und die letzten Läufe mit der Zahl der Befunde. Solange in dem Ordner
+Unter `"openhack"` sehen Sie dann den laufenden Scan und die letzten Läufe mit der Zahl der Befunde. In der Anzeige erscheint dazu die Karte „Sicherheitsscans“ (im Dashboard, in der Menüleisten-App und in der iPhone-App); fehlt der Abschnitt, bleibt sie weg. Solange in dem Ordner
 noch kein Scan lief, bleiben die Listen leer. Für den Dauerbetrieb:
 
 - **Mac (Fall A):** Installieren Sie mit `./install.sh --ollama --openhack ~/mein-projekt`. Geben Sie die Option auch bei
