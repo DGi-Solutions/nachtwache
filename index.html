@@ -126,7 +126,7 @@ h3{letter-spacing:.1em}.pcol{border-top-width:3px}.pcol .ph h3{font-family:var(-
 .tabs{border-bottom:0;background:color-mix(in srgb,var(--tx) 6%,transparent);padding:4px;border-radius:13px;gap:2px;width:fit-content;max-width:100%;margin-bottom:12px}
 .tb{border:0;border-radius:10px;padding:7px 14px;transition:background .15s,color .15s}.tb:hover{color:var(--tx)}
 .tb.on{background:color-mix(in srgb,var(--ac) 22%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ac) 45%,transparent)}
-.tb b{background:color-mix(in srgb,var(--tx) 10%,transparent)}
+.tb b{background:color-mix(in srgb,var(--tx) 10%,transparent)}.tb b.vo{font-weight:500}#nacht .nz+.nz{margin-top:8px}
 .cp{border-radius:999px;background:color-mix(in srgb,var(--tx) 4%,transparent);transition:border-color .15s,background .15s}.cp:hover{border-color:color-mix(in srgb,var(--ac) 55%,var(--ln))}
 .cp.on{background:color-mix(in srgb,var(--ac) 22%,transparent);border-color:color-mix(in srgb,var(--ac) 55%,transparent)}
 .seg{border-radius:10px;background:color-mix(in srgb,var(--tx) 4%,transparent)}.seg button.on{background:color-mix(in srgb,var(--ac) 22%,transparent);color:var(--tx)}
@@ -215,7 +215,7 @@ html{font-size:clamp(16px,.75vw + 6px,30px)}
 <div id="kplD" hidden><div class="kb" role="dialog" aria-modal="true" aria-labelledby="kplT"><h2 id="kplT">iPhone koppeln</h2><div class="qr" id="kplQ" role="img" aria-label="QR-Code zum Koppeln"></div><p id="kplS">Kamera des iPhones auf den Code richten, „Nachtwache öffnen“ tippen und in der App „Koppeln“ bestätigen.</p><p class="zt" id="kplZ"></p><label class="kv"><input type="checkbox" id="kplV" checked> Aufträge, Diagramme und Warteschlange auch in der App zeigen</label><div class="kz"><button type="button" id="kplN">Neuer Code</button><button type="button" class="pri" id="kplX">Schließen</button></div></div></div><div id="kd">keine Daten</div>
 <div class="grid" id="kacheln"></div>
 <details class="card sek" id="s-spar" open style="margin-bottom:12px"><summary>Ersparnis durch den Arbeiter</summary><div id="spar"></div></details>
-<div class="row"><details class="card sek" id="s-ki" open><summary>KI-Zustand</summary><div id="ki"></div></details><details class="card sek" id="s-nacht" open><summary>Nachtvorrat</summary><pre id="nacht"></pre></details></div>
+<div class="row"><details class="card sek" id="s-ki" open><summary>KI-Zustand</summary><div id="ki"></div></details><details class="card sek" id="s-nacht" open><summary>Nachtvorrat</summary><div id="nacht"></div></details></div>
 <details class="card sek" id="s-ws" open style="margin-bottom:12px"><summary>Warteschlange</summary><div id="wsNeu"></div><div id="ws"></div></details>
 <details class="card sek" id="s-oh" open style="margin-bottom:12px" hidden><summary>Sicherheitsscans</summary><div id="ohT" class="wtools"></div><div id="oh"></div></details>
 <div class="vlbar" id="vlbar"></div>
@@ -252,6 +252,23 @@ const dm=i=>i?new Date(i).toLocaleDateString('de-DE',{day:'2-digit',month:'2-dig
 const voll=i=>i?new Date(i).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'}):'–';
 const vortag=s=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()-1);return d.toISOString().slice(0,10)};
 const rcText=(rc)=>rc===0?'0 · fertig':rc===-15?'−15 · abgebrochen (Frist oder Stopp)':rc==null?'–':rc+' · Fehler';
+/* Nachtvorrat: je Projekt Vorrat und heute Nacht Zugeteiltes; vor der Zuteilung steht der Vorrat statt einer 0 */
+const NACHT_AB='19:00';
+let NACHT=[];
+const nachtZeilen=t=>String(t==null?'':t).split('\n').map(x=>x.trim()).filter(Boolean).slice(0,20).map(x=>{
+ const m=/^(.{1,60}?):\s*Vorrat (\d{1,6}) offen;\s*heute Nacht zugeteilt (\d{1,6})(?: \(Reserve (\d{1,6})\))?(?:;\s*zählt (\d{1,6})\/(\d{1,6})\s+anspruchsvoll (\d{1,6})\/(\d{1,6}))?\s*$/.exec(x);
+ return m?{p:m[1],vorrat:+m[2],zugeteilt:+m[3],reserve:m[4]==null?null:+m[4],zaehlt:m[5]==null?null:[+m[5],+m[6]],anspr:m[7]==null?null:[+m[7],+m[8]]}:{roh:x}});
+const vorZuteilung=()=>{const[h,m]=NACHT_AB.split(':').map(Number),d=new Date();return d.getHours()*60+d.getMinutes()<h*60+m};
+const nachtHinweis=z=>z.zugeteilt>0?z.zugeteilt+' für heute Nacht zugeteilt':z.vorrat>0?(vorZuteilung()?'Zuteilung ab '+NACHT_AB:'heute Nacht nichts zugeteilt'):'Vorrat leer';
+const nachtName=z=>{const k=z.p.toLowerCase();return PJ[k]?(dot(k)+esc(PJ[k][0])):esc(z.p)};
+const nachtSumme=()=>NACHT.reduce((a,z)=>a+(z.vorrat||0),0);
+function nachtBau(t){
+ NACHT=nachtZeilen(t);
+ const el=$('nacht');
+ el.innerHTML=NACHT.length?NACHT.map(z=>z.roh!==undefined?`<div class="s">${esc(z.roh)}</div>`:
+  `<div class="nz"><div><b>${nachtName(z)}</b> · Vorrat <b>${z.vorrat}</b> · zugeteilt <b>${z.zugeteilt}</b></div><div class="s">${esc(nachtHinweis(z))}${z.zaehlt?' · zählt '+z.zaehlt[0]+'/'+z.zaehlt[1]:''}${z.anspr?' · anspruchsvoll '+z.anspr[0]+' (mind. '+z.anspr[1]+')':''}${z.reserve?' · Reserve '+z.reserve:''}</div></div>`).join(''):'–';
+ wsListe();
+}
 function wsBau(){
  $('ws').innerHTML=`<div id="wsPause"></div><div id="wsLauf"></div><div id="wsTabs" class="tabs"></div><div class="wtools"><div id="wsChips" class="chips"></div><div id="wsZeit" class="seg"></div><select id="wsSort" title="Sortierung der Anzeige (die Queue selbst bleibt unverändert)">${SORTS.map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select><input id="wsQ" type="search" placeholder="Aufträge suchen …" autocomplete="off"><a id="wsJson" target="_blank" title="Dieselbe Auswahl als JSON, z. B. für Auswertungen der KOs">JSON</a></div><div id="wsListe"></div>`;
  $('wsQ').addEventListener('input',e=>{UI.q=e.target.value;UI.limit=60;wsListe()});
@@ -314,16 +331,16 @@ function wsListe(erzwingen){
  const cmp={queue:null,neu:(a,b)=>zeitVon(b)-zeitVon(a),alt:(a,b)=>zeitVon(a)-zeitVon(b),projekt:(a,b)=>PJ[pjOf(a)][0].localeCompare(PJ[pjOf(b)][0],'de')||(a.pos||0)-(b.pos||0)||zeitVon(a)-zeitVon(b),titel:(a,b)=>String(a.ziel||'').localeCompare(String(b.ziel||''),'de',{numeric:true})}[UI.sort];
  if(cmp)sel.sort(cmp);
  if(PINS.size)sel.sort((a,b)=>(PINS.has(b.id)?1:0)-(PINS.has(a.id)?1:0));
- const sig=JSON.stringify([UI.tab,UI.proj,UI.zeit,UI.q,UI.sort,[...PINS].length,PRIO.size,UI.limit,[...offen],Object.keys(DET).length,TABS.map(t=>cnt(t[0])),sel.slice(0,UI.limit).map(j=>j.id+j.kategorie+(j.pos||''))]);
+ const sig=JSON.stringify([UI.tab,UI.proj,UI.zeit,UI.q,UI.sort,[...PINS].length,PRIO.size,UI.limit,[...offen],Object.keys(DET).length,TABS.map(t=>cnt(t[0])),JSON.stringify(NACHT),vorZuteilung(),sel.slice(0,UI.limit).map(j=>j.id+j.kategorie+(j.pos||''))]);
  if(!erzwingen&&sig===wsSig)return;wsSig=sig;
- $('wsTabs').innerHTML=TABS.map(([k,l,t])=>`<button class="tb ${UI.tab===k?'on':''}" data-tab="${k}" title="${t}">${l}<b>${cnt(k)}</b></button>`).join('');
+ $('wsTabs').innerHTML=TABS.map(([k,l,t])=>`<button class="tb ${UI.tab===k?'on':''}" data-tab="${k}" title="${k==='nacht'&&!cnt(k)&&nachtSumme()>0?'Vorrat, noch nicht für die Nacht zugeteilt':t}">${l}${k==='nacht'&&!cnt(k)&&nachtSumme()>0?`<b class="vo">${nachtSumme()} im Vorrat</b>`:`<b>${cnt(k)}</b>`}</button>`).join('');
  const pc=k=>base.filter(j=>pjOf(j)===k).length;
  $('wsChips').innerHTML=`<button class="cp ${UI.proj==='alle'?'on':''}" data-proj="alle">Alle <small>${base.length}</small></button>`+Object.keys(PJ).map(k=>`<button class="cp ${UI.proj===k?'on':''}" data-proj="${k}">${dot(k)}${PJ[k][0]} <small>${pc(k)}</small></button>`).join('');
  const fz=UI.tab==='fertig'||UI.tab==='fehler'||UI.tab==='eingereiht';
  $('wsZeit').style.display=fz?'flex':'none';
  $('wsZeit').innerHTML=[['heute','Heute'],['gestern','Gestern'],['alle','Alle']].map(([k,l])=>`<button class="${UI.zeit===k?'on':''}" data-zeit="${k}">${l}</button>`).join('');
  $('wsJson').href='/api/auftraege?status='+UI.tab+'&projekt='+UI.proj+(fz?'&tag='+(UI.zeit==='gestern'?gestern:UI.zeit):'')+(q?'&q='+encodeURIComponent(q):'');
- const leer={wartend:'Es wartet nichts auf die Bearbeitung.',nacht:'Für die Nacht ist nichts vorgemerkt.',fertig:'Keine fertigen Aufträge in diesem Zeitraum.',fehler:'Keine Fehler in diesem Zeitraum.',eingereiht:'Nichts zurückgestellt in diesem Zeitraum.'}[UI.tab];
+ const leer={wartend:'Es wartet nichts auf die Bearbeitung.',nacht:NACHT.some(z=>z.vorrat>0)?'Noch nichts für die Nacht zugeteilt ('+(vorZuteilung()?'Zuteilung ab '+NACHT_AB:'heute Nacht wurde nichts zugeteilt')+'). Im Vorrat: '+NACHT.filter(z=>z.vorrat>0).map(z=>esc(PJ[z.p.toLowerCase()]?PJ[z.p.toLowerCase()][0]:z.p)+' '+z.vorrat).join(' · ')+'.':'Für die Nacht ist nichts vorgemerkt.',fertig:'Keine fertigen Aufträge in diesem Zeitraum.',fehler:'Keine Fehler in diesem Zeitraum.',eingereiht:'Nichts zurückgestellt in diesem Zeitraum.'}[UI.tab];
  $('wsListe').innerHTML=(sel.length?sel.slice(0,UI.limit).map(j=>zeile(j,heute)).join(''):`<div class="mut" style="padding:18px 6px">${q||UI.proj!=='alle'?'Nichts gefunden – Filter oder Suche anpassen.':leer}</div>`)+(sel.length>UI.limit?`<button class="cp wmore" data-mehr="1">weitere ${Math.min(100,sel.length-UI.limit)} von ${sel.length-UI.limit} anzeigen</button>`:'');
 }
 async function ladeListe(){try{const r=await (await fetch('/api/auftraege?tag=alle',{cache:'no-store'})).json();AUF=r.auftraege||[];AUFheute=r.heute||'';PRIO=new Set(Array.isArray(r.prio_angefragt)?r.prio_angefragt:[]);wsListe()}catch(e){}}
@@ -488,7 +505,7 @@ function draw(r){
  $('ki').innerHTML=`<p style="margin:0 0 8px">${k.emergency?'<b class="bad">NOTFALL</b>':'<b class="ok">kein Notfall</b>'} · aktiv ${n(k.active_generations)} · wartend ${n(k.queued_generations)}</p>
   <p style="margin:0 0 8px">${Object.entries(k).filter(([a,b])=>typeof b==='string').map(([a,b])=>esc(a)+' '+dt(b)).join(' ')}</p>
   <p style="margin:0" class="s">${k.modell.map(m=>esc(m.name)+' ('+n(m.kontext)+')').join('<br>')||'kein Modell geladen'}</p>`;
- $('nacht').textContent=d.nacht||'–';
+ nachtBau(d.nacht);
  const w=d.warteschlange;
  const proj=s=>String(s||'').replace(/^Tag\//,'');
  const tag=(t,c)=>`<span class="tg ${c||''}">${esc(t)}</span>`;
