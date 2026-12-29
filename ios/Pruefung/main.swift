@@ -27,6 +27,18 @@ func linkPruefung() {
     }
 }
 
+/// Optionale Aufgabentafel: gleiche Regeln wie bei den Scans.
+func tafelPruefung() {
+    let d = JSONDecoder(); d.keyDecodingStrategy = .convertFromSnakeCase
+    func daten(_ t: String) -> VollStatus.Daten? { try? d.decode(VollStatus.self, from: Data("{\"daten\":{\"tokens\":{\"heute_ein\":5},\"tafel\":\(t)},\"jetzt\":1}".utf8)).daten }
+    let gut = daten("{\"karten\":[{\"nr\":3,\"spalte\":\"Arbeit\",\"titel\":\"A\",\"schritt\":\"B\"}]}")?.tafel?.wert
+    pruefe("Tafel: Karte gelesen", gut?.hatInhalt == true && gut?.karten?.first?.nr == 3 && gut?.karten?.first?.schritt == "B")
+    for t in ["{\"karten\":[]}", "{\"karten\":5}", "\"x\"", "null"] {
+        let s = daten(t)
+        pruefe("Tafel: \(t) zeigt nichts, Rest lesbar", s?.tokens?.heuteEin == 5 && s?.tafel?.wert?.hatInhalt != true)
+    }
+}
+
 /// Optionale Sicherheitsscans in der Vollansicht: fehlt der Abschnitt oder ist er fehlerhaft, bleibt der Rest der Antwort lesbar.
 func scanPruefung() {
     let d = JSONDecoder(); d.keyDecodingStrategy = .convertFromSnakeCase
@@ -69,6 +81,7 @@ func adressPruefung() async {
 func lauf() async {
     linkPruefung()
     scanPruefung()
+    tafelPruefung()
     await adressPruefung()
     if CommandLine.arguments.count > 1, let t = (try? String(contentsOfFile: CommandLine.arguments[1], encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines),
        let link = URL(string: t).flatMap(KopplungsLink.von) {

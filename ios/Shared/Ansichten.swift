@@ -121,3 +121,79 @@ struct KachelAnsicht: View {
         }
     }
 }
+
+/// Zeit gegen die Frist: läuft im Widget von selbst mit
+private struct Fristbalken: View {
+    let a: Anzeige
+    var body: some View {
+        if let von = a.laufSeit, let f = a.lauf?.fristS, f > 0 {
+            ProgressView(timerInterval: von...von.addingTimeInterval(Double(f)), countsDown: false, label: { EmptyView() }, currentValueLabel: { EmptyView() })
+                .progressViewStyle(.linear)
+        }
+    }
+}
+
+/// Text, wenn es keinen Auftrag zu zeigen gibt
+private func ohneAuftrag(_ a: Anzeige) -> String {
+    if a.lage == .nichtEingerichtet { return "In der App koppeln" }
+    if !a.hatZahlen || a.lage == .veraltet { return a.wort }
+    if a.laeuft > 0 { return a.voll ? "Auftrag läuft, noch ohne Angaben" : "Auftrag läuft. Titel nur mit freigegebener Vollansicht." }
+    return "Läuft gerade nichts."
+}
+
+/// Home-Bildschirm: eigene Kachel „Läuft jetzt“
+struct AuftragKachel: View {
+    let a: Anzeige
+    let breit: Bool
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 5) {
+                Image(systemName: a.lage.symbol).font(.system(size: 11, weight: .semibold)).foregroundStyle(a.lage.farbe)
+                Text("Läuft jetzt").font(.system(size: 11, weight: .semibold, design: .serif)).tracking(1.4).textCase(.uppercase).foregroundStyle(Nacht.gedaempft)
+                Spacer(minLength: 0)
+                if breit, let p = a.lauf?.projekt, a.lage != .veraltet { Text(p).font(.system(size: 11)).foregroundStyle(Nacht.akzent).lineLimit(1).privacySensitive() }
+            }
+            if let l = a.lauf, a.lage != .veraltet {
+                Text(l.ziel).font(.system(size: breit ? 15 : 13, weight: .semibold)).foregroundStyle(Nacht.text).lineLimit(breit ? 2 : 3).privacySensitive()
+                Spacer(minLength: 0)
+                Fristbalken(a: a).tint(Nacht.akzent)
+                HStack(spacing: 4) {
+                    if let von = a.laufSeit { Text("seit"); Text(von, style: .timer).monospacedDigit() }
+                    Spacer(minLength: 0)
+                    if let p = l.pct { Text("\(p) %").fontWeight(.bold).foregroundStyle(Nacht.akzent) }
+                }.font(.system(size: 11)).foregroundStyle(Nacht.gedaempft)
+                if breit {
+                    Text([l.schritt ?? "Noch kein eigener Fortschritt gemeldet", seitText(l.schrittSeit, jetzt: a.jetzt)].compactMap { $0 }.joined(separator: " · ")).font(.system(size: 11)).foregroundStyle(Nacht.gedaempft).lineLimit(1).privacySensitive()
+                }
+            } else {
+                Spacer(minLength: 0)
+                Text(ohneAuftrag(a)).font(.system(size: 14, weight: .semibold)).foregroundStyle(Nacht.text).lineLimit(4).minimumScaleFactor(0.8)
+                Spacer(minLength: 0)
+                if a.hatZahlen { Text(a.zahlen).font(.system(size: 11)).foregroundStyle(Nacht.gedaempft).lineLimit(1) }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    }
+}
+
+/// Sperrbildschirm: eigene Kachel „Läuft jetzt“
+struct AuftragRechteck: View {
+    let a: Anzeige
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if let l = a.lauf, a.lage != .veraltet {
+                Text(l.ziel).fontWeight(.bold).lineLimit(1).privacySensitive()
+                HStack(spacing: 4) {
+                    if let von = a.laufSeit { Text(von, style: .timer).monospacedDigit().frame(maxWidth: 52, alignment: .leading) }
+                    if let p = l.pct { Text("· \(p) %") }
+                    if let s = l.schritt { Text("· \(s)").lineLimit(1).privacySensitive() }
+                }
+                Fristbalken(a: a)
+            } else {
+                Text("Läuft jetzt").fontWeight(.bold)
+                Text(ohneAuftrag(a)).lineLimit(2)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}

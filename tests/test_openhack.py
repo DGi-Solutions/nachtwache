@@ -36,6 +36,15 @@ class Scans(unittest.TestCase):
             open(p[:-5] + '.lock', 'w').close()
         return p
 
+    def test_je_ziel_nur_der_neueste_lauf(self):
+        for i in range(8):
+            self.scan('ziel%d' % i, alter_s=900 + i, project='ziel%d' % i, state='complete', finishedAt='2026-12-21T09:30:00.000Z')
+        self.scan('alt', alter_s=5000, project='ziel0', state='partial', finishedAt='2026-12-21T08:00:00.000Z')
+        letzte = openhack.lesen(self.tmp.name)['letzte']
+        self.assertEqual([r['projekt'] for r in letzte], ['ziel%d' % i for i in range(8)])
+        self.assertEqual(letzte[0]['zustand'], 'complete')
+        self.assertEqual(len(openhack.lesen(self.tmp.name, anzahl=3)['letzte']), 3)
+
     def test_fertiger_lauf_mit_befunden(self):
         self.scan('a', alter_s=600, state='complete', phase='Scan finished', finishedAt='2026-12-21T09:30:00.000Z', findings=[
             befund('XSS im Login', 'high', 'confirmed'), befund('Kleines Leck', 'low'), befund('Fehlalarm', 'medium', 'rejected')])
@@ -108,7 +117,7 @@ class Scans(unittest.TestCase):
 
     def test_neueste_zuerst_und_begrenzt(self):
         for i in range(8):
-            self.scan('s%d' % i, alter_s=1000 - i * 10, state='complete', finishedAt='2026-12-21T09:30:00.000Z')
+            self.scan('s%d' % i, alter_s=1000 - i * 10, project='p%d' % i, state='complete', finishedAt='2026-12-21T09:30:00.000Z')
         o = openhack.lesen(self.tmp.name, anzahl=3)
         self.assertEqual([r['id'] for r in o['letzte']], ['s7', 's6', 's5'])
 
@@ -132,10 +141,10 @@ class Scans(unittest.TestCase):
         self.assertEqual([r['id'] for r in openhack.lesen(self.tmp.name)['letzte']], ['k'])
 
     def test_falsche_typen_verdraengen_gute_dateien_nicht(self):
-        self.scan('gut', alter_s=600, state='complete', finishedAt='2026-12-21T09:30:00.000Z', findings=[befund('A', 'high')])
-        self.scan('t1', alter_s=10, state='complete', finishedAt='2026-12-21T09:30:00.000Z', findings=5, events=5)
-        self.scan('t2', alter_s=20, state='complete', finishedAt='2026-12-21T09:30:00.000Z', findings=[{'severity': ['high'], 'title': 'x'}])
-        self.scan('t3', alter_s=30, state='complete', startedAt='0001-01-01T00:00:00+14:00', finishedAt='9999-12-31T23:59:59-14:00')
+        self.scan('gut', alter_s=600, project='gut', state='complete', finishedAt='2026-12-21T09:30:00.000Z', findings=[befund('A', 'high')])
+        self.scan('t1', project='t1', alter_s=10, state='complete', finishedAt='2026-12-21T09:30:00.000Z', findings=5, events=5)
+        self.scan('t2', project='t2', alter_s=20, state='complete', finishedAt='2026-12-21T09:30:00.000Z', findings=[{'severity': ['high'], 'title': 'x'}])
+        self.scan('t3', project='t3', alter_s=30, state='complete', startedAt='0001-01-01T00:00:00+14:00', finishedAt='9999-12-31T23:59:59-14:00')
         tief = os.path.join(self.scans, 't4.json')
         with open(tief, 'w') as f: f.write('{"startedAt": 1, "state": ' + '[' * 100000 + ']' * 100000 + '}')
         o = openhack.lesen(self.tmp.name, anzahl=10)

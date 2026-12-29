@@ -70,6 +70,10 @@ struct Anzeige: Equatable {
     var gpuC: Int?
     var abgerufen: Date?
     var jetzt = Date()
+    var voll = false
+    var lauf: Lauf?
+    /// Beginn des laufenden Auftrags (für die mitlaufende Uhr im Widget)
+    var laufSeit: Date? { guard let t = abgerufen, let s = lauf?.laeuftS else { return nil }; return t.addingTimeInterval(-Double(s)) }
 
     var wort: String { zusatz ?? lage.wort }
     /// Für enge Flächen (Sperrbildschirm): immer ein kurzes Wort, Fehlertexte stehen dort in der zweiten Zeile
@@ -114,6 +118,7 @@ struct Anzeige: Equatable {
         var a = Anzeige(lage: .keineDaten, name: k.anzeigename.trimmingCharacters(in: .whitespaces).isEmpty ? m.arbeiter : k.anzeigename,
                         wartend: m.wartend, laeuft: m.laeuft, laeuftMin: m.laeuftMin, fertig: m.fertig, fehler: m.fehler,
                         tokS: m.tokS, gpuPct: m.gpuPct, gpuC: m.gpuC, abgerufen: stand.abgerufen, jetzt: jetzt)
+        a.voll = m.voll; a.lauf = m.lauf
         if let f = fehler, [.schluesselAbgewiesen, .endpunktAus, .adresseUngueltig, .zertifikatAbweichend, .fingerabdruckUngueltig].contains(f) { a.lage = .keineDaten; a.zusatz = kurz(f); return a }
         let alterMin = jetzt.timeIntervalSince(stand.abgerufen) / 60 + Double(m.alterS ?? 0) / 60
         if alterMin > Double(max(5, k.veraltetNachMin)) { a.lage = .veraltet; return a }

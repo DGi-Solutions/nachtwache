@@ -71,19 +71,20 @@ extension VollModell {
             let w = Double(i)
             return VollPunkt(t: jetzt - Double(n - i) * 60, einTokS: 5 + 3 * sin(w / 9), ausTokS: 42 + 6 * sin(w / 7) + 2 * cos(w / 3), gpuC: 66 + 3 * sin(w / 15), gpuPct: 80 + 8 * sin(w / 11), gpuLuefter: 60, last: 2, cpuDruck: 1)
         }
-        func a(_ i: Int, _ ziel: String, _ kat: String, rc: Int? = nil, dauer: Double? = nil, pct: Double? = nil) -> String {
+        func a(_ i: Int, _ ziel: String, _ kat: String, rc: Int? = nil, dauer: Double? = nil, pct: Double? = nil, seit: Int? = nil) -> String {
             "{\"id\":\"demo-\(i)\",\"ziel\":\"\(ziel)\",\"projekt\":\"projekt-a\",\"kategorie\":\"\(kat)\"" + (rc.map { ",\"rc\":\($0)" } ?? "") + (dauer.map { ",\"dauer_s\":\($0)" } ?? "") +
-            (pct.map { ",\"fortschritt\":{\"pct\":\($0),\"schritt\":\"Aufgabe gelesen, Plan erstellt\"}" } ?? "") + "}"
+            (pct.map { ",\"fortschritt\":{\"pct\":\($0),\"rest_s\":540,\"schritt\":\"Aufgabe gelesen, Plan erstellt\"}" } ?? "") +
+            (seit.map { ",\"laeuft_s\":\($0),\"frist_s\":1800,\"modus\":\"analyse\"" } ?? "") + "}"
         }
-        let laeuft = [a(1, "Lint-Warnungen im Modul auswerten", "laeuft", pct: 38)]
+        let laeuft = [a(1, "Lint-Warnungen im Modul auswerten", "laeuft", pct: 38, seit: 372)]
         let wartend = [a(2, "Logausgaben auf Datenschutz durchsehen", "wartend"), a(3, "Beispiele im README prüfen", "wartend"), a(4, "Abhängigkeiten auf Aktualisierungen prüfen", "wartend")]
         let letzte = [a(5, "Tests für den Parser ergänzen", "fertig", rc: 0, dauer: 412), a(6, "Übersetzungen abgleichen", "fertig", rc: 0, dauer: 188), a(7, "Build-Skript vereinfachen", "fehler", rc: 1, dauer: 95)]
         let json = """
         {"daten":{"ki":{"modell":[{"name":"demo-modell:35b","kontext":65536}]},"tokens":{"live_aus_tok_s":42.7,"heute_ein":2409000,"heute_aus":310450,"heute_anfragen":141},
-        "gpu":{"temp_c":67,"auslastung_pct":80,"vram_mib":21000,"vram_gesamt_mib":24576,"leistung_w":240},
-        "system":{"ram_frei_gib":12.5,"ram_gesamt_gib":32,"cpu_druck_pct":4,"swap_belegt_gib":0},
+        "gpu":{"name":"Beispiel-Grafikkarte","takt_max_mhz":2600,"speichertakt_max_mhz":8000,"leistung_max_w":300,"pcie_gen":4,"pcie_breite":16,"temp_c":67,"auslastung_pct":80,"vram_mib":21000,"vram_gesamt_mib":24576,"leistung_w":240},
+        "system":{"cpu_modell":"Beispiel-Prozessor","ram_takt_mts":5600,"kerne":16,"ram_frei_gib":12.5,"ram_gesamt_gib":32,"cpu_druck_pct":4,"swap_belegt_gib":0},
         "warteschlange":{"pausiert":false,"wartend":12,"heute_fertig":18,"heute_fehler":4,"heute_zurueckgestellt":4,
-        "laeuft":[\(laeuft.joined(separator: ","))],"wartend_liste":[\(wartend.joined(separator: ","))],"letzte":[\(letzte.joined(separator: ","))]},"openhack":\(Self.demoScans)}}
+        "laeuft":[\(laeuft.joined(separator: ","))],"wartend_liste":[\(wartend.joined(separator: ","))],"letzte":[\(letzte.joined(separator: ","))]},"openhack":\(Self.demoScans),"tafel":{"karten":[{"nr":1,"spalte":"Arbeit","fuer":"Projekt A","titel":"Suche beschleunigen","ziel":"Antwort unter einer Sekunde","stand":"Messung fertig","schritt":"Index bauen"},{"nr":2,"spalte":"Offen","fuer":"Projekt B","titel":"Handbuch aktualisieren"}]}}}
         """
         let d = JSONDecoder(); d.keyDecodingStrategy = .convertFromSnakeCase
         status = try? d.decode(VollStatus.self, from: Data(json.utf8))
@@ -101,6 +102,8 @@ struct UebersichtAnsicht: View {
     var alleAuftraege: () -> Void
     @Environment(\.falz) private var falz
     @State private var gewaehlt: String?
+    /// Vom Nutzer gewählte Reihenfolge der Kacheln (Kennungen, mit Komma getrennt); leer = Standard
+    @AppStorage("kachelFolge") private var folge = ""
     @State private var detail: VollDetail?
 
     var body: some View {
@@ -148,10 +151,7 @@ struct UebersichtAnsicht: View {
     @ViewBuilder private var buchLinks: some View {
         NachtKopf(zeile: m.geholt.map { "Stand \($0.formatted(date: .omitted, time: .shortened))" } ?? "Wird geladen …")
         if let f = m.fehler { Meldungszeile(text: f.text) }
-        Karte { KachelAnsicht(a: anzeige, breit: true).frame(minHeight: 110) }
-        heute
-        tempo
-        gpu
+        stapel(["status", "lauf", "heute", "tempo", "gpu"])
     }
 
     /// Rechte Seite: Aufträge als Liste, daneben (darunter) der gewählte Auftrag im Detail, ohne Sprung in ein anderes Fenster
@@ -181,8 +181,7 @@ struct UebersichtAnsicht: View {
             }
             .task(id: a.id) { detail = nil; detail = await m.detail(a.id, konfig, schluessel) }
         }
-        scans
-        system
+        stapel(["scans", "system"])
     }
 
     private func scroll<C: View>(unten: CGFloat, @ViewBuilder _ inhalt: () -> C) -> some View {
@@ -196,20 +195,82 @@ struct UebersichtAnsicht: View {
     @ViewBuilder private var oben: some View {
         NachtKopf(zeile: m.geholt.map { "Stand \($0.formatted(date: .omitted, time: .shortened))" } ?? "Wird geladen …")
         if let f = m.fehler { Meldungszeile(text: f.text) }
-        Karte { KachelAnsicht(a: anzeige, breit: true).frame(minHeight: 110) }
-        heute
-        tempo
+        stapel(["status", "lauf", "heute", "tempo"])
     }
 
     @ViewBuilder private var unten: some View {
-        if falz == nil { gpu; system; schlange; scans } else { schlange; scans; gpu; system }
+        stapel(falz == nil ? ["gpu", "system", "schlange", "aufgaben", "scans"] : ["schlange", "aufgaben", "scans", "gpu", "system"])
+    }
+
+    // MARK: Kacheln verschieben (gedrückt halten und auf eine andere Kachel ziehen)
+
+    private static let kachelNamen = ["status": "Zustand", "lauf": "Läuft jetzt", "heute": "Heute", "tempo": "Tempo",
+                                      "gpu": "Grafikkarte", "system": "Rechner", "schlange": "Warteschlange", "aufgaben": "Aufgaben", "scans": "Sicherheitsscans"]
+
+    private func geordnet(_ ids: [String]) -> [String] {
+        let o = folge.split(separator: ",").map(String.init)
+        if o.isEmpty { return ids }
+        return ids.sorted { (o.firstIndex(of: $0) ?? o.count) < (o.firstIndex(of: $1) ?? o.count) }
+    }
+
+    private func verschiebe(_ id: String, auf ziel: String) -> Bool {
+        var alle = geordnet(falz == nil ? ["status", "lauf", "heute", "tempo", "gpu", "system", "schlange", "aufgaben", "scans"]
+                                        : ["status", "lauf", "heute", "tempo", "schlange", "aufgaben", "scans", "gpu", "system"])
+        guard id != ziel, let von = alle.firstIndex(of: id), let nach = alle.firstIndex(of: ziel) else { return false }
+        alle.remove(at: von)
+        alle.insert(id, at: nach)
+        withAnimation { folge = alle.joined(separator: ",") }
+        return true
+    }
+
+    @ViewBuilder private func kachel(_ id: String) -> some View {
+        switch id {
+        case "status": Karte { KachelAnsicht(a: anzeige, breit: true).frame(minHeight: 110) }
+        case "lauf": lauf
+        case "heute": heute
+        case "tempo": tempo
+        case "gpu": gpu
+        case "system": system
+        case "schlange": schlange
+        case "aufgaben": aufgaben
+        case "scans": scans
+        default: EmptyView()
+        }
+    }
+
+    private func stapel(_ ids: [String]) -> some View {
+        ForEach(geordnet(ids), id: \.self) { id in
+            kachel(id)
+                .draggable(id) {
+                    Text(Self.kachelNamen[id] ?? id).font(.headline).foregroundStyle(.white)
+                        .padding(.horizontal, 18).padding(.vertical, 12)
+                        .background(Nacht.akzent.opacity(0.85), in: Capsule())
+                }
+                .dropDestination(for: String.self) { gezogen, _ in
+                    gezogen.first.map { verschiebe($0, auf: id) } ?? false
+                }
+        }
     }
 
     private var daten: VollStatus.Daten? { m.status?.daten }
 
+    /// Der laufende Auftrag wie auf der Webseite; den selbst gemeldeten Fortschritt liefert die Auftragsliste (gleiche Kennung)
+    @ViewBuilder private var lauf: some View {
+        if let q = daten?.warteschlange {
+            let a = q.laeuft?.first
+            LaufKarte(auftrag: a, fortschritt: a.flatMap { l in m.auftraege.first(where: { $0.id == l.id })?.fortschritt ?? l.fortschritt },
+                      weitere: max(0, (q.laeuft?.count ?? 0) - 1), pausiert: q.pausiert == true, arbeiter: anzeige.name)
+        }
+    }
+
     /// Sicherheitsscans: nur wenn der Sammler sie liefert und es etwas zu zeigen gibt
     @ViewBuilder private var scans: some View {
         if let oh = daten?.openhack?.wert, oh.hatInhalt { ScanKarte(oh: oh) }
+    }
+
+    /// Aufgabentafel: nur wenn der Sammler sie liefert und Karten da sind
+    @ViewBuilder private var aufgaben: some View {
+        if let t = daten?.tafel?.wert, t.hatInhalt { AufgabenListe(t: t) }
     }
 
     private var heute: some View {
@@ -266,6 +327,10 @@ struct UebersichtAnsicht: View {
         let g = daten?.gpu
         return Karte {
             Kopf("Grafikkarte")
+            if let name = g?.name {
+                Text(name).font(.system(size: 17, weight: .semibold))
+                Text(Self.gpuAngaben(g)).font(.footnote).foregroundStyle(Nacht.gedaempft)
+            }
             HStack(spacing: 0) {
                 Zahl(g?.auslastungPct.map { Int($0) }, "% Auslastung", Nacht.akzent)
                 Zahl(g?.tempC.map { Int($0) }, "°C", (g?.tempC ?? 0) >= 80 ? Nacht.warn : Nacht.kalt)
@@ -288,16 +353,36 @@ struct UebersichtAnsicht: View {
         }
     }
 
+    private static func gpuAngaben(_ g: VollStatus.GPU?) -> String {
+        var t: [String] = []
+        if let k = g?.kerne { t.append("\(k) GPU-Kerne") }
+        if let v = g?.vramGesamtMib { t.append("\(Int((v / 1024).rounded())) GB " + (g?.kerne == nil ? "VRAM" : "gemeinsamer Speicher")) }
+        if let w = g?.leistungMaxW { t.append("bis \(w) W") }
+        if let m = g?.taktMaxMhz { t.append("Takt bis \(m) MHz") }
+        if let m = g?.speichertaktMaxMhz { t.append("VRAM-Takt bis \(m) MHz") }
+        if let gen = g?.pcieGen, let breite = g?.pcieBreite { t.append("PCIe \(gen).0 x\(breite)") }
+        if let tr = g?.treiber { t.append("Treiber \(tr)") }
+        return t.joined(separator: " · ")
+    }
+
+    private static func cpuName(_ s: String) -> String {
+        s.replacingOccurrences(of: "(R)", with: "").replacingOccurrences(of: "(TM)", with: "")
+    }
+
     private var system: some View {
         let s = daten?.system
         return Karte {
             Kopf("Rechner")
+            if let c = s?.cpuModell {
+                Label(Self.cpuName(c) + (s?.kerne.map { " · \($0) Kerne nutzbar" } ?? ""), systemImage: "cpu").font(.system(size: 15, weight: .semibold))
+            }
             if let f = s?.ramFreiGib, let g = s?.ramGesamtGib, g > 0 {
                 Balken(titel: "Arbeitsspeicher belegt", wert: (g - f) / g, text: String(format: "%.1f von %.0f GB", g - f, g), farbe: Nacht.kalt)
             }
+            if let t = s?.ramTaktMts { Text("RAM-Takt \(t) MT/s").font(.footnote).foregroundStyle(Nacht.gedaempft) }
             if let c = s?.cpuDruckPct { Balken(titel: "Prozessor-Druck", wert: min(max(c / 100, 0), 1), text: String(format: "%.0f %%", c), farbe: Nacht.akzent) }
             if let sw = s?.swapBelegtGib, sw > 0.05 { Text(String(format: "Auslagerung: %.1f GB", sw)).font(.footnote).foregroundStyle(Nacht.warn) }
-            if let mod = daten?.ki?.modell?.first?.name { Label(mod, systemImage: "cpu").font(.footnote).foregroundStyle(Nacht.gedaempft) }
+            if let mod = daten?.ki?.modell?.first?.name { Label(mod, systemImage: "brain").font(.footnote).foregroundStyle(Nacht.gedaempft) }
         }
     }
 
@@ -309,6 +394,62 @@ struct UebersichtAnsicht: View {
             ForEach((q?.wartendListe ?? []).prefix(6)) { a in AuftragZeile(a: a, laeuft: false) }
             if (q?.laeuft ?? []).isEmpty && (q?.wartendListe ?? []).isEmpty { Text("Nichts in der Warteschlange").font(.footnote).foregroundStyle(Nacht.gedaempft) }
             else if (q?.wartend ?? 0) > 6 { Text("und \((q?.wartend ?? 0) - 6) weitere").font(.footnote).foregroundStyle(Nacht.gedaempft) }
+        }
+    }
+}
+
+// MARK: Aufgabentafel (optional)
+
+struct AufgabenListe: View {
+    var t: Tafel
+    var body: some View {
+        let karten = t.karten ?? []
+        Karte {
+            Kopf("Aufgaben der Chats")
+            if let f = t.fehler, !f.isEmpty { Text("Aufgaben nicht lesbar: \(f)").font(.footnote).foregroundStyle(Nacht.warn) }
+            ForEach(Array(karten.enumerated()), id: \.offset) { i, k in
+                if i > 0 { Divider().overlay(Nacht.kartenRand) }
+                AufgabenZeile(k: k)
+            }
+        }
+    }
+}
+
+struct AufgabenZeile: View {
+    var k: AufgabenKarte
+
+    private var zustand: (String, Color) {
+        switch k.spalte ?? "" {
+        case "Arbeit": return ("in Arbeit", Nacht.ok)
+        case "Wartet": return ("wartet", Nacht.warn)
+        case "Offen": return ("offen", Nacht.gedaempft)
+        case "Fertig": return ("fertig", Nacht.gedaempft)
+        case let s: return (s.isEmpty ? "?" : s, Nacht.gedaempft)
+        }
+    }
+    private var angaben: [(String, String)] {
+        [("Stand", k.stand), ("Nächster Schritt", k.schritt), ("Ziel", k.ziel), ("Fertig, wenn", k.abnahme)].compactMap { n, w in
+            guard let w, !w.isEmpty else { return nil }
+            return (n, w)
+        }
+    }
+    var body: some View {
+        DisclosureGroup {
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(Array(angaben.enumerated()), id: \.offset) { _, a in
+                    Text("\(a.0): \(a.1)").font(.footnote).foregroundStyle(Nacht.gedaempft).frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .padding(.top, 4)
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(k.titel ?? "?").font(.subheadline).multilineTextAlignment(.leading)
+                HStack(spacing: 6) {
+                    Text(zustand.0).foregroundStyle(zustand.1)
+                    Text(k.fuer ?? "").foregroundStyle(Nacht.gedaempft)
+                }
+                .font(.caption)
+            }
         }
     }
 }
@@ -494,6 +635,83 @@ struct AuftragDetailAnsicht: View {
 }
 
 // MARK: Bausteine
+
+/// „Läuft jetzt“: Projekt, Auftrag, Zeit gegen die Frist und der Fortschritt, den der Arbeiter selbst meldet
+struct LaufKarte: View {
+    let auftrag: VollAuftrag?, fortschritt: VollAuftrag.Fortschritt?
+    let weitere: Int, pausiert: Bool, arbeiter: String
+
+    var body: some View {
+        Karte {
+            HStack {
+                Kopf("Läuft jetzt")
+                Spacer()
+                if pausiert { Text("Warteschlange pausiert").font(.caption2).foregroundStyle(Nacht.warn) }
+            }
+            if let a = auftrag {
+                if let p = Self.projekt(a) { Label(p, systemImage: "folder").font(.footnote).foregroundStyle(Nacht.akzent) }
+                Text(a.ziel ?? a.id).font(.headline).lineLimit(3)
+                zeit(a)
+                Divider().overlay(Nacht.kartenRand)
+                eigener
+                if weitere > 0 { Text("und \(weitere) weitere laufen").font(.caption2).foregroundStyle(Nacht.gedaempft) }
+            } else {
+                Text("Läuft gerade nichts.").font(.footnote).foregroundStyle(Nacht.gedaempft)
+            }
+        }
+    }
+
+    /// Projektname des Auftrags, sonst der letzte Teil von „von“
+    static func projekt(_ a: VollAuftrag) -> String? {
+        let p = (a.projekt?.isEmpty == false ? a.projekt : a.von?.split(separator: "/").last.map(String.init)) ?? ""
+        return p.isEmpty ? nil : p
+    }
+
+    static func uhr(_ s: Double) -> String {
+        let n = max(0, Int(s.rounded()))
+        return String(format: "%d:%02d", n / 60, n % 60)
+    }
+
+    @ViewBuilder private func zeit(_ a: VollAuftrag) -> some View {
+        if let s = a.laeuftS, let f = a.fristS, f > 0 {
+            let anteil = min(max(s / f, 0), 1), spaet = anteil >= 0.85
+            ProgressView(value: anteil).tint(spaet ? Nacht.warn : Nacht.akzent)
+            HStack {
+                Text(["seit \(Self.uhr(s)) von \(Self.uhr(f)) min", a.modus].compactMap { $0 }.joined(separator: " · "))
+                Spacer()
+                Text("\(Int(anteil * 100)) % der Frist").foregroundStyle(spaet ? Nacht.warn : Nacht.gedaempft)
+            }.font(.caption).monospacedDigit().foregroundStyle(Nacht.gedaempft)
+        } else if let s = a.laeuftS {
+            Text("seit \(Self.uhr(s)) min").font(.caption).monospacedDigit().foregroundStyle(Nacht.gedaempft)
+        }
+    }
+
+    @ViewBuilder private var eigener: some View {
+        if let f = fortschritt, f.pct != nil || f.schritt?.isEmpty == false {
+            HStack {
+                Text("Fortschritt laut \(arbeiter)").font(.footnote).foregroundStyle(Nacht.gedaempft)
+                Spacer()
+                if let p = f.pct { Text("\(Int(p)) %").font(.system(size: 22, weight: .semibold, design: .rounded)).monospacedDigit().foregroundStyle(Nacht.akzent) }
+            }
+            if let p = f.pct { ProgressView(value: min(max(p, 0), 100), total: 100).tint(Nacht.akzent) }
+            Text(f.schritt?.isEmpty == false ? f.schritt ?? "" : "kein Schritt genannt").font(.footnote)
+            if let s = seitText(f.schrittSeit) { Text(s).font(.caption2).foregroundStyle(Nacht.gedaempft) }
+            Text(Self.rest(f)).font(.caption).foregroundStyle(Nacht.gedaempft)
+        } else {
+            Text("\(arbeiter) meldet noch keinen eigenen Fortschritt.").font(.footnote).foregroundStyle(Nacht.gedaempft)
+        }
+    }
+
+    static func rest(_ f: VollAuftrag.Fortschritt) -> String {
+        var teile = [f.restS.map { "noch ca. \($0 >= 3600 ? String(format: "%.1f h", $0 / 3600) : "\(max(1, Int(($0 / 60).rounded()))) min")" } ?? "Restdauer unbekannt"]
+        if let s = f.stand, let d = ISO8601DateFormatter().date(from: s) {
+            let alt = max(0, Int(Date().timeIntervalSince(d) / 60))
+            teile.append("letzte Meldung vor \(alt < 1 ? "weniger als 1" : String(alt)) min")
+            if alt >= 10 { teile.append("Meldung veraltet") }
+        }
+        return teile.joined(separator: " · ")
+    }
+}
 
 struct Kopf: View {
     let t: String

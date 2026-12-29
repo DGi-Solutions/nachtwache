@@ -15,7 +15,7 @@ Auf Geräten mit mehreren Bildschirmen (z. B. iPhone Duo) und auf dem Küchen-Di
 Widget-Größen; es gibt keine eigene Anpassung.
 
 ## Was die App erhält
-**Widgets** (Sperr- und Home-Bildschirm) bekommen von `GET /api/widget` nur Zahlen und ein Zustandswort (siehe [docs/widget.md](../docs/widget.md)): keine Auftragstexte, keine Projektnamen.
+**Widgets** (Sperr- und Home-Bildschirm) bekommen von `GET /api/widget` Zahlen und ein Zustandswort (siehe [docs/widget.md](../docs/widget.md)). Nur wenn Sie die Vollansicht zulassen, kommt für das Widget „Läuft jetzt“ der laufende Auftrag dazu (Projekt, Titel, Zeit, gemeldeter Fortschritt).
 
 **Die App selbst** zeigt zusätzlich, wenn Sie es bei der Kopplung zulassen (Standard; abschaltbar mit `"voll": false` unter `widget` in der `config.json`), dieselben Daten wie die Nachtwache-Seite: Tempo, Grafikkarte und Rechner als Diagramme, Warteschlange, alle Aufträge mit Detail. Diese Daten laufen über `GET /api/app/…`, nur mit demselben Zugriffsschlüssel.
 

@@ -13,6 +13,32 @@ _lock = threading.Lock()
 _letzter_prune = 0
 
 
+# Manche Engines melden ihr Tempo erst am Ende einer Antwort. Eine 0 bei rechnender Grafikkarte heißt dann
+# "noch unbekannt", nicht "steht": solche Werte werden ausgelassen.
+GPU_RECHNET = 50
+
+
+def _spalte(f):
+    """Gespeichert bleibt der Rohwert; ausgelassen wird erst bei der Abfrage (gilt so auch für ältere Messpunkte)."""
+    return f"CASE WHEN {f} = 0 AND gpu_pct >= {GPU_RECHNET} THEN NULL ELSE {f} END" if f == "aus_tok_s" else f
+
+
+def bereinigt(daten):
+    """Kopie der Statusdaten für die Anzeige: unbekanntes Tempo ist None statt 0."""
+    if not isinstance(daten, dict):
+        return daten
+    d = dict(daten)
+    ki, tok = d.get("ki"), d.get("tokens")
+    aktiv = ki.get("active_generations") if isinstance(ki, dict) else 0
+    if isinstance(tok, dict) and isinstance(aktiv, int) and aktiv > 0 and tok.get("live_aus_tok_s") == 0:
+        d["tokens"] = dict(tok, live_aus_tok_s=None)
+    if isinstance(d.get("verlauf"), list):
+        d["verlauf"] = [dict(p, aus_tok_s=None) if isinstance(p, dict) and p.get("aus_tok_s") == 0
+                        and isinstance(p.get("gpu_pct"), (int, float)) and p["gpu_pct"] >= GPU_RECHNET else p
+                        for p in d["verlauf"]]
+    return d
+
+
 def _verbinde():
     c = sqlite3.connect(DB, timeout=10)
     c.execute("CREATE TABLE IF NOT EXISTS p (t INTEGER PRIMARY KEY, " + ", ".join(f"{f} REAL" for f in FELDER) + ")")
@@ -43,9 +69,9 @@ def abfrage(bereich):
         c = _verbinde()
         try:
             if schritt <= 12:
-                zeilen = c.execute("SELECT t," + ",".join(FELDER) + " FROM p WHERE t >= ? ORDER BY t", (von,)).fetchall()
+                zeilen = c.execute("SELECT t," + ",".join(map(_spalte, FELDER)) + " FROM p WHERE t >= ? ORDER BY t", (von,)).fetchall()
             else:
-                zeilen = c.execute("SELECT (t/?)*? AS bt," + ",".join(f"AVG({f})" for f in FELDER) +
+                zeilen = c.execute("SELECT (t/?)*? AS bt," + ",".join(f"AVG({_spalte(f)})" for f in FELDER) +
                                    " FROM p WHERE t >= ? GROUP BY bt ORDER BY bt", (schritt, schritt, von)).fetchall()
             n, aelteste = c.execute("SELECT COUNT(*), MIN(t) FROM p").fetchone()
         finally:

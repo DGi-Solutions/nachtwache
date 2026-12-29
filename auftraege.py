@@ -23,10 +23,14 @@ def fortschritt(f):
     """Selbst gemeldeter Fortschritt des Arbeiters: {pct 0-100, schritt, rest_s, stand}; alles andere wird verworfen."""
     if not isinstance(f, dict): return None
     p = f.get("pct")
-    if isinstance(p, bool) or not isinstance(p, (int, float)) or p != p: return None
+    if p is None:                                   # ohne Prozentwert nur, wenn wenigstens ein Schritt genannt ist
+        if not (isinstance(f.get("schritt"), str) and f["schritt"].strip()): return None
+    elif isinstance(p, bool) or not isinstance(p, (int, float)) or p != p: return None
     r = f.get("rest_s")
     r = int(r) if isinstance(r, (int, float)) and not isinstance(r, bool) and r == r and 0 <= r <= 10 * 86400 else None
-    return {"pct": max(0, min(100, int(p))), "schritt": txt(f.get("schritt"), 120), "rest_s": r, "stand": txt(f.get("stand"), 40)}
+    aus = {"pct": None if p is None else max(0, min(100, int(p))), "schritt": txt(f.get("schritt"), 120), "rest_s": r, "stand": txt(f.get("stand"), 40)}
+    if isinstance(f.get("schritt_seit"), str): aus["schritt_seit"] = f["schritt_seit"][:40]   # seit wann der Schritt unverändert ist
+    return aus
 out = []
 for st in ("laeuft", "neu", "fertig"):
     for f in glob.glob(B + "/" + st + "/*.json"):
@@ -199,6 +203,12 @@ def liste(pos_ids, params):
            sorted(teil("fertig", "fehler", "eingereiht"), key=lambda j: j.get("fertig") or "", reverse=True))
     return {"stand": geholt, "fehler": fehler, "heute": heute, "anzahl": len(out), "auftraege": out}
 
+
+
+def fortschritt_laufend():
+    """{Kennung: Fortschritt} der laufenden Aufträge, soweit der Arbeiter einen meldet."""
+    with lock:
+        return {j["id"]: j["fortschritt"] for j in cache["jobs"] if j.get("status") == "laeuft" and j.get("fortschritt")}
 
 
 def zaehler_heute():

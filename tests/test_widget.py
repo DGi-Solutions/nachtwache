@@ -42,6 +42,18 @@ class Zustand(unittest.TestCase):
         self.assertEqual(self.z(daten(laeuft=[{}]), fehler="SSH: weg", alter=30), "arbeitet")   # kurzer Aussetzer
         self.assertEqual(self.z(daten(laeuft=[{}]), alter=400), "gestoert")                      # Sammler steht, kein Fehler gemeldet
 
+    def test_laufender_auftrag(self):
+        d = daten(laeuft=[{"id": "w1", "ziel": "Bericht  prüfen " + "x" * 300, "von": "Tag/projekt-a", "laeuft_s": 125.7, "frist_s": 1800}])
+        l = widget.lauf(d, {"w1": {"pct": 40, "schritt": "Liest Dateien", "rest_s": None}})
+        self.assertEqual((l["projekt"], l["laeuft_s"], l["frist_s"], l["pct"], l["schritt"], l["rest_s"]), ("projekt-a", 125, 1800, 40, "Liest Dateien", None))
+        self.assertEqual(len(l["ziel"]), 160)
+        ohne = widget.lauf(d, {})
+        self.assertEqual((ohne["pct"], ohne["schritt"]), (None, None))
+        nur_schritt = widget.lauf(d, {"w1": {"pct": None, "schritt": "Liest Dateien"}})
+        self.assertEqual((nur_schritt["pct"], nur_schritt["schritt"]), (None, "Liest Dateien"))
+        self.assertIsNone(widget.lauf(daten(), {}))
+        self.assertIsNone(widget.lauf(None))
+
     def test_nur_zahlen_und_zustandswort(self):
         st = {"daten": daten(laeuft=[{"id": "w1", "ziel": "GEHEIMER TEXT", "projekt": "projekt-a", "laeuft_s": 125}], wartend=2),
               "geholt": time.time(), "fehler": None}
@@ -96,6 +108,19 @@ class Endpunkt(unittest.TestCase):
             self.assertEqual(code, 200); j = json.loads(body)
             self.assertEqual((j["v"], j["zustand"], j["wartend"]), (1, "steht", 1))
         self.assertEqual(self.hole(self.p2, "/api/widget", "bearer " + SCHLUESSEL)[0], 200)   # Schema ohne Groß-/Kleinschreibung
+
+    def test_laufender_auftrag_nur_mit_vollansicht(self):
+        alt = konfig.WIDGET_VOLL
+        with server.lock: server.state.update(daten=daten(laeuft=[{"id": "w1", "ziel": "GEHEIMER TEXT", "laeuft_s": 5}]))
+        try:
+            konfig.WIDGET_VOLL = False
+            body = self.hole(self.p2, "/api/widget", "Bearer " + SCHLUESSEL)[1]
+            self.assertNotIn(b"GEHEIMER", body); self.assertNotIn("lauf", json.loads(body))
+            konfig.WIDGET_VOLL = True
+            self.assertEqual(json.loads(self.hole(self.p2, "/api/widget", "Bearer " + SCHLUESSEL)[1])["lauf"]["ziel"], "GEHEIMER TEXT")
+        finally:
+            konfig.WIDGET_VOLL = alt
+            with server.lock: server.state.update(daten=daten(wartend=1))
 
     def test_zweiter_anschluss_liefert_nur_das_widget(self):
         for pfad in ("/", "/status", "/api/auftraege", "/api/verlauf", "/api/auftrag?id=x"):
