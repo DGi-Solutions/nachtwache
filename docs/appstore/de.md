@@ -19,7 +19,7 @@ Nachtwache ist die Begleit-App zum gleichnamigen Open-Source-Dashboard für loka
 • Keine Konten, keine Werbung, keine Auswertung; die Daten gehen nur zwischen Ihrem Telefon und Ihrem Rechner
 • Demo-Modus mit Beispieldaten
 
-Voraussetzung: ein laufendes Nachtwache auf Ihrem Rechner (kostenlos, Open Source, Quelltext und Anleitung auf GitHub: github.com/DGi-Solutions/nachtwache). Für unterwegs braucht Ihr Rechner einen eigenen Zugang (z. B. VPN oder Tunnel).
+Voraussetzung: ein laufendes Nachtwache auf Ihrem Rechner (kostenlos, Open Source, Quelltext und Anleitung auf GitHub: github.com/DGi-Solutions/nachtwache). Für unterwegs richten Sie den Zugang zu Ihrem Rechner selbst ein (siehe Anleitung auf GitHub).
 
 ## Schlüsselwörter (max. 100 Zeichen)
 KI,Arbeiter,Dashboard,Widget,Sperrbildschirm,lokal,Ollama,LLM,Monitoring,Tokens,GPU,Warteschlange
@@ -31,7 +31,11 @@ Verschlüsselung: nur Standard-TLS des Betriebssystems (Ausnahme nach ITSAppUses
 
 ## Datenschutz (App-Datenschutz-Angaben im App Store Connect)
 **Datenerhebung: „Daten werden nicht erhoben“.** Begründung: Die App sendet keine Daten an den Entwickler oder an Dritte; sie liest nur vom Rechner des Nutzers. Tracking: nein.
-Datenschutzerklärung (Text für die verlinkte Seite): siehe [datenschutz.md](datenschutz.md); geplante Adresse der Seite: https://dgi-solutions.de/nachtwache/datenschutz/ (erst eintragen, wenn sie veröffentlicht ist); Verantwortlicher und Kontakt stehen darin (wie im Impressum der Firmenwebsite).
+Datenschutzerklärung (Text für die verlinkte Seite): siehe [datenschutz.md](datenschutz.md); Adresse der Seite: https://dgi-solutions.de/nachtwache/datenschutz/; Verantwortlicher und Kontakt stehen darin (wie im Impressum der Firmenwebsite).
 
-## Was ist neu (Version 1.0)
-Erste Fassung: Widgets, Übersicht mit Diagrammen, Aufträge, Kopplung per QR-Code, durchgehend verschlüsselt.
+## Was ist neu (Version 1.1)
+• „Läuft jetzt“: der laufende Auftrag mit Fortschritt und ungefährer Restzeit, auch im Widget
+• Ersparnis: der Gegenwert Ihrer lokalen Tokens. Mit dem aktuellen Dashboard wählen Sie selbst, mit welchem Modell verglichen wird
+• Grafikkarte mit Modell und technischen Daten, dazu Prozessor und Speichertakt
+• Sicherheitsscans und Aufgaben, wenn Ihr Rechner sie meldet
+• Kacheln der Übersicht selbst anordnen: gedrückt halten und ziehen

@@ -27,7 +27,7 @@ everything on `127.0.0.1`. The UI is in German. Try it without any setup: see "D
 - Diagramme mit Zeitbereich 30 min bis 7 Tage; der Verlauf wird lokal in SQLite gespeichert (8 Tage).
 - Warteschlange mit Reitern, Projektfilter, Suche, wählbarer Sortierung (nur in der Anzeige), Anheften einzelner Aufträge und Einzelansicht; wieder eingereihte Aufträge gelten nicht als Fehler.
 - Laufender Auftrag mit Zeitbalken und, wenn der Arbeiter es meldet, einem zweiten Balken mit seinem **selbst gemeldeten Fortschritt** (Prozent, ungefähre Restdauer, aktueller Schritt); Format in `docs/datenformat.md`.
-- „Ersparnis“-Rechnung: Gegenwert der lokalen Tokens zu Listenpreisen (`preise.json`), ausdrücklich keine Barersparnis. Das Vergleichsmodell wählt man auf der Seite und in der App selbst.
+- „Ersparnis“-Rechnung: Gegenwert der lokalen Tokens zu Listenpreisen (`preise.json`), ausdrücklich keine Barersparnis. Das Vergleichsmodell wählt man auf der Seite selbst, in der iPhone-App ab Version 1.1.
 - Menüleisten-App (Swift/AppKit) mit Kurzstatus.
 - Optional: **Sicherheitsscans mit [OpenHack](https://github.com/openhackai/OpenHack)** mitverfolgen (laufender Scan, letzte Läufe, Befunde nach Schwere) – im Dashboard, in der Menüleisten-App und in der iPhone-App; siehe unten.
 
@@ -63,15 +63,15 @@ Anmeldezeitpunkt ein (Dashboard, Menüleisten-App, bei `--demo` der Datengenerat
 Die Menüleisten-App (`Nachtwache.app`) im Release-Archiv ist mit einer **Developer ID signiert und von Apple notarisiert**
 (Hardened Runtime, Ticket angeheftet). Der Installer installiert das mitgelieferte Paket nur, wenn es von genau diesem Team (8CNF936D98) signiert ist und Gatekeeper es akzeptiert;
 sonst baut er die App aus dem Quelltext. Wer selbst mit eigener Developer ID baut, setzt `NACHTWACHE_TEAM_ID=<Ihre Team-ID>` (leer = Prüfung aus).
-Nachprüfen: `spctl -a -vv ~/.local/share/nachtwache/menubar/Nachtwache.app` und `codesign -dv --verbose=2 …`. Sie ist derzeit nur für Apple Silicon vorgebaut; auf Intel-Macs baut der Installer sie aus dem
-Quelltext (ad hoc signiert), wenn ein Swift-Compiler (Xcode-Kommandozeilenwerkzeuge) vorhanden ist, oder bei `--build-menubar`.
+Nachprüfen: `spctl -a -vv ~/.local/share/nachtwache/menubar/Nachtwache.app` und `codesign -dv --verbose=2 …`. Sie ist für Apple Silicon und Intel vorgebaut. Mit `--build-menubar` baut der Installer sie stattdessen aus dem
+Quelltext (ad hoc signiert), dafür braucht es einen Swift-Compiler (Xcode-Kommandozeilenwerkzeuge).
 
 Das Release-Archiv selbst bauen: `installer/build-release.sh <Version>`. Ohne Angaben wird die App nur ad hoc signiert. Mit
 `NACHTWACHE_SIGN_IDENTITY` (Developer-ID-Identität im Schlüsselbund) wird sie signiert, mit zusätzlich `NACHTWACHE_NOTARY_PROFILE`
 (Profil von `xcrun notarytool store-credentials`) notarisiert. Beides wird nie im Repository gespeichert.
 
 ## iPhone-App und Widgets (optional)
-Die **Begleit-App Nachtwache für iPhone** (Quelltext in [ios/](ios/README.md), später auch im App Store) zeigt unterwegs, ob Ihr Arbeiter richtig arbeitet: Widgets für den Sperrbildschirm und den Home-Bildschirm, in der App dazu dieselben Ansichten wie diese Seite (Tempo, Grafikkarte, Warteschlange, Aufträge). Dafür bietet Nachtwache zwei kleine Lese-Endpunkte an (`/api/widget` mit nur Zahlen, `/api/app/…` mit der Vollansicht), standardmäßig aus, nur mit Zugriffsschlüssel und nur verschlüsselt (https mit eigenem Zertifikat, in der App fest hinterlegt). Einrichtung am einfachsten per QR-Code („iPhone koppeln …“ in der Menüleiste oder oben rechts auf der Seite): [docs/widget.md](docs/widget.md).
+Die **Begleit-App Nachtwache für iPhone** ([im App Store](https://apps.apple.com/app/id6849885343) als „Nachtwache Monitor“, Quelltext in [ios/](ios/README.md)) zeigt unterwegs, ob Ihr Arbeiter richtig arbeitet: Widgets für den Sperrbildschirm und den Home-Bildschirm, in der App dazu dieselben Ansichten wie das Dashboard (Tempo, Grafikkarte, Warteschlange, Aufträge). Dafür bietet Nachtwache zwei kleine Lese-Endpunkte an (`/api/widget` mit nur Zahlen, `/api/app/…` mit der Vollansicht), standardmäßig aus, nur mit Zugriffsschlüssel und nur verschlüsselt (https mit eigenem Zertifikat, in der App fest hinterlegt). Einrichtung am einfachsten per QR-Code („iPhone koppeln …“ in der Menüleiste oder oben rechts auf der Seite): [docs/widget.md](docs/widget.md).
 
 ## Einrichten (von Hand)
 

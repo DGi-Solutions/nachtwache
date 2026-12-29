@@ -19,7 +19,7 @@ Nachtwache is the companion app to the open-source dashboard of the same name fo
 • No accounts, no ads, no analytics; data only travels between your phone and your computer
 • Demo mode with sample data
 
-Requires a running Nachtwache on your computer (free, open source; source and guide on GitHub: github.com/DGi-Solutions/nachtwache). To reach it away from home, your computer needs its own access (for example a VPN or tunnel).
+Requires a running Nachtwache on your computer (free, open source; source and guide on GitHub: github.com/DGi-Solutions/nachtwache). To reach it away from home, you set up access to your computer yourself (see the guide on GitHub).
 
 ## Keywords (max. 100 characters)
 AI,worker,dashboard,widget,lock screen,local,Ollama,LLM,monitoring,tokens,GPU,queue
@@ -32,5 +32,9 @@ Encryption: standard operating-system TLS only (exempt, ITSAppUsesNonExemptEncry
 ## Privacy (App Privacy answers in App Store Connect)
 **Data collection: "Data not collected".** The app sends no data to the developer or to third parties; it only reads from the user's own computer. Tracking: no.
 
-## What's new (version 1.0)
-First release: widgets, overview with charts, jobs, QR pairing, encrypted throughout.
+## What's new (version 1.1)
+• Running now: the current job with progress and estimated time left, also in the widget
+• Savings: what your local tokens would have cost. With the current dashboard you choose the model to compare with
+• Graphics card with model and specs, plus CPU and memory speed
+• Security scans and tasks, if your computer reports them
+• Arrange the overview tiles yourself: touch, hold and drag
