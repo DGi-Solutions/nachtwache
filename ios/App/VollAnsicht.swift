@@ -64,6 +64,15 @@ extension VollModell {
         """
     }
 
+    /// Erfundene Beträge zu den Demo-Tokens (Listenpreise, Kurs 0,924)
+    static let demoErsparnis = """
+    {"id":"sonnet-5-6","modell":"Sonnet 5.6","heute":[3.09,7.32],"monat":[61.80,146.40],"tage":20,"vergleiche":[
+    {"id":"haiku-5-5","modell":"Haiku 5.5","heute":[0.17,0.37],"monat":[3.40,7.40]},
+    {"id":"sonnet-5-6","modell":"Sonnet 5.6","heute":[3.09,7.32],"monat":[61.80,146.40]},
+    {"id":"opus-5-6","modell":"Opus 5.6","heute":[6.19,14.64],"monat":[123.80,292.80]},
+    {"id":"fable-5-2","modell":"Fable 5.2","heute":[11.92,29.28],"monat":[238.40,585.60]}]}
+    """
+
     func demoLaden() {
         demo = true; fehler = nil; geholt = Date()
         let n = 120, jetzt = Date().timeIntervalSince1970
@@ -84,7 +93,7 @@ extension VollModell {
         "gpu":{"name":"Beispiel-Grafikkarte","takt_max_mhz":2600,"speichertakt_max_mhz":8000,"leistung_max_w":300,"pcie_gen":4,"pcie_breite":16,"temp_c":67,"auslastung_pct":80,"vram_mib":21000,"vram_gesamt_mib":24576,"leistung_w":240},
         "system":{"cpu_modell":"Beispiel-Prozessor","ram_takt_mts":5600,"kerne":16,"ram_frei_gib":12.5,"ram_gesamt_gib":32,"cpu_druck_pct":4,"swap_belegt_gib":0},
         "warteschlange":{"pausiert":false,"wartend":12,"heute_fertig":18,"heute_fehler":4,"heute_zurueckgestellt":4,
-        "laeuft":[\(laeuft.joined(separator: ","))],"wartend_liste":[\(wartend.joined(separator: ","))],"letzte":[\(letzte.joined(separator: ","))]},"openhack":\(Self.demoScans),"tafel":{"karten":[{"nr":1,"spalte":"Arbeit","fuer":"Projekt A","titel":"Suche beschleunigen","ziel":"Antwort unter einer Sekunde","stand":"Messung fertig","schritt":"Index bauen"},{"nr":2,"spalte":"Offen","fuer":"Projekt B","titel":"Handbuch aktualisieren"}]}}}
+        "laeuft":[\(laeuft.joined(separator: ","))],"wartend_liste":[\(wartend.joined(separator: ","))],"letzte":[\(letzte.joined(separator: ","))]},"openhack":\(Self.demoScans),"tafel":{"karten":[{"nr":1,"spalte":"Arbeit","fuer":"Projekt A","titel":"Suche beschleunigen","ziel":"Antwort unter einer Sekunde","stand":"Messung fertig","schritt":"Index bauen"},{"nr":2,"spalte":"Offen","fuer":"Projekt B","titel":"Handbuch aktualisieren"}]}},"ersparnis":\(Self.demoErsparnis)}
         """
         let d = JSONDecoder(); d.keyDecodingStrategy = .convertFromSnakeCase
         status = try? d.decode(VollStatus.self, from: Data(json.utf8))
@@ -104,6 +113,8 @@ struct UebersichtAnsicht: View {
     @State private var gewaehlt: String?
     /// Vom Nutzer gewählte Reihenfolge der Kacheln (Kennungen, mit Komma getrennt); leer = Standard
     @AppStorage("kachelFolge") private var folge = ""
+    /// Modell, mit dem die Ersparnis verglichen wird; leer = Vorauswahl des Servers
+    @AppStorage("vergleichsmodell") private var vergleichsmodell = ""
     @State private var detail: VollDetail?
 
     var body: some View {
@@ -151,7 +162,7 @@ struct UebersichtAnsicht: View {
     @ViewBuilder private var buchLinks: some View {
         NachtKopf(zeile: m.geholt.map { "Stand \($0.formatted(date: .omitted, time: .shortened))" } ?? "Wird geladen …")
         if let f = m.fehler { Meldungszeile(text: f.text) }
-        stapel(["status", "lauf", "heute", "tempo", "gpu"])
+        stapel(["status", "lauf", "heute", "ersparnis", "tempo", "gpu"])
     }
 
     /// Rechte Seite: Aufträge als Liste, daneben (darunter) der gewählte Auftrag im Detail, ohne Sprung in ein anderes Fenster
@@ -195,7 +206,7 @@ struct UebersichtAnsicht: View {
     @ViewBuilder private var oben: some View {
         NachtKopf(zeile: m.geholt.map { "Stand \($0.formatted(date: .omitted, time: .shortened))" } ?? "Wird geladen …")
         if let f = m.fehler { Meldungszeile(text: f.text) }
-        stapel(["status", "lauf", "heute", "tempo"])
+        stapel(["status", "lauf", "heute", "ersparnis", "tempo"])
     }
 
     @ViewBuilder private var unten: some View {
@@ -204,7 +215,7 @@ struct UebersichtAnsicht: View {
 
     // MARK: Kacheln verschieben (gedrückt halten und auf eine andere Kachel ziehen)
 
-    private static let kachelNamen = ["status": "Zustand", "lauf": "Läuft jetzt", "heute": "Heute", "tempo": "Tempo",
+    private static let kachelNamen = ["status": "Zustand", "lauf": "Läuft jetzt", "heute": "Heute", "ersparnis": "Ersparnis", "tempo": "Tempo",
                                       "gpu": "Grafikkarte", "system": "Rechner", "schlange": "Warteschlange", "aufgaben": "Aufgaben", "scans": "Sicherheitsscans"]
 
     private func geordnet(_ ids: [String]) -> [String] {
@@ -214,8 +225,8 @@ struct UebersichtAnsicht: View {
     }
 
     private func verschiebe(_ id: String, auf ziel: String) -> Bool {
-        var alle = geordnet(falz == nil ? ["status", "lauf", "heute", "tempo", "gpu", "system", "schlange", "aufgaben", "scans"]
-                                        : ["status", "lauf", "heute", "tempo", "schlange", "aufgaben", "scans", "gpu", "system"])
+        var alle = geordnet(falz == nil ? ["status", "lauf", "heute", "ersparnis", "tempo", "gpu", "system", "schlange", "aufgaben", "scans"]
+                                        : ["status", "lauf", "heute", "ersparnis", "tempo", "schlange", "aufgaben", "scans", "gpu", "system"])
         guard id != ziel, let von = alle.firstIndex(of: id), let nach = alle.firstIndex(of: ziel) else { return false }
         alle.remove(at: von)
         alle.insert(id, at: nach)
@@ -228,6 +239,7 @@ struct UebersichtAnsicht: View {
         case "status": Karte { KachelAnsicht(a: anzeige, breit: true).frame(minHeight: 110) }
         case "lauf": lauf
         case "heute": heute
+        case "ersparnis": ersparnis
         case "tempo": tempo
         case "gpu": gpu
         case "system": system
@@ -292,6 +304,40 @@ struct UebersichtAnsicht: View {
                 }.font(.footnote).foregroundStyle(Nacht.gedaempft)
             }
         }
+    }
+
+    /// Ersparnis wie auf der Webseite; das Vergleichsmodell wählt man selbst
+    @ViewBuilder private var ersparnis: some View {
+        if let e = m.status?.ersparnis?.wert, e.hatInhalt {
+            let w = e.gewaehlt(vergleichsmodell)
+            Karte {
+                HStack {
+                    Kopf("Ersparnis")
+                    Spacer()
+                    if let liste = e.vergleiche, liste.count > 1 {
+                        Picker("Vergleichsmodell", selection: Binding(get: { w.id }, set: { vergleichsmodell = $0 })) {
+                            ForEach(liste) { Text($0.modell ?? $0.id).tag($0.id) }
+                        }.pickerStyle(.menu).tint(Nacht.akzent)
+                    }
+                }
+                HStack(spacing: 0) {
+                    betrag(w.heute?.first, "heute")
+                    betrag(w.monat?.first, "diesen Monat")
+                }
+                Divider().overlay(Nacht.kartenRand)
+                Text("Gegenwert zum API-Listenpreis von Claude \(w.modell ?? "–"), Eingabe zum Cache-Preis. Mit vollem Eingabepreis: \(Self.euro(w.heute?.last)) heute, \(Self.euro(w.monat?.last)) im Monat.")
+                    .font(.footnote).foregroundStyle(Nacht.gedaempft)
+            }
+        }
+    }
+
+    private static func euro(_ w: Double?) -> String { w.map { $0.formatted(.currency(code: "EUR").locale(Locale(identifier: "de_DE"))) } ?? "–" }
+
+    private func betrag(_ wert: Double?, _ text: String) -> some View {
+        VStack(spacing: 2) {
+            Text(Self.euro(wert)).font(.system(size: 28, weight: .semibold, design: .rounded)).monospacedDigit().foregroundStyle(Nacht.ok).lineLimit(1).minimumScaleFactor(0.6)
+            Text(text).font(.caption2).foregroundStyle(Nacht.gedaempft)
+        }.frame(maxWidth: .infinity)
     }
 
     private var bereichswahl: some View {

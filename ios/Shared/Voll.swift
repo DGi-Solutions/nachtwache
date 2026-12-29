@@ -40,6 +40,7 @@ struct VollStatus: Decodable {
     var auftraegeHeute: Heute?
     var gesamt: Gesamt?
     var jetzt: Double?
+    var ersparnis: Tolerant<Ersparnis>?
 
     struct Daten: Decodable {
         var stand: String?
@@ -68,6 +69,26 @@ struct VollStatus: Decodable {
     }
     struct Heute: Decodable { var fertig: Int?, fehler: Int?, eingereiht: Int? }
     struct Gesamt: Decodable { var ein: Int?, aus: Int?, anfragen: Int?; var seit: String?; var tage: Int? }
+}
+
+/// Gegenwert der lokalen Tokens zu Claude-Listenpreisen (vom Server gerechnet), je Vergleichsmodell
+struct Ersparnis: Decodable {
+    var id: String?, modell: String?
+    var heute: [Double]?, monat: [Double]?
+    var tage: Int?
+    var vergleiche: [Wert]?
+
+    struct Wert: Decodable, Identifiable, Equatable {
+        var id: String
+        var modell: String?
+        var heute: [Double]?, monat: [Double]?
+    }
+
+    /// Die gewählte Rechnung; ohne passende Wahl (oder bei einem älteren Server) die Vorauswahl des Servers
+    func gewaehlt(_ wahl: String) -> Wert {
+        vergleiche?.first { $0.id == wahl } ?? vergleiche?.first { $0.id == id } ?? Wert(id: id ?? "", modell: modell, heute: heute, monat: monat)
+    }
+    var hatInhalt: Bool { heute?.count == 2 && monat?.count == 2 }
 }
 
 /// Optionale Sicherheitsscans (OpenHack), vom Sammler in `daten.openhack`; fehlt der Abschnitt oder hat er eine unerwartete Form, bleibt er nil

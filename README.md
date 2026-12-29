@@ -27,7 +27,7 @@ everything on `127.0.0.1`. The UI is in German. Try it without any setup: see "D
 - Diagramme mit Zeitbereich 30 min bis 7 Tage; der Verlauf wird lokal in SQLite gespeichert (8 Tage).
 - Warteschlange mit Reitern, Projektfilter, Suche, wählbarer Sortierung (nur in der Anzeige), Anheften einzelner Aufträge und Einzelansicht; wieder eingereihte Aufträge gelten nicht als Fehler.
 - Laufender Auftrag mit Zeitbalken und, wenn der Arbeiter es meldet, einem zweiten Balken mit seinem **selbst gemeldeten Fortschritt** (Prozent, ungefähre Restdauer, aktueller Schritt); Format in `docs/datenformat.md`.
-- „Ersparnis“-Rechnung: Gegenwert der lokalen Tokens zu Listenpreisen (`preise.json`), ausdrücklich keine Barersparnis.
+- „Ersparnis“-Rechnung: Gegenwert der lokalen Tokens zu Listenpreisen (`preise.json`), ausdrücklich keine Barersparnis. Das Vergleichsmodell wählt man auf der Seite und in der App selbst.
 - Menüleisten-App (Swift/AppKit) mit Kurzstatus.
 - Optional: **Sicherheitsscans mit [OpenHack](https://github.com/openhackai/OpenHack)** mitverfolgen (laufender Scan, letzte Läufe, Befunde nach Schwere) – im Dashboard, in der Menüleisten-App und in der iPhone-App; siehe unten.
 

@@ -212,7 +212,7 @@ html{font-size:clamp(16px,.75vw + 6px,30px)}
 <div id="kplD" hidden><div class="kb" role="dialog" aria-modal="true" aria-labelledby="kplT"><h2 id="kplT">iPhone koppeln</h2><div class="qr" id="kplQ" role="img" aria-label="QR-Code zum Koppeln"></div><p id="kplS">Kamera des iPhones auf den Code richten, „Nachtwache öffnen“ tippen und in der App „Koppeln“ bestätigen.</p><p class="zt" id="kplZ"></p><label class="kv"><input type="checkbox" id="kplV" checked> Aufträge, Diagramme und Warteschlange auch in der App zeigen</label><div class="kz"><button type="button" id="kplN">Neuer Code</button><button type="button" class="pri" id="kplX">Schließen</button></div></div></div><div id="kd">keine Daten</div>
 <div class="grid" id="kacheln" title="Kacheln lassen sich mit gedrückter Maustaste oder gedrücktem Finger verschieben"></div>
 <div style="text-align:right;margin:-4px 0 8px"><button class="cp" id="kReset" hidden>Kacheln in Standardreihenfolge</button></div>
-<details class="card sek" id="s-spar" open style="margin-bottom:12px"><summary>Ersparnis durch den Arbeiter</summary><div id="spar"></div></details>
+<details class="card sek" id="s-spar" open style="margin-bottom:12px"><summary>Ersparnis durch den Arbeiter</summary><div class="wtools" id="spar-wahl" hidden><label class="s" for="sparM">Vergleichen mit</label><select id="sparM"></select></div><div id="spar"></div></details>
 <div class="row"><details class="card sek" id="s-ki" open><summary>KI-Zustand</summary><div id="ki"></div></details><details class="card sek" id="s-nacht" open><summary>Nachtvorrat</summary><div id="nacht"></div></details></div>
 <details class="card sek" id="s-ws" open style="margin-bottom:12px"><summary>Warteschlange</summary><div id="wsNeu"></div><div id="ws"></div></details>
 <details class="card sek" id="s-tf" open style="margin-bottom:12px" hidden><summary>Aufgaben der Chats</summary><div id="tf"></div></details>
@@ -263,6 +263,26 @@ function kZeichnen(html){const gr=$('kacheln'),o=kLesen(),vorlage=document.creat
  gr.addEventListener('dragend',()=>{if(!kZiehe)return;kZiehe.style.opacity='';kZiehe=null;kMerken([...gr.children].map(c=>c.dataset.k));$('kReset').hidden=false});
  $('kReset').addEventListener('click',()=>{kMerken(null);location.reload()})})();
 function kachel(l,v,s,c,big){return `<div class="card${big?' big':''}"><div class="l">${esc(l)}</div><div class="v ${c||''}">${v}</div><div class="s">${s||''}</div></div>`}
+/* Ersparnis: Vergleichsmodell wählbar, Vorauswahl aus preise.json */
+let SPAR=null,SPARM=(()=>{try{return localStorage.getItem('nw.vergleich')||''}catch(e){return ''}})();
+function sparZeichnen(){
+ const liste=(SPAR&&SPAR.vergleiche)||[],wahl=liste.find(v=>v.id===SPARM)||liste.find(v=>SPAR&&v.id===SPAR.id),sel=$('sparM');
+ $('spar-wahl').hidden=liste.length<2;
+ setz(sel,liste.map(v=>`<option value="${esc(v.id)}">${esc(v.modell)}</option>`).join(''));
+ if(wahl&&sel.value!==wahl.id)sel.value=wahl.id;
+ const e=SPAR&&wahl?Object.assign({},SPAR,wahl):SPAR,eur=v=>n(v,2)+' €';
+ const teile=t=>`Ausgabetokens ${eur(t.aus)} + Eingabetokens ${eur(t.ein_cache)}<br>Eingabetokens zum vollen Preis ${eur(t.ein_voll)} → Summe ${eur(t.aus+t.ein_voll)}`;
+ const spHtml=!e||e.fehler?'<div class="s">keine Rechnung möglich'+(e&&e.fehler?' ('+esc(e.fehler)+')':'')+'</div>':
+  `<div class="s" style="color:var(--mut);margin-bottom:8px">Gegenwert zu Claude-API-Preisen (${esc(e.modell)})</div>
+  <div class="grid" style="margin:0 0 8px">
+   ${kachel('Heute (seit 0 Uhr)',eur(e.heute[0]),teile(e.teile_heute),'ok')}
+   ${kachel('Dieser Monat bisher',eur(e.monat[0]),teile(e.teile_monat)+'<br>seit '+esc(e.monat_seit.split('-').reverse().join('.'))+', '+n(e.tage)+' Tag'+(e.tage==1?'':'e')+' erfasst','ok')}
+   ${e.claude?kachel('Anteil am Claude-Verbrauch',n(e.claude.monat_pct,1)+' %','dieser Monat: '+eur(e.monat[0])+' lokal, '+eur(e.claude.monat_eur)+' Claude<br>heute '+(e.claude.heute_pct==null?'–':n(e.claude.heute_pct,1)+' %')+(e.claude.umfang?' · '+esc(e.claude.umfang):'')):kachel('Anteil am Claude-Abo ('+n(e.plan_eur)+' €/Monat)',n(e.monat[0]/e.plan_eur*100,0)+' %','bei vollem Eingabepreis '+n(e.monat[1]/e.plan_eur*100,0)+' %')}
+  </div>
+  <div class="s" style="color:var(--mut);font-size:0.75rem">Die große Zahl rechnet die Eingabetokens zum günstigen Cache-Lesepreis (realistisch, weil Agenten ihren Kontext ständig wiederholen) plus die Ausgabetokens zum vollen Preis. Zum Vergleich steht dabei, was herauskäme, wenn alle Eingabetokens voll bezahlt würden. Kurs ${n(e.kurs,3)} €/$. Der Claude-Abo ist eine Pauschale: Das ist ein Gegenwert zu Listenpreisen, keine Barersparnis, und gilt nur für Arbeit, die sonst Claude gemacht hätte. Annahmen in preise.json.</div>`;
+ setz($('spar'),spHtml);
+}
+$('sparM').addEventListener('change',ev=>{SPARM=ev.target.value;try{localStorage.setItem('nw.vergleich',SPARM)}catch(e){}sparZeichnen()});
 function line(svg,series,max){const W=600,H=120;let o='';for(const[s,c]of series){if(s.length<2)continue;const m=max||Math.max(1,...s)*1.1;
 o+=`<polyline fill="none" stroke="var(${c})" stroke-width="2" vector-effect="non-scaling-stroke" points="${s.map((y,i)=>(i/(s.length-1)*W).toFixed(1)+','+(H-Math.min(y,m)/m*H).toFixed(1)).join(' ')}"/>`}
 setz(svg,o||'<text x="10" y="60" fill="var(--mut)">noch zu wenig Verlauf</text>')}
@@ -532,17 +552,7 @@ function draw(r){
   kachel('CPU-Last',n(s.last[0],1)+' / '+n(s.kerne),`5 min ${n(s.last[1],1)} · 15 min ${n(s.last[2],1)} · Druck ${n(s.cpu_druck_pct,0)} %`,cc)+
   kachel('RAM frei',n(s.ram_frei_gib,1)+' GiB','von '+n(s.ram_gesamt_gib,1)+' GiB · Swap '+n(s.swap_belegt_gib,1)+' GiB',s.swap_belegt_gib>4?'warn':'');
  if(!kZiehe)kZeichnen(kHtml);
- const e=r.ersparnis,eur=v=>n(v,2)+' €';
- const teile=t=>`Ausgabetokens ${eur(t.aus)} + Eingabetokens ${eur(t.ein_cache)}<br>Eingabetokens zum vollen Preis ${eur(t.ein_voll)} → Summe ${eur(t.aus+t.ein_voll)}`;
- const spHtml=!e||e.fehler?'<div class="s">keine Rechnung möglich'+(e&&e.fehler?' ('+esc(e.fehler)+')':'')+'</div>':
-  `<div class="s" style="color:var(--mut);margin-bottom:8px">Gegenwert zu Claude-API-Preisen (${esc(e.modell)})</div>
-  <div class="grid" style="margin:0 0 8px">
-   ${kachel('Heute (seit 0 Uhr)',eur(e.heute[0]),teile(e.teile_heute),'ok')}
-   ${kachel('Dieser Monat bisher',eur(e.monat[0]),teile(e.teile_monat)+'<br>seit '+esc(e.monat_seit.split('-').reverse().join('.'))+', '+n(e.tage)+' Tag'+(e.tage==1?'':'e')+' erfasst','ok')}
-   ${e.claude?kachel('Anteil am Claude-Verbrauch',n(e.claude.monat_pct,1)+' %','dieser Monat: '+eur(e.monat[0])+' lokal, '+eur(e.claude.monat_eur)+' Claude<br>heute '+(e.claude.heute_pct==null?'–':n(e.claude.heute_pct,1)+' %')+(e.claude.umfang?' · '+esc(e.claude.umfang):'')):kachel('Anteil am Claude-Abo ('+n(e.plan_eur)+' €/Monat)',n(e.monat[0]/e.plan_eur*100,0)+' %','bei vollem Eingabepreis '+n(e.monat[1]/e.plan_eur*100,0)+' %')}
-  </div>
-  <div class="s" style="color:var(--mut);font-size:0.75rem">Die große Zahl rechnet die Eingabetokens zum günstigen Cache-Lesepreis (realistisch, weil Agenten ihren Kontext ständig wiederholen) plus die Ausgabetokens zum vollen Preis. Zum Vergleich steht dabei, was herauskäme, wenn alle Eingabetokens voll bezahlt würden. Kurs ${n(e.kurs,3)} €/$. Der Claude-Abo ist eine Pauschale: Das ist ein Gegenwert zu Listenpreisen, keine Barersparnis, und gilt nur für Arbeit, die sonst Claude gemacht hätte. Annahmen in preise.json.</div>`;
- setz($('spar'),spHtml);
+ SPAR=r.ersparnis;sparZeichnen();
  const dt=x=>`<span class="pill ${x==='active'?'ok':'bad'}">${esc(x)}</span>`;
  const kiHtml=`<p style="margin:0 0 8px">${k.emergency?'<b class="bad">NOTFALL</b>':'<b class="ok">kein Notfall</b>'} · aktiv ${n(k.active_generations)} · wartend ${n(k.queued_generations)}</p>
   <p style="margin:0 0 8px">${Object.entries(k).filter(([a,b])=>typeof b==='string'&&a!=='engine').map(([a,b])=>esc(a==='ollama'?'KI-Engine'+({strata:' (Strata)',ollama:' (Ollama)'}[k.engine]||''):a)+' '+dt(b)).join(' ')}</p>

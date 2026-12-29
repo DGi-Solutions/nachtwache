@@ -95,22 +95,32 @@ def claude_anteil(v, heute_eur, monat_eur, kurs):
         return None
 
 def ersparnis(d):
-    """Gegenwert der lokal erzeugten Token zu Claude-API-Preisen. Spanne: unten Eingabe zum Cache-Lesepreis, oben zum vollen Preis."""
+    """Gegenwert der lokal erzeugten Token zu Claude-API-Preisen. Spanne: unten Eingabe zum Cache-Lesepreis, oben zum vollen Preis.
+    Oben steht die Vorauswahl aus preise.json, unter „vergleiche“ dieselbe Rechnung für jedes eingetragene Modell."""
     try:
-        c = json.load(open(PREISE)); m = c["modelle"][c["modell"]]; kurs = float(c["usd_eur"])
+        c = json.load(open(PREISE)); kurs = float(c["usd_eur"]); std = c["modell"]; c["modelle"][std]
         tage = tage_laden(); heute = datum_ok(d.get("stand")) or datetime.date.today().isoformat(); monat = heute[:7]
-        def teile(ein, aus):
-            return {"aus": round(aus / 1e6 * m["aus"] * kurs, 2), "ein_cache": round(ein / 1e6 * m["cache"] * kurs, 2),
-                    "ein_voll": round(ein / 1e6 * m["ein"] * kurs, 2)}
-        h = tage.get(heute, {"ein": 0, "aus": 0}); th = teile(h["ein"], h["aus"])
+        h = tage.get(heute, {"ein": 0, "aus": 0})
         mon = [v for k, v in tage.items() if k.startswith(monat)]
-        tm = teile(sum(v["ein"] for v in mon), sum(v["aus"] for v in mon))
-        hn, ho = th["aus"] + th["ein_cache"], th["aus"] + th["ein_voll"]
-        mn, mo = tm["aus"] + tm["ein_cache"], tm["aus"] + tm["ein_voll"]
+        ein_m, aus_m = sum(v["ein"] for v in mon), sum(v["aus"] for v in mon)
         erste = min((k for k in tage if k.startswith(monat)), default=heute)
-        return {"claude": claude_anteil(d.get("claude_verbrauch"), hn, mn, kurs), "modell": m["name"], "plan_eur": c["plan_eur_pro_monat"], "kurs": kurs,
-                "heute": [round(hn, 2), round(ho, 2)], "monat": [round(mn, 2), round(mo, 2)],
-                "monat_seit": erste, "tage": len(mon), "teile_heute": th, "teile_monat": tm}
+        def rechnen(kennung, m):
+            def teile(ein, aus):
+                return {"aus": round(aus / 1e6 * m["aus"] * kurs, 2), "ein_cache": round(ein / 1e6 * m["cache"] * kurs, 2),
+                        "ein_voll": round(ein / 1e6 * m["ein"] * kurs, 2)}
+            th, tm = teile(h["ein"], h["aus"]), teile(ein_m, aus_m)
+            hn, ho = th["aus"] + th["ein_cache"], th["aus"] + th["ein_voll"]
+            mn, mo = tm["aus"] + tm["ein_cache"], tm["aus"] + tm["ein_voll"]
+            return {"id": kennung, "modell": m["name"], "claude": claude_anteil(d.get("claude_verbrauch"), hn, mn, kurs),
+                    "heute": [round(hn, 2), round(ho, 2)], "monat": [round(mn, 2), round(mo, 2)], "teile_heute": th, "teile_monat": tm}
+        alle = []
+        for kennung, m in c["modelle"].items():
+            try:
+                alle.append(rechnen(kennung, m))
+            except (KeyError, TypeError, ValueError):
+                if kennung == std: raise
+        wahl = next(x for x in alle if x["id"] == std)
+        return dict(wahl, plan_eur=c["plan_eur_pro_monat"], kurs=kurs, monat_seit=erste, tage=len(mon), vergleiche=alle)
     except Exception as e:
         return {"fehler": str(e)[:100]}
 
