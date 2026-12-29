@@ -1,4 +1,4 @@
-import os, sys, tempfile, unittest
+import json, os, sys, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("NACHTWACHE_CONFIG", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "demo", "config.demo.json"))
 import server
@@ -18,5 +18,26 @@ class ClaudeAnteil(unittest.TestCase):
 
     def test_ersparnis_ohne_feld(self):
         self.assertIsNone(server.ersparnis({})["claude"])
+
+    def test_vergleich_je_modell(self):
+        preise = json.load(open(server.PREISE))
+        e = server.ersparnis({})
+        self.assertEqual([v["id"] for v in e["vergleiche"]], list(preise["modelle"]))
+        self.assertEqual(e["id"], preise["modell"])
+        vor = next(v for v in e["vergleiche"] if v["id"] == e["id"])
+        for feld in ("modell", "heute", "monat", "teile_heute", "teile_monat"):
+            self.assertEqual(e[feld], vor[feld], feld)
+
+    def test_vergleich_unbrauchbarer_eintrag(self):
+        preise = json.load(open(server.PREISE)); preise["modelle"]["kaputt"] = {"name": "Kaputt"}
+        with tempfile.TemporaryDirectory() as d:
+            alt = server.PREISE; server.PREISE = os.path.join(d, "preise.json")
+            try:
+                json.dump(preise, open(server.PREISE, "w"))
+                self.assertNotIn("kaputt", [v["id"] for v in server.ersparnis({})["vergleiche"]])
+                preise["modell"] = "kaputt"; json.dump(preise, open(server.PREISE, "w"))
+                self.assertIn("fehler", server.ersparnis({}))
+            finally:
+                server.PREISE = alt
 
 if __name__ == "__main__": unittest.main()
