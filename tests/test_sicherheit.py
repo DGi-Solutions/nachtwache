@@ -117,6 +117,7 @@ class Sicherheit(unittest.TestCase):
             "w20260101-000000-000005": "viel",                                                              # kein Objekt
             "w20260101-000000-000006": {"pct": float("nan")},                                               # NaN
             "w20260101-000000-000007": {"pct": -20, "rest_s": 1e12},                                        # negativ / absurd
+            "w20260101-000000-000009": {"pct": None, "schritt": "Liest Dateien"},                           # nur der Schritt
         }
         for i, f in faelle.items():
             json.dump({"id": i, "text": "Ziel: T", "fortschritt": f}, open(os.path.join(q, "laeuft", i + ".json"), "w"))
@@ -129,6 +130,7 @@ class Sicherheit(unittest.TestCase):
         self.assertEqual((z["pct"], len(z["schritt"]), z["rest_s"], z["stand"]), (100, 120, None, None))
         for i in ("3", "4", "5", "6"): self.assertIsNone(f["w20260101-000000-00000" + i], i)
         z = f["w20260101-000000-000007"]; self.assertEqual((z["pct"], z["rest_s"]), (0, None))
+        self.assertEqual((f["w20260101-000000-000009"]["pct"], f["w20260101-000000-000009"]["schritt"]), (None, "Liest Dateien"))
         self.assertIsNone(f["w20260101-000000-000008"])     # nur laufende Aufträge tragen den Fortschritt
 
     def test_altlasten_in_tageswerten_werden_gefiltert(self):

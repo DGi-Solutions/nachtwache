@@ -15,6 +15,7 @@ import datetime, glob, json, os, re, stat, time
 
 SCHWEREN = ('critical', 'high', 'medium', 'low', 'info')
 MAX_DATEI = 32 * 1024 * 1024        # größere Dateien werden übersprungen
+MAX_SCANS = 400                     # so viele Ergebnisdateien werden höchstens betrachtet, neueste zuerst
 HAENGT_NACH_S = 45 * 60             # ohne Ende, ohne Sperrdatei und so lange unverändert: gilt als unterbrochen
 _CACHE = {}                         # Pfad -> ((mtime_ns, size), Zusammenfassung)
 
@@ -137,10 +138,13 @@ def _zusammenfassen(j, pfad, mtime, jetzt):
     return d
 
 
-def lesen(ordner, anzahl=5):
-    """Abschnitt 'openhack' für status.json: {'laufend': [...], 'letzte': [...]} (neueste zuerst)."""
+def lesen(ordner, anzahl=40):
+    """Abschnitt 'openhack' für status.json: {'laufend': [...], 'letzte': [...]} (neueste zuerst).
+
+    'letzte' enthält je Ziel (Projekt) nur den neuesten beendeten Lauf, höchstens 'anzahl' Ziele. So bleibt eine Nacht mit vielen
+    Zielen vollständig sichtbar, und wiederholte Läufe eines Ziels verdrängen die anderen nicht."""
     jetzt = time.time()
-    laufend, fertig = [], []
+    laufend, fertig, ziele = [], [], set()
     dateien = []
     for p in _scan_dateien(ordner):
         try:
@@ -150,7 +154,9 @@ def lesen(ordner, anzahl=5):
         if st.st_size <= MAX_DATEI:
             dateien.append((st.st_mtime, st.st_mtime_ns, st.st_size, p))
     dateien.sort(reverse=True)
-    for mtime, mtime_ns, groesse, p in dateien[:max(anzahl, 1) + 5]:
+    for mtime, mtime_ns, groesse, p in dateien[:MAX_SCANS]:
+        if len(fertig) >= max(anzahl, 1):
+            break
         schluessel = (mtime_ns, groesse)
         alt = _CACHE.get(p)
         if alt and alt[0] == schluessel and alt[1]['zustand'] != 'laeuft':
@@ -169,6 +175,10 @@ def lesen(ordner, anzahl=5):
                     d = {k: v for k, v in d.items() if k != 'letztes_ereignis'}
                     d['zustand'] = 'haengt'
             _CACHE[p] = (schluessel, d)
-        (laufend if d['zustand'] == 'laeuft' else fertig).append(d)
+        if d['zustand'] == 'laeuft':
+            laufend.append(d)
+        elif d['projekt'] not in ziele:
+            ziele.add(d['projekt'])
+            fertig.append(d)
     return {'stand': datetime.datetime.now().astimezone().isoformat(timespec='seconds'),
             'laufend': laufend, 'letzte': fertig[:anzahl]}

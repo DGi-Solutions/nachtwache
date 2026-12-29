@@ -34,7 +34,8 @@ struct Lieferant: TimelineProvider {
     }
 
     static var muster: Anzeige {
-        var m = Meldung(); m.arbeiter = "Clawbot"; m.zustand = "arbeitet"; m.laeuft = 1; m.laeuftMin = 42; m.wartend = 52; m.fertig = 23; m.fehler = 1; m.tokS = 21; m.gpuPct = 100; m.gpuC = 69
+        var m = Meldung(); m.arbeiter = "Clawbot"; m.zustand = "arbeitet"; m.laeuft = 1; m.laeuftMin = 12; m.wartend = 52; m.fertig = 23; m.fehler = 1; m.tokS = 21; m.gpuPct = 100; m.gpuC = 69
+        m.voll = true; m.lauf = Lauf(projekt: "projekt-a", ziel: "Lint-Warnungen im Modul auswerten", laeuftS: 720, fristS: 1800, pct: 40, schritt: "Schritt 2 von 6: Code lesen", restS: nil)
         return Anzeige.von(stand: Stand(meldung: m, abgerufen: Date()), fehler: nil, konfiguration: Konfiguration())
     }
 }
@@ -81,7 +82,39 @@ struct NachtwacheWidget: Widget {
     }
 }
 
+struct AuftragWidgetAnsicht: View {
+    @Environment(\.widgetFamily) private var familie
+    let e: Eintrag
+
+    var body: some View {
+        Group {
+            if familie == .accessoryRectangular { AuftragRechteck(a: e.anzeige).widgetAccentable() }
+            else { AuftragKachel(a: e.anzeige, breit: familie == .systemMedium) }
+        }
+        .containerBackground(for: .widget) {
+            if familie == .accessoryRectangular { Rectangle().fill(.fill.tertiary) } else { WidgetFond() }
+        }
+    }
+}
+
+/// Eigene Kachel für den laufenden Auftrag
+struct AuftragWidget: Widget {
+    let kind = "NachtwacheAuftrag"
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: kind, provider: Lieferant()) { e in
+            AuftragWidgetAnsicht(e: e)
+                .widgetURL(URL(string: "nachtwache://status"))
+        }
+        .configurationDisplayName("Läuft jetzt")
+        .description("Der Auftrag, an dem Ihr Arbeiter gerade sitzt, mit Zeit und gemeldetem Fortschritt.")
+        .supportedFamilies([.accessoryRectangular, .systemSmall, .systemMedium])
+    }
+}
+
 @main
 struct NachtwacheWidgets: WidgetBundle {
-    var body: some Widget { NachtwacheWidget() }
+    var body: some Widget {
+        NachtwacheWidget()
+        AuftragWidget()
+    }
 }

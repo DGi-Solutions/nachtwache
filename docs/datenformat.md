@@ -10,14 +10,16 @@ Zeiten sind ISO-8601 mit Zeitzone. Ein vollständiges Beispiel erzeugt `python3 
 | Feld | Inhalt |
 |---|---|
 | `stand` | Zeitpunkt der Datei |
-| `ki` | `active_generations`, `queued_generations`, `emergency` (bool), `modell` (Liste aus `name`, `kontext`); weitere Textfelder (z. B. `ollama: "active"`) erscheinen als Status-Plaketten |
-| `tokens` | `live_aus_tok_s`, `kontext_token`, `letzte_ein` / `letzte_aus` (je `token`, `tok_s`, `zeit`), `heute_ein`, `heute_aus`, `heute_anfragen` (wachsen über den Tag) |
-| `gpu` | `temp_c`, `auslastung_pct`, `vram_mib`, `vram_gesamt_mib`, `leistung_w`, `takt_mhz`, `luefter_pct` |
-| `system` | `last` (Liste: 1/5/15 min), `kerne`, `cpu_druck_pct`, `ram_frei_gib`, `ram_gesamt_gib`, `swap_belegt_gib` |
+| `ki` | `active_generations`, `queued_generations`, `emergency` (bool), `modell` (Liste aus `name`, `kontext`); weitere Textfelder (z. B. `ollama: "active"`) erscheinen als Status-Plaketten. `ollama` heißt „die gewählte KI-Engine läuft“ und wird als „KI-Engine“ angezeigt; das optionale `engine` (`"ollama"` oder `"strata"`) ergänzt den Namen |
+| `tokens` | `live_aus_tok_s`, `kontext_token`, `letzte_ein` / `letzte_aus` (je `token`, `tok_s`, `zeit`), `heute_ein`, `heute_aus`, `heute_anfragen` (wachsen über den Tag). Meldet die Engine das Tempo erst am Ende einer Antwort, darf `live_aus_tok_s` währenddessen 0 sein: Bei `active_generations` > 0 zeigt die Anzeige dann „arbeitet“ |
+| `gpu` | `temp_c`, `auslastung_pct`, `vram_mib`, `vram_gesamt_mib`, `leistung_w`, `takt_mhz`, `luefter_pct`; optional zur Karte selbst: `name`, `treiber`, `leistung_max_w`, `takt_max_mhz`, `speichertakt_max_mhz`, `pcie_gen`, `pcie_breite`, `kerne` (Apple) |
+| `system` | `last` (Liste: 1/5/15 min), `kerne`, optional `cpu_modell` und `ram_takt_mts` (Speichertakt in MT/s), `cpu_druck_pct`, `ram_frei_gib`, `ram_gesamt_gib`, `swap_belegt_gib` |
 | `nas_luefter` | optional: `stufe`, `sys_rpm` (Systemlüfter; ältere Quellen liefern ihn als `rpm`), `cpu_rpm` (Prozessorlüfter, optional; `null` = noch nicht geliefert), `cpu_c` (Prozessortemperatur, optional), `grund`, `system_c`, `nvme_c`, `hdd_c`, `stand` |
 | `warteschlange` | `pausiert`, `laeuft` (Liste), `wartend` (Zahl), `wartend_liste` (Reihenfolge der Tagesaufträge), `heute_fertig`, `heute_fehler`, `heute_zurueckgestellt`, `letzte`, `projekte` (je Projekt-Key: `wartend`, `laeuft`, `heute_fertig`, `heute_fehler`, `heute_zurueckgestellt`) |
 | `nacht` | Freitext zur Nachtplanung |
 | `openhack` | optional, nur mit `sammler.py --openhack`: laufende und letzte Sicherheitsscans, siehe [unten](#openhack-optional) |
+| `tafel` | optional: Aufgabentafel, `karten` (Liste mit `nr`, `spalte` (`Offen`, `Arbeit`, `Wartet`, `Fertig`), `fuer`, `titel`, `ziel`, `abnahme`, `stand`, `schritt`, `geaendert`) und `fehler`. Ohne Karten bleibt der Abschnitt ausgeblendet |
+| `claude_verbrauch` | optional: Claude-Verbrauch zu Listenpreisen in US-Dollar, `usd_heute`, `usd_monat`, `umfang` (kurzer Hinweis, was gezählt ist). Fehlt das Feld, vergleicht die dritte Ersparnis-Kachel wie bisher mit dem Abopreis |
 | `verlauf` | Liste von Messpunkten `{t (Unix-Sekunden), ein_tok_s, aus_tok_s, gpu_c, gpu_pct, gpu_luefter, last, cpu_druck}`, etwa alle 12 s, die letzten ca. 2 Stunden |
 
 Einträge in `laeuft`, `wartend_liste` und `letzte`: `id`, `von`, `projekt`, `modus`, `ziel`, `frist_s`, `gestartet`, `fertig`,
@@ -27,7 +29,7 @@ Einträge in `laeuft`, `wartend_liste` und `letzte`: `id`, `von`, `projekt`, `mo
 ### `openhack` (optional)
 
 Vom Sammler aus den Ergebnisdateien von [OpenHack](https://github.com/openhackai/OpenHack) zusammengefasst
-(`.openhack/projects/*/scans/*.json`, nur lesend):
+(`.openhack/projects/*/scans/*.json`, nur lesend). `letzte` enthält je Ziel (`projekt`) nur den neuesten beendeten Lauf, höchstens 40 Ziele:
 
 ```json
 "openhack": {
@@ -70,7 +72,7 @@ die `id` hat die Form `wJJJJMMTT-HHMMSS-xxxxxx` (sechs Hexziffern).
 | `modus`, `repo`, `frist` (Sekunden), `erstellt`, `gestartet`, `fertig`, `dauer_s`, `versuch`, `wiederholt` | Metadaten |
 | `text` | Auftragstext; eine Zeile `Ziel: …` dient als Titel |
 | `antwort` | Ergebnis des Arbeiters |
-| `fortschritt` | Optional, nur im Ordner `laeuft/`: vom Arbeiter selbst gemeldeter Stand `{"pct": 35, "schritt": "Entwurf geschrieben", "rest_s": 900, "stand": "2026-12-15T14:31:00+01:00"}`. `pct` ganze Zahl 0–100, `schritt` Text (max. 120 Zeichen), `rest_s` geschätzte Restdauer in Sekunden oder `null`, `stand` Zeitpunkt der Meldung mit Zeitzone. Alle Felder sind optional; ungültige Werte werden verworfen. Das Dashboard zeigt sie unter dem Zeitbalken (ab 10 Minuten ohne neue Meldung als „veraltet“ markiert). Der Arbeiter sollte atomar schreiben (temporäre Datei, dann umbenennen) |
+| `fortschritt` | Optional, nur im Ordner `laeuft/`: vom Arbeiter selbst gemeldeter Stand `pct` darf `null` sein, wenn nur der Schritt bekannt ist. Optional `schritt_seit` (ISO 8601): seit wann der Schritt unverändert ist. `{"pct": 35, "schritt": "Entwurf geschrieben", "rest_s": 900, "stand": "2026-12-15T14:31:00+01:00"}`. `pct` ganze Zahl 0–100, `schritt` Text (max. 120 Zeichen), `rest_s` geschätzte Restdauer in Sekunden oder `null`, `stand` Zeitpunkt der Meldung mit Zeitzone. Alle Felder sind optional; ungültige Werte werden verworfen. Das Dashboard zeigt sie unter dem Zeitbalken (ab 10 Minuten ohne neue Meldung als „veraltet“ markiert). Der Arbeiter sollte atomar schreiben (temporäre Datei, dann umbenennen) |
 | `rc` | 0 = fertig; `-15` = abgebrochen (Frist oder Stopp); jeder andere Wert = Fehler |
 
 Zuordnung der Kategorien: `laeuft/` → läuft; `neu/` → wartend (oder Nacht); `fertig/` mit `rc` 0 → fertig, sonst Fehler.

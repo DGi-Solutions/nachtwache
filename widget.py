@@ -1,7 +1,7 @@
 """Schlanke Zustandsmeldung für Widgets (iPhone-Sperrbildschirm, Uhr, Küchenanzeige).
 
-Bewusst nur Zahlen und ein Zustandswort: keine Auftragstexte, Projektnamen, Pfade oder Hostnamen. Wer den Endpunkt
-einschaltet, gibt also nur preis, ob der Arbeiter arbeitet und wie viel ansteht.
+Ohne Vollansicht nur Zahlen und ein Zustandswort: keine Auftragstexte, Projektnamen, Pfade oder Hostnamen. Erst mit
+widget.voll (die Freigabe, mit der die App ohnehin Aufträge zeigt) kommt der laufende Auftrag dazu (Funktion lauf).
 """
 import time
 
@@ -44,6 +44,34 @@ def zustand(daten, fehler, alter_s):
     if laeuft > 0 or (_ganz(ki.get("active_generations")) or 0) > 0:
         return "arbeitet"
     return "steht" if wartend > 0 else "bereit"
+
+
+def _text(v, n):
+    t = " ".join(str(v).split()) if isinstance(v, str) else ""
+    return t[:n] or None
+
+
+def lauf(daten, fortschritte=None):
+    """Der erste laufende Auftrag für die Kachel „Läuft jetzt“ oder None. Nur aufrufen, wenn die Vollansicht freigegeben ist.
+    fortschritte: {Kennung: selbst gemeldeter Fortschritt} aus der Auftragsliste."""
+    w = daten.get("warteschlange") if isinstance(daten, dict) and isinstance(daten.get("warteschlange"), dict) else {}
+    alle = [a for a in w.get("laeuft") or [] if isinstance(a, dict)] if isinstance(w.get("laeuft"), list) else []
+    if not alle:
+        return None
+    a = alle[0]
+    f = (fortschritte or {}).get(a.get("id")) if isinstance(a.get("id"), str) else None
+    f = f if isinstance(f, dict) else (a.get("fortschritt") if isinstance(a.get("fortschritt"), dict) else {})
+    von = a.get("von") if isinstance(a.get("von"), str) else ""
+    return {
+        "projekt": _text(a.get("projekt"), 60) or _text(von.split("/")[-1], 60),
+        "ziel": _text(a.get("ziel"), 160) or "Auftrag ohne Titel",
+        "laeuft_s": _ganz(a.get("laeuft_s")),
+        "frist_s": _ganz(a.get("frist_s")) or None,
+        "pct": None if f.get("pct") is None or isinstance(f.get("pct"), bool) else _ganz(_zahl(f.get("pct"), 0, 100)),
+        "schritt": _text(f.get("schritt"), 120),
+        "rest_s": None if f.get("rest_s") is None else _ganz(f.get("rest_s")),
+        "schritt_seit": _text(f.get("schritt_seit"), 40),
+    }
 
 
 def bauen(st, heute, arbeiter, jetzt=None):

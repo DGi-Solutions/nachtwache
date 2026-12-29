@@ -9,8 +9,10 @@ struct VollAuftrag: Decodable, Identifiable, Equatable {
     var rc: Int?, versuch: Int?
     var dauerS: Double?
     var erstellt: String?, gestartet: String?, fertig: String?
+    var modus: String?
+    var laeuftS: Double?, fristS: Double?
     var fortschritt: Fortschritt?
-    struct Fortschritt: Decodable, Equatable { var pct: Double?, restS: Double?; var schritt: String? }
+    struct Fortschritt: Decodable, Equatable { var pct: Double?, restS: Double?; var schritt: String?, stand: String?, schrittSeit: String? }
 }
 
 struct VollDetail: Decodable, Equatable {
@@ -48,12 +50,14 @@ struct VollStatus: Decodable {
         var warteschlange: Schlange?
         var verlauf: [VollPunkt]?
         var openhack: Tolerant<OpenHack>?
+        var tafel: Tolerant<Tafel>?
     }
     struct KI: Decodable { var activeGenerations: Int?, queuedGenerations: Int?; var emergency: Bool?; var modell: [Modell]?; var worker: String?, ollama: String?, proxy: String? }
     struct Modell: Decodable, Equatable { var name: String?; var kontext: Int? }
     struct Tokens: Decodable { var liveAusTokS: Double?; var kontextToken: Int?; var heuteEin: Int?, heuteAus: Int?, heuteAnfragen: Int? }
-    struct GPU: Decodable { var tempC: Double?, auslastungPct: Double?, vramMib: Double?, vramGesamtMib: Double?, leistungW: Double?, taktMhz: Double?, luefterPct: Double? }
-    struct System: Decodable { var kerne: Int?; var cpuDruckPct: Double?, ramFreiGib: Double?, ramGesamtGib: Double?, swapBelegtGib: Double? }
+    struct GPU: Decodable { var tempC: Double?, auslastungPct: Double?, vramMib: Double?, vramGesamtMib: Double?, leistungW: Double?, taktMhz: Double?, luefterPct: Double?
+        var name: String?, treiber: String?; var leistungMaxW: Int?, taktMaxMhz: Int?, speichertaktMaxMhz: Int?, pcieGen: Int?, pcieBreite: Int?, kerne: Int? }
+    struct System: Decodable { var kerne: Int?; var cpuModell: String?; var ramTaktMts: Int?; var cpuDruckPct: Double?, ramFreiGib: Double?, ramGesamtGib: Double?, swapBelegtGib: Double? }
     struct Schlange: Decodable {
         var pausiert: Bool?
         var laeuft: [VollAuftrag]?
@@ -95,6 +99,17 @@ struct OpenHack: Decodable {
 
     /// Zeigt die Karte nur, wenn es etwas zu zeigen gibt (keine leere Karte)
     var hatInhalt: Bool { !((laufend ?? []).isEmpty && (letzte ?? []).isEmpty && (fehler ?? "").isEmpty) }
+}
+
+/// Optionale Aufgabentafel, vom Sammler in `daten.tafel`; wie bei den Scans bleibt der Rest lesbar, wenn sie fehlt oder unerwartet aussieht.
+struct Tafel: Decodable {
+    var karten: [AufgabenKarte]?
+    var fehler: String?
+    var hatInhalt: Bool { !((karten ?? []).isEmpty && (fehler ?? "").isEmpty) }
+}
+struct AufgabenKarte: Decodable {
+    var nr: Int?
+    var spalte: String?, fuer: String?, titel: String?, ziel: String?, abnahme: String?, stand: String?, schritt: String?, geaendert: String?
 }
 
 enum VollAbruf {

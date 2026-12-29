@@ -110,13 +110,44 @@ def lauf(*cmd, timeout=10):
     return subprocess.run(list(cmd), capture_output=True, text=True, timeout=timeout).stdout
 
 
+def gpu_daten_nvidia():
+    """Feste Angaben zur Karte. Eigene Abfrage, damit ein unbekanntes Feld die Messwerte nicht mitreißt."""
+    try:
+        o = lauf('nvidia-smi', '--query-gpu=name,driver_version,power.limit,clocks.max.sm,clocks.max.memory,'
+                 'pcie.link.gen.max,pcie.link.width.current', '--format=csv,noheader,nounits').strip().splitlines()[0]
+        name, treiber, watt, takt, speichertakt, gen, breite = [x.strip() for x in o.split(', ')]
+    except Exception:
+        return {}
+
+    def zahl(x):
+        try:
+            return int(float(x))
+        except ValueError:
+            return None
+    d = {'name': name, 'treiber': treiber, 'leistung_max_w': zahl(watt), 'takt_max_mhz': zahl(takt),
+         'speichertakt_max_mhz': zahl(speichertakt), 'pcie_gen': zahl(gen), 'pcie_breite': zahl(breite)}
+    return {k: v for k, v in d.items() if v not in (None, '', '[N/A]', '[Not Supported]')}
+
+
+def gpu_daten_mac():
+    d = {}
+    try:
+        d['name'] = lauf('sysctl', '-n', 'machdep.cpu.brand_string').strip()
+        m = re.search(r'"gpu-core-count"\s*=\s*(\d+)', lauf('ioreg', '-r', '-d', '1', '-c', 'IOAccelerator'))
+        if m:
+            d['kerne'] = int(m.group(1))
+    except Exception:
+        pass
+    return d
+
+
 def gpu():
     if shutil.which('nvidia-smi'):
         try:
             o = lauf('nvidia-smi', '--query-gpu=temperature.gpu,utilization.gpu,memory.used,memory.total,power.draw,clocks.sm,fan.speed',
                      '--format=csv,noheader,nounits').strip().splitlines()[0].split(', ')
             zahl = lambda x, f=int: f(x) if x.strip().replace('.', '', 1).isdigit() else None
-            return {'temp_c': zahl(o[0]), 'auslastung_pct': zahl(o[1]), 'vram_mib': zahl(o[2]), 'vram_gesamt_mib': zahl(o[3]),
+            return {**gpu_daten_nvidia(), 'temp_c': zahl(o[0]), 'auslastung_pct': zahl(o[1]), 'vram_mib': zahl(o[2]), 'vram_gesamt_mib': zahl(o[3]),
                     'leistung_w': zahl(o[4], lambda x: round(float(x), 1)), 'takt_mhz': zahl(o[5]), 'luefter_pct': zahl(o[6])}
         except Exception as e:
             return {'fehler': str(e)[:80]}
@@ -127,7 +158,7 @@ def gpu():
             u = re.search(r'"Device Utilization %"=(\d+)', t)
             m = re.search(r'"In use system memory"=(\d+)', t)
             ges = int(lauf('sysctl', '-n', 'hw.memsize').strip() or 0)
-            return {'temp_c': None, 'auslastung_pct': int(u.group(1)) if u else None,
+            return {**gpu_daten_mac(), 'temp_c': None, 'auslastung_pct': int(u.group(1)) if u else None,
                     'vram_mib': int(m.group(1)) // 2**20 if m else None, 'vram_gesamt_mib': ges // 2**20 or None,
                     'leistung_w': None, 'takt_mhz': None, 'luefter_pct': None}
         except Exception as e:
@@ -135,9 +166,34 @@ def gpu():
     return {'fehler': 'keine unterstützte Grafikkarte gefunden'}
 
 
+def cpu_modell():
+    """Name des Prozessors, sonst None."""
+    try:
+        if os.path.exists('/proc/cpuinfo'):
+            m = re.search(r'^model name\s*:\s*(.+)$', open('/proc/cpuinfo').read(), re.M)
+            return m.group(1).strip() if m else None
+        if MAC:
+            return lauf('sysctl', '-n', 'machdep.cpu.brand_string').strip() or None
+    except Exception:
+        pass
+    return None
+
+
+def ram_takt():
+    """Eingestellter Speichertakt in MT/s (Linux mit udev, ohne Root), sonst None."""
+    if not os.path.exists('/sys/devices/virtual/dmi/id'):
+        return None
+    try:
+        t = lauf('udevadm', 'info', '-q', 'property', '-p', '/devices/virtual/dmi/id')
+        werte = [int(x) for x in re.findall(r'^MEMORY_DEVICE_\d+_CONFIGURED_SPEED_MTS=(\d+)$', t, re.M) if int(x) > 0]
+        return min(werte) if werte else None
+    except Exception:
+        return None
+
+
 def system():
     last = [round(x, 2) for x in os.getloadavg()]
-    d = {'last': last, 'kerne': os.cpu_count(), 'cpu_druck_pct': None, 'ram_frei_gib': None, 'ram_gesamt_gib': None, 'swap_belegt_gib': None}
+    d = {'last': last, 'kerne': os.cpu_count(), 'cpu_modell': cpu_modell(), 'ram_takt_mts': ram_takt(), 'cpu_druck_pct': None, 'ram_frei_gib': None, 'ram_gesamt_gib': None, 'swap_belegt_gib': None}
     try:
         if os.path.exists('/proc/meminfo'):
             mi = {k: int(v.split()[0]) for k, v in (l.split(':', 1) for l in open('/proc/meminfo'))}

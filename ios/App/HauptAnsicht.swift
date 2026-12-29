@@ -103,6 +103,9 @@ struct HauptAnsicht: View {
                     Text("Der Name erscheint im Widget, z. B. für Clawbot oder Hermes. „Veraltet“ warnt, wenn das Telefon den Server so lange nicht erreicht hat.")
                 }
                 Section {
+                    Button("Kacheln in Standardreihenfolge") { UserDefaults.standard.removeObject(forKey: "kachelFolge") }
+                } footer: { Text("Kacheln in der Übersicht verschieben: gedrückt halten und auf eine andere Kachel ziehen.") }
+                Section {
                     if voll.demo { Button("Demo beenden", role: .destructive) { voll.demo = false; reiter = 0 } }
                     else { Button("Demo ansehen (ohne Server)") { voll.demoLaden(); reiter = 0 } }
                 } footer: { Text("Zeigt die Ansichten mit Beispieldaten, ohne dass ein Server eingerichtet sein muss.") }

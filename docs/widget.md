@@ -3,7 +3,7 @@
 Nachtwache kann einen kleinen Lese-Endpunkt anbieten, den die iOS-App und ihre Widgets abfragen. **Standardmäßig ist er aus.**
 
 ## Was er preisgibt
-`GET /api/widget` (die Widgets) liefert nur Zahlen und ein Zustandswort, keine Auftragstexte, Projektnamen, Pfade oder Hostnamen:
+`GET /api/widget` (die Widgets) liefert ohne Vollansicht nur Zahlen und ein Zustandswort, keine Auftragstexte, Projektnamen, Pfade oder Hostnamen:
 
 ```json
 {"v":1,"arbeiter":"Arbeiter","zustand":"arbeitet","laeuft":1,"laeuft_min":42,"wartend":52,
@@ -14,6 +14,8 @@ Nachtwache kann einen kleinen Lese-Endpunkt anbieten, den die iOS-App und ihre W
 `zustand`: `arbeitet` · `bereit` (nichts zu tun) · `steht` (nichts läuft, es wartet aber etwas: bei Dauer hängt der Arbeiter) ·
 `pausiert` · `notfall` · `gestoert` (die Quelle liefert seit über 90 s nichts Neues) · `keine_daten`.
 `arbeiter` ist der Anzeigename aus `config.json` (z. B. „Clawbot“ oder „Hermes“).
+
+**Laufender Auftrag:** Ist die Vollansicht freigegeben (`"voll": true`, siehe unten), enthält die Antwort zusätzlich `lauf` für das Widget „Läuft jetzt“: `null` oder `{"projekt", "ziel", "laeuft_s", "frist_s", "pct", "schritt", "rest_s", "schritt_seit"}`. `ziel` ist auf 160 Zeichen gekürzt; `pct` und `schritt` sind nur gesetzt, wenn der Arbeiter sie selbst meldet. Auf dem gesperrten iPhone blendet iOS diese Texte aus, wenn Sie dort keinen Zugriff auf Daten erlauben.
 
 ## Vollansicht in der App (`/api/app/…`)
 Zusätzlich zu den Widget-Zahlen kann die iPhone-App dieselben Daten wie die Nachtwache-Seite zeigen: `/api/app/status`, `/api/app/auftraege`, `/api/app/verlauf?bereich=2h` und `/api/app/auftrag?id=…` (Diagramme, Warteschlange, Aufträge samt Auftragstext und Antwort). Das ist mehr als die Widget-Zahlen und daher eine eigene Freigabe:

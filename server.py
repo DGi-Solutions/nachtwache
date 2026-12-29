@@ -83,6 +83,17 @@ def tage_merken(d):
     except Exception:
         pass
 
+def claude_anteil(v, heute_eur, monat_eur, kurs):
+    """Anteil des lokalen Arbeiters an „lokal + Claude“, beides zu Listenpreisen. v: optionales Feld claude_verbrauch der Statusdatei."""
+    try:
+        h, m = float(v["usd_heute"]) * kurs, float(v["usd_monat"]) * kurs
+        if not (0 <= h < 1e9 and 0 < m < 1e9): return None
+        return {"heute_eur": round(h, 2), "monat_eur": round(m, 2), "umfang": str(v.get("umfang") or "")[:60],
+                "heute_pct": round(100 * heute_eur / (heute_eur + h), 1) if heute_eur + h > 0 else None,
+                "monat_pct": round(100 * monat_eur / (monat_eur + m), 1)}
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return None
+
 def ersparnis(d):
     """Gegenwert der lokal erzeugten Token zu Claude-API-Preisen. Spanne: unten Eingabe zum Cache-Lesepreis, oben zum vollen Preis."""
     try:
@@ -97,7 +108,7 @@ def ersparnis(d):
         hn, ho = th["aus"] + th["ein_cache"], th["aus"] + th["ein_voll"]
         mn, mo = tm["aus"] + tm["ein_cache"], tm["aus"] + tm["ein_voll"]
         erste = min((k for k in tage if k.startswith(monat)), default=heute)
-        return {"modell": m["name"], "plan_eur": c["plan_eur_pro_monat"], "kurs": kurs,
+        return {"claude": claude_anteil(d.get("claude_verbrauch"), hn, mn, kurs), "modell": m["name"], "plan_eur": c["plan_eur_pro_monat"], "kurs": kurs,
                 "heute": [round(hn, 2), round(ho, 2)], "monat": [round(mn, 2), round(mo, 2)],
                 "monat_seit": erste, "tage": len(mon), "teile_heute": th, "teile_monat": tm}
     except Exception as e:
@@ -109,7 +120,9 @@ def antwort_fuer(pfad, voller_pfad):
     if pfad == "/status":
         with lock:
             st = dict(state)
-        if st["daten"]: st["ersparnis"] = ersparnis(st["daten"])
+        if st["daten"]:
+            st["daten"] = verlauf.bereinigt(st["daten"])
+            st["ersparnis"] = ersparnis(st["daten"])
         st["auftraege_heute"] = auftraege.zaehler_heute()
         tg = tage_laden()
         st["gesamt"] = {"ein": sum(v["ein"] for v in tg.values()), "aus": sum(v["aus"] for v in tg.values()),
@@ -330,12 +343,15 @@ class H(http.server.BaseHTTPRequestHandler):
         return True
 
     def _widget(self):
-        """Lese-Endpunkt für Widgets: nur mit Zugriffsschlüssel, sonst 404 (aus) oder 401. Nur Zahlen und ein Zustandswort."""
+        """Lese-Endpunkt für Widgets: nur mit Zugriffsschlüssel, sonst 404 (aus) oder 401. Zahlen und ein Zustandswort;
+        nur mit freigegebener Vollansicht (widget.voll) zusätzlich der laufende Auftrag."""
         if not self._schluessel_ok(): return
         with lock:
             st = dict(state)
         antwort = widget.bauen(st, auftraege.zaehler_heute(), konfig.CFG.get("arbeiter"))
         antwort["voll"] = bool(konfig.WIDGET_VOLL)
+        if konfig.WIDGET_VOLL:
+            antwort["lauf"] = widget.lauf(st.get("daten"), auftraege.fortschritt_laufend())
         self._json(200, antwort)
 
     def _app(self, pfad):

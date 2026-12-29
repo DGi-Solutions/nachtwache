@@ -114,6 +114,9 @@ final class App: NSObject, NSApplicationDelegate {
         let s = d["system"] as? [String: Any] ?? [:], ki = d["ki"] as? [String: Any] ?? [:]
         let w = d["warteschlange"] as? [String: Any] ?? [:]
         let aus = (t["live_aus_tok_s"] as? Double) ?? 0
+        // Manche Engines melden das Tempo erst am Ende: rechnet gerade etwas ohne Tempo, steht "arbeitet" da.
+        let arbeitet = aus == 0 && ((ki["active_generations"] as? Int) ?? 0) > 0
+        let letzte = t["letzte_aus"] as? [String: Any] ?? [:]
         let temp = (g["temp_c"] as? Double) ?? 0
         let emergency = (ki["emergency"] as? Bool) ?? false
         let pause = (w["pausiert"] as? Bool) ?? false
@@ -132,7 +135,7 @@ final class App: NSObject, NSApplicationDelegate {
             }
         }
         let color: NSColor? = emergency || temp >= 83 ? .systemRed : (temp >= 72 || pause ? .systemOrange : nil)
-        set(String(format: "%.1f t/s · %.0f°C", aus, temp) + (emergency ? " !" : (pause ? " ⏸" : "")) + (scanLauf != nil ? " · Scan" : "") + (scanWarnt ? " ⚠︎" : ""), color)
+        set((arbeitet ? "arbeitet" : String(format: "%.1f t/s", aus)) + String(format: " · %.0f°C", temp) + (emergency ? " !" : (pause ? " ⏸" : "")) + (scanLauf != nil ? " · Scan" : "") + (scanWarnt ? " ⚠︎" : ""), color)
         let laeuft = (w["laeuft"] as? [[String: Any]])?.first
         let wartend = (w["wartend"] as? Int) ?? 0
         let last = (s["last"] as? [Double]) ?? []
@@ -142,7 +145,9 @@ final class App: NSObject, NSApplicationDelegate {
         let st = vv.filter { $0.0 >= t1 - 3600 }
         let mittel = st.isEmpty ? 0 : st.reduce(0.0) { $0 + $1.1 } / Double(st.count)
         var lines = [
-            String(format: "Ausgabe %.1f tok/s · Einlesen %.0f tok/s", aus, ((t["letzte_ein"] as? [String: Any])?["tok_s"] as? Double) ?? 0),
+            (arbeitet ? "Ausgabe: arbeitet" + ((letzte["tok_s"] as? Double).map { String(format: " (letzte %.1f tok/s um %@)", $0, (letzte["zeit"] as? String) ?? "–") } ?? "")
+                      : String(format: "Ausgabe %.1f tok/s", aus))
+                + String(format: " · Einlesen %.0f tok/s", ((t["letzte_ein"] as? [String: Any])?["tok_s"] as? Double) ?? 0),
             String(format: "Stundenmittel Ausgabe: %.1f tok/s", mittel),
             String(format: "Heute ein %@ / aus %@", fmt(t["heute_ein"]), fmt(t["heute_aus"])),
             ((j["gesamt"] as? [String: Any]).map { String(format: "Gesamt ein %@ / aus %@", fmt($0["ein"]), fmt($0["aus"])) } ?? "Gesamt –"),
