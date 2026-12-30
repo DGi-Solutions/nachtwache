@@ -204,6 +204,29 @@ html{font-size:clamp(16px,.75vw + 6px,30px)}
 #oh .ohb .ti{overflow-wrap:anywhere}#oh .ohb .de{color:var(--mut);font-size:0.75rem;overflow-wrap:anywhere}
 #oh .ohb .rj{opacity:.55}#oh .ohb .rj .ti{text-decoration:line-through}
 #oh .ohe{margin:6px 0 0;font-size:0.75rem;color:var(--mut);overflow-wrap:anywhere}
+/* Instrumententafel: eine Fläche, je Thema eine Spalte mit einem Hauptwert und Zeilen darunter */
+#kacheln{grid-template-columns:repeat(auto-fit,minmax(min(17em,100%),1fr));gap:0;font-size:clamp(14px,.86vw,22px);border:1px solid var(--gl-edge2);border-radius:18px;overflow:hidden;background:linear-gradient(160deg,var(--gl-bg1),var(--gl-bg2) 60%),var(--gl-tint);margin-bottom:12px}
+#kacheln .card{background:none;border:0;border-radius:0;box-shadow:-1px 0 0 var(--ln),0 -1px 0 var(--ln);padding:1.1em 1.4em .8em;overflow:hidden}
+#kacheln>.card::before,#kacheln>.card::after{display:none}
+#kacheln .l{font:600 1.25em/1.2 var(--serif);text-transform:none;letter-spacing:.02em;color:var(--gold)}
+#kacheln .zu{color:var(--mut);font-size:.82em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:.2em}
+#kacheln .zhaupt{display:flex;align-items:baseline;gap:.3em;margin:.9em 0 .8em;white-space:nowrap}
+#kacheln .zg{font-size:3.5em;font-weight:650;line-height:1;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+#kacheln .ze{font-size:1.25em;color:var(--mut)}#kacheln .zwas{margin-left:auto;font-size:.85em;color:var(--mut)}
+#kacheln .zr{min-height:3.2em;padding:.55em 0;border-top:1px solid var(--ln)}
+#kacheln .zk{display:flex;justify-content:space-between;align-items:baseline;gap:.8em}
+#kacheln .zn{font-size:.9em;color:var(--mut)}
+#kacheln .zw{font-size:1.12em;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+#kacheln .zw small{font-size:.76em;font-weight:400;color:var(--mut);margin-left:.25em}
+#kacheln .zm{height:.38em;border-radius:99px;background:color-mix(in srgb,var(--tx) 10%,transparent);margin-top:.5em;overflow:hidden}
+#kacheln .zm i{display:block;height:100%;border-radius:inherit;background:var(--ac)}#kacheln .zm.warn i{background:var(--warn)}#kacheln .zm.bad i{background:var(--bad)}
+#kReset[hidden]{display:none}
+details.sek>summary,h2{text-transform:none;letter-spacing:.02em;font-size:1.0625rem}
+#spar{font-size:clamp(14px,.86vw,22px)}
+#spar .sp3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(16em,100%),1fr));gap:.4em 2em;margin:.6em 0 .7em}
+#spar .spn{font-size:.85em;color:var(--mut)}#spar .spw{font-size:2.3em;font-weight:650;line-height:1.15;font-variant-numeric:tabular-nums}
+#spar .sps{font-size:.82em;color:var(--mut)}
+#spar .wie{font-size:.8em;color:var(--mut)}#spar .wie summary{cursor:pointer}#spar .wie p{max-width:75ch;line-height:1.5;margin:.6em 0 0}
 #kacheln .card{cursor:grab;-webkit-user-select:none;user-select:none}
 #kacheln .card.kz{opacity:.3;outline:2px dashed var(--ac);outline-offset:-2px}
 .card.kgeist{position:fixed;z-index:99;margin:0;pointer-events:none;box-shadow:0 14px 40px rgba(0,0,0,.45)}
@@ -213,8 +236,8 @@ body.kzieht,body.kzieht *{cursor:grabbing!important}
 </style></head><body>
 <header class="kopf"><svg class="lg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Nachtwache"><defs><linearGradient id="nwg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1030"/><stop offset=".7" stop-color="#1b3560"/><stop offset="1" stop-color="#2a4e78"/></linearGradient><radialGradient id="nwf" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffb04a" stop-opacity=".85"/><stop offset="1" stop-color="#ff8a2a" stop-opacity="0"/></radialGradient><mask id="nwm"><rect width="64" height="64" fill="#000"/><circle cx="47" cy="15" r="8" fill="#fff"/><circle cx="50.5" cy="12.5" r="7" fill="#000"/></mask></defs><rect width="64" height="64" rx="14" fill="url(#nwg)"/><g fill="#fff"><circle cx="12" cy="10" r=".9"/><circle cx="24" cy="6" r=".7"/><circle cx="35" cy="13" r=".8"/><circle cx="9" cy="24" r=".7"/><circle cx="55" cy="30" r=".6"/></g><rect width="64" height="64" fill="#f6e7b4" mask="url(#nwm)"/><path d="M0 50 L13 37 L22 45 L30 33 L42 48 L52 40 L64 49 V64 H0Z" fill="#101f40"/><path d="M0 50 L13 37 L22 45 L30 33 L42 48 L52 40 L64 49" fill="none" stroke="#bcd6ff" stroke-opacity=".45" stroke-width="1"/><circle cx="40" cy="25" r="11" fill="url(#nwf)"/><rect x="20" y="46" width="24" height="18" fill="#070b18"/><path d="M20 46v-4h5v4M29.5 46v-4h5v4M39 46v-4h5v4" fill="#070b18"/><path d="M32 42 L27.6 42 L29 30.5 Q29.4 26.5 32 26.5 Q34.6 26.5 35 30.5 L36.4 42Z" fill="#04060d"/><circle cx="32" cy="27.4" r="3.1" fill="#04060d"/><path d="M36 35 L39.6 25.5" stroke="#3a2a1a" stroke-width="1.3" stroke-linecap="round"/><path d="M39.6 24.8 C37.8 22.8 38.6 20.4 39.8 18.6 C41 20.6 42.3 22.6 39.6 24.8Z" fill="#ffb347"/><path d="M39.7 24.2 C39 22.9 39.4 21.8 39.8 21 C40.6 22.2 40.7 23.2 39.7 24.2Z" fill="#fff1b8"/><path d="M20 46h24" stroke="#8fb4e8" stroke-opacity=".5" stroke-width=".8"/></svg><div><h1>Nachtwache</h1><div class="sub"><span id="sub">lädt …</span><span id="abruf"></span></div></div><button type="button" class="kplb" id="kplB" hidden>iPhone koppeln …</button></header>
 <div id="kplD" hidden><div class="kb" role="dialog" aria-modal="true" aria-labelledby="kplT"><h2 id="kplT">iPhone koppeln</h2><div class="qr" id="kplQ" role="img" aria-label="QR-Code zum Koppeln"></div><p id="kplS">Kamera des iPhones auf den Code richten, „Nachtwache öffnen“ tippen und in der App „Koppeln“ bestätigen.</p><p class="zt" id="kplZ"></p><label class="kv"><input type="checkbox" id="kplV" checked> Aufträge, Diagramme und Warteschlange auch in der App zeigen</label><div class="kz"><button type="button" id="kplN">Neuer Code</button><button type="button" class="pri" id="kplX">Schließen</button></div></div></div><div id="kd">keine Daten</div>
-<div class="grid" id="kacheln" title="Kacheln lassen sich mit gedrückter Maustaste oder gedrücktem Finger verschieben"></div>
-<div style="text-align:right;margin:-4px 0 8px"><button class="cp" id="kReset" hidden>Kacheln in Standardreihenfolge</button></div>
+<div class="grid" id="kacheln"></div>
+<div style="text-align:right;margin:-4px 0 8px"><button class="cp" id="kReset" hidden>Spalten in Standardreihenfolge</button></div>
 <details class="card sek" id="s-spar" open style="margin-bottom:12px"><summary>Ersparnis durch den Arbeiter</summary><div class="wtools" id="spar-wahl" hidden><label class="s" for="sparM">Vergleichen mit</label><select id="sparM"></select></div><div id="spar"></div></details>
 <div class="row"><details class="card sek" id="s-ki" open><summary>KI-Zustand</summary><div id="ki"></div></details><details class="card sek" id="s-nacht" open><summary>Nachtvorrat</summary><div id="nacht"></div></details></div>
 <details class="card sek" id="s-ws" open style="margin-bottom:12px"><summary>Warteschlange</summary><div id="wsNeu"></div><div id="ws"></div></details>
@@ -250,18 +273,10 @@ const mio=x=>x==null?'–':n(x/1e6,2)+' Mio.';
 const n=(x,d=0)=>x==null?'–':Number(x).toLocaleString('de-DE',{maximumFractionDigits:d,minimumFractionDigits:d});
 const mm=s=>s==null?'–':Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');
 /* kachel(): l wird maskiert; v und s enthalten absichtlich HTML – dynamische Werte dort nur über n(), mio(), eur() oder esc() einsetzen. */
-function gpuKarte(g){
- const gb=g.vram_gesamt_mib?Math.round(g.vram_gesamt_mib/1024):null;
- const teile=[g.kerne?g.kerne+' GPU-Kerne':'',gb?gb+' GB '+(g.kerne?'gemeinsamer Speicher':'VRAM'):'',g.leistung_max_w?'bis '+g.leistung_max_w+' W':'',g.takt_max_mhz?'Takt bis '+g.takt_max_mhz+' MHz':'',g.speichertakt_max_mhz?'VRAM-Takt bis '+g.speichertakt_max_mhz+' MHz':'',g.pcie_gen&&g.pcie_breite?'PCIe '+g.pcie_gen+'.0 x'+g.pcie_breite:'',g.treiber?'Treiber '+g.treiber:''].filter(Boolean).map(esc).join(' · ');
- return `<div class="card big"><div class="l">Grafikkarte</div><div class="v" style="font-size:1.25rem">${g.name?esc(g.name):'–'}</div><div class="s">${teile}${g.name?'':'<br>Datenquelle liefert den Namen noch nicht'}</div></div>`}
-function cpuKarte(s){
- const name=String(s.cpu_modell||'').replace(/\((R|TM)\)/gi,'').replace(/\s+/g,' ').trim();
- const teile=[s.kerne?n(s.kerne)+' Kerne nutzbar':'',s.ram_gesamt_gib?n(s.ram_gesamt_gib,0)+' GiB RAM':'',s.ram_takt_mts?'RAM-Takt '+n(s.ram_takt_mts)+' MT/s':''].filter(Boolean).join(' · ');
- return `<div class="card big"><div class="l">Prozessor</div><div class="v" style="font-size:1.25rem">${name?esc(name):'–'}</div><div class="s">${teile}${name?'':'<br>Datenquelle liefert den Namen noch nicht'}</div></div>`}
 /* ===== Kacheln verschieben, Reihenfolge je Browser gespeichert ===== */
 let kZiehe=null;
-const kLesen=()=>{try{const o=JSON.parse(localStorage.getItem('nw.kacheln'));return Array.isArray(o)?o:[]}catch(e){return[]}};
-const kMerken=o=>{try{o?localStorage.setItem('nw.kacheln',JSON.stringify(o)):localStorage.removeItem('nw.kacheln')}catch(e){}};
+const kLesen=()=>{try{const o=JSON.parse(localStorage.getItem('nw.spalten'));return Array.isArray(o)?o:[]}catch(e){return[]}};
+const kMerken=o=>{try{o?localStorage.setItem('nw.spalten',JSON.stringify(o)):localStorage.removeItem('nw.spalten')}catch(e){}};
 function kZeichnen(html){const gr=$('kacheln'),o=kLesen(),vorlage=document.createElement('template');vorlage.innerHTML=html;
   const alt=new Map([...gr.children].map(c=>[c.dataset.k,c]));
   const soll=[...vorlage.content.children].map(c=>{const l=c.querySelector('.l'),k=l?l.textContent:'',h=c.outerHTML,da=alt.get(k);
@@ -294,24 +309,24 @@ function kZeichnen(html){const gr=$('kacheln'),o=kLesen(),vorlage=document.creat
   setze(e.clientX,e.clientY)});
  addEventListener('pointerup',()=>ende(true));addEventListener('pointercancel',()=>ende(false));addEventListener('blur',()=>ende(true));addEventListener('keydown',e=>{if(e.key==='Escape'&&start){ende(false);location.reload()}});
  $('kReset').addEventListener('click',()=>{kMerken(null);location.reload()})})();
-function kachel(l,v,s,c,big){return `<div class="card${big?' big':''}"><div class="l">${esc(l)}</div><div class="v ${c||''}">${v}</div><div class="s">${s||''}</div></div>`}
 /* Ersparnis: Vergleichsmodell wählbar, Vorauswahl aus preise.json */
 let SPAR=null,SPARM=(()=>{try{return localStorage.getItem('nw.vergleich')||''}catch(e){return ''}})();
+let SPWIE=false;$('spar').addEventListener('toggle',e=>{SPWIE=e.target.open},true);
 function sparZeichnen(){
  const liste=(SPAR&&SPAR.vergleiche)||[],wahl=liste.find(v=>v.id===SPARM)||liste.find(v=>SPAR&&v.id===SPAR.id),sel=$('sparM');
  $('spar-wahl').hidden=liste.length<2;
  setz(sel,liste.map(v=>`<option value="${esc(v.id)}">${esc(v.modell)}</option>`).join(''));
  if(wahl&&sel.value!==wahl.id)sel.value=wahl.id;
  const e=SPAR&&wahl?Object.assign({},SPAR,wahl):SPAR,eur=v=>n(v,2)+' €';
- const teile=t=>`Ausgabetokens ${eur(t.aus)} + Eingabetokens ${eur(t.ein_cache)}<br>Eingabetokens zum vollen Preis ${eur(t.ein_voll)} → Summe ${eur(t.aus+t.ein_voll)}`;
+ const teile=t=>`Ausgabetokens ${eur(t.aus)} + Eingabetokens ${eur(t.ein_cache)}; Eingabetokens zum vollen Preis ${eur(t.ein_voll)}`;
+ const feld=(name,w,unter,tipp,cls)=>`<div class="spz" title="${esc(tipp||'')}"><div class="spn">${name}</div><div class="spw ${cls||''}">${w}</div><div class="sps">${unter}</div></div>`;
  const spHtml=!e||e.fehler?'<div class="s">keine Rechnung möglich'+(e&&e.fehler?' ('+esc(e.fehler)+')':'')+'</div>':
-  `<div class="s" style="color:var(--mut);margin-bottom:8px">Gegenwert zu Claude-API-Preisen (${esc(e.modell)})</div>
-  <div class="grid" style="margin:0 0 8px">
-   ${kachel('Heute (seit 0 Uhr)',eur(e.heute[0]),teile(e.teile_heute),'ok')}
-   ${kachel('Dieser Monat bisher',eur(e.monat[0]),teile(e.teile_monat)+'<br>seit '+esc(e.monat_seit.split('-').reverse().join('.'))+', '+n(e.tage)+' Tag'+(e.tage==1?'':'e')+' erfasst','ok')}
-   ${e.claude?kachel('Anteil am Claude-Verbrauch',n(e.claude.monat_pct,1)+' %','dieser Monat: '+eur(e.claude.lokal_eur)+' lokal, '+eur(e.claude.monat_eur)+' Claude<br>heute '+(e.claude.heute_pct==null?'–':n(e.claude.heute_pct,1)+' %')+(e.claude.umfang?' · '+esc(e.claude.umfang):'')+'<br>immer mit '+esc(e.claude.basis)+' gerechnet'):kachel('Anteil am Claude-Abo ('+n(e.plan_eur)+' €/Monat)',n(e.basis_monat[0]/e.plan_eur*100,0)+' %','bei vollem Eingabepreis '+n(e.basis_monat[1]/e.plan_eur*100,0)+' %<br>immer mit '+esc(e.basis_modell)+' gerechnet')}
+  `<div class="sp3">
+   ${feld('Heute',eur(e.heute[0]),'ohne Cache-Rabatt '+eur(e.teile_heute.aus+e.teile_heute.ein_voll),teile(e.teile_heute),'ok')}
+   ${feld('Dieser Monat',eur(e.monat[0]),'ohne Cache-Rabatt '+eur(e.teile_monat.aus+e.teile_monat.ein_voll),teile(e.teile_monat)+'; seit '+e.monat_seit.split('-').reverse().join('.')+', '+n(e.tage)+' Tag'+(e.tage==1?'':'e')+' erfasst','ok')}
+   ${e.claude?feld('Anteil am Claude-Verbrauch',n(e.claude.monat_pct,1)+' %',eur(e.claude.lokal_eur)+' lokal, '+eur(e.claude.monat_eur)+' Claude','heute '+(e.claude.heute_pct==null?'–':n(e.claude.heute_pct,1)+' %')+(e.claude.umfang?', '+e.claude.umfang:'')+', immer mit '+e.claude.basis+' gerechnet'):feld('Anteil am Claude-Abo ('+n(e.plan_eur)+' €/Monat)',n(e.basis_monat[0]/e.plan_eur*100,0)+' %','bei vollem Eingabepreis '+n(e.basis_monat[1]/e.plan_eur*100,0)+' %','immer mit '+e.basis_modell+' gerechnet')}
   </div>
-  <div class="s" style="color:var(--mut);font-size:0.75rem">Die große Zahl rechnet die Eingabetokens zum günstigen Cache-Lesepreis (realistisch, weil Agenten ihren Kontext ständig wiederholen) plus die Ausgabetokens zum vollen Preis. Zum Vergleich steht dabei, was herauskäme, wenn alle Eingabetokens voll bezahlt würden. Kurs ${n(e.kurs,3)} €/$. Das Claude-Abo ist eine Pauschale: Das ist ein Gegenwert zu Listenpreisen, keine Barersparnis, und gilt nur für Arbeit, die sonst Claude gemacht hätte. Annahmen in preise.json.</div>`;
+  <details class="wie"${SPWIE?' open':''}><summary>Gegenwert zu Claude-API-Preisen (${esc(e.modell)}), so wird gerechnet</summary><p>Heute: ${teile(e.teile_heute)}.<br>Dieser Monat: ${teile(e.teile_monat)}.</p><p>Die große Zahl rechnet die Eingabetokens zum günstigen Cache-Lesepreis (realistisch, weil Agenten ihren Kontext ständig wiederholen) plus die Ausgabetokens zum vollen Preis. „Ohne Cache-Rabatt“ zeigt, was herauskäme, wenn alle Eingabetokens voll bezahlt würden. Kurs ${n(e.kurs,3)} €/$. Das Claude-Abo ist eine Pauschale: Das ist ein Gegenwert zu Listenpreisen, keine Barersparnis, und gilt nur für Arbeit, die sonst Claude gemacht hätte. Annahmen in preise.json.</p></details>`;
  setz($('spar'),spHtml);
 }
 $('sparM').addEventListener('change',ev=>{SPARM=ev.target.value;try{localStorage.setItem('nw.vergleich',SPARM)}catch(e){}sparZeichnen()});
@@ -562,32 +577,48 @@ function draw(r){
  const vv=d.verlauf||[],t1=vv.length?vv[vv.length-1].t:0,st=vv.filter(p=>p.t>=t1-3600),mw=(a,k)=>a.length?a.reduce((s,p)=>s+p[k],0)/a.length:null,akt=st.filter(p=>p.aus_tok_s>0),bek=st.filter(p=>p.aus_tok_s!=null),rechnet=t.live_aus_tok_s==null&&k.active_generations>0,la=t.letzte_aus||{},mins=st.length?Math.round((t1-st[0].t)/60):0;
  const gc=g.temp_c>=83?'bad':g.temp_c>=72?'warn':'ok';
  const cc=s.last[0]/s.kerne>1?'warn':'';
- const kHtml=
-  kachel('Ausgabe Tok/s live',rechnet?'arbeitet':n(t.live_aus_tok_s,1),'letzte Antwort '+n(la.tok_s,1)+' tok/s'+(la.zeit?' um '+esc(la.zeit):''),rechnet||t.live_aus_tok_s>0?'ok':'',1)+
-  kachel('Ø Ausgabe Tok/s, Stundenmittel',bek.length?n(mw(bek,'aus_tok_s'),1):'–','letzte '+mins+' min (inkl. Leerlauf) · nur aktiv Ø '+(akt.length?n(mw(akt,'aus_tok_s'),1):'–')+' (aktiv '+n(st.length?akt.length/st.length*100:0,0)+' % der Zeit)<br>Einlesen Ø '+(st.length?n(mw(st,'ein_tok_s'),0):'–')+' tok/s')+
-  kachel('Einlesen Tok/s (letzte)',n(t.letzte_ein?.tok_s,0),n(t.letzte_ein?.token)+' Token')+
-  kachel('Tokens heute',mio(t.heute_ein)+' / '+mio(t.heute_aus),'ein / aus · '+n(t.heute_anfragen)+' Anfragen')+
-  kachel('Tokens gesamt',r.gesamt?mio(r.gesamt.ein)+' / '+mio(r.gesamt.aus):'–',r.gesamt&&r.gesamt.seit?'ein / aus · '+n(r.gesamt.anfragen)+' Anfragen · ab '+esc(r.gesamt.seit.split('-').reverse().join('.'))+' ('+n(r.gesamt.tage)+' Tage, Untergrenze: Ausfälle zählen zu wenig)':'')+
-  kachel('Kontext (letzte Anfrage)',n(t.kontext_token),'von '+n(((k.modell||[])[0]||{}).kontext)+' Token')+
-  gpuKarte(g)+
-  cpuKarte(s)+
-  kachel('GPU °C',n(g.temp_c)+' °C',`grün <72, gelb <83, rot ≥83; ab 86 bricht der Proxy ab`,gc)+
-  kachel('GPU Auslastung',n(g.auslastung_pct)+' %','Grafikprozessor')+
-  (g.kerne&&g.leistung_w==null&&s.cpu_w==null&&s.nas_w==null?'':kachel('Leistungsaufnahme',s.nas_w!=null?n(s.nas_w,0)+' <span style="font-size:0.875rem;font-weight:400">W</span>':'–','GPU '+(g.leistung_w!=null?n(g.leistung_w,0)+' W':'–')+' · CPU '+(s.cpu_w!=null?n(s.cpu_w,0)+' W':'noch ohne Messwert')+(s.nas_w!=null?'<br>Gesamt: '+esc(s.nas_w_quelle||'ganzes System'):'<br>Gesamtwert liefert die Datenquelle noch nicht')))+
-  (g.kerne?'':kachel('GPU-Takt',g.takt_mhz!=null?n(g.takt_mhz)+' <span style="font-size:0.875rem;font-weight:400">MHz</span>':'–',g.takt_max_mhz?'bis '+n(g.takt_max_mhz)+' MHz':'Grafikprozessor'))+
-  (g.kerne?'':kachel('VRAM-Takt',g.speichertakt_mhz!=null?n(g.speichertakt_mhz)+' <span style="font-size:0.875rem;font-weight:400">MHz</span>':'–',g.speichertakt_mhz!=null?(g.speichertakt_max_mhz?'bis '+n(g.speichertakt_max_mhz)+' MHz':'Grafikspeicher'):'Datenquelle liefert den Wert noch nicht'+(g.speichertakt_max_mhz?' · bis '+n(g.speichertakt_max_mhz)+' MHz':'')))+
-  kachel(g.kerne?'Grafikspeicher belegt':'VRAM belegt',g.vram_mib!=null?n(g.vram_mib/1024,1)+' GB':'–',g.vram_mib!=null&&g.vram_gesamt_mib?'von '+n(g.vram_gesamt_mib/1024,1)+' GB · '+n(g.vram_mib/g.vram_gesamt_mib*100,0)+' %':'Datenquelle liefert den Wert noch nicht')+
-  kachel('GPU Lüfter',g.luefter_pct!=null?n(g.luefter_pct)+' %':'–',g.luefter_pct!=null?(g.luefter_rpm!=null?n(g.luefter_rpm)+' U/min':''):'Datenquelle liefert den Wert noch nicht',g.luefter_pct>=90?'warn':'')+
-  (()=>{const nl=d.nas_luefter;if(!nl)return kachel('Systemlüfter (NAS)','–','Datenquelle liefert den Wert noch nicht');
-    if(nl.fehler)return kachel('Systemlüfter (NAS)','–','Abruf-Fehler: '+esc(nl.fehler),'warn');
-    const sr=nl.sys_rpm!=null?nl.sys_rpm:nl.rpm;
-    const col={normal:'',warm:'warn',capped:'warn',notfall:'bad'}[nl.stufe]||'';const bg={normal:'var(--ln)',warm:'color-mix(in srgb,var(--warn) 25%,transparent)',capped:'color-mix(in srgb,#e8742a 30%,transparent)',notfall:'color-mix(in srgb,var(--bad) 30%,transparent)'}[nl.stufe]||'var(--ln)';
-    return `<div class="card" title="${esc(nl.grund||'')}"><div class="l">Systemlüfter (NAS)</div><div class="v ${col}">${n(sr)} <span style="font-size:0.875rem;font-weight:400">U/min</span></div><div class="s"><span class="pill" style="background:${bg}">${esc(nl.stufe)}</span> System ${n(nl.system_c)} °C · NVMe ${n(nl.nvme_c)} °C · HDD ${n(nl.hdd_c)} °C<br>Stand ${new Date(nl.stand).toLocaleTimeString('de-DE')}${nl.grund?' · '+esc(nl.grund):''}</div></div>`})()+
-  (()=>{const nl=d.nas_luefter,r=nl&&nl.cpu_rpm;return kachel('CPU-Lüfter',r!=null?n(r)+' <span style="font-size:0.875rem;font-weight:400">U/min</span>':'–',r!=null?'Drehzahl des Prozessorlüfters':'Datenquelle liefert den Wert noch nicht',r>=2500?'warn':'')})()+
-  (()=>{const nl=d.nas_luefter,c=nl&&nl.cpu_c;return kachel('CPU-Temperatur',c!=null?n(c)+' <span style="font-size:0.875rem;font-weight:400">°C</span>':'–',c!=null?'Prozessor des NAS':'Datenquelle liefert den Wert noch nicht',c>=85?'bad':c>=75?'warn':'')})()+
-  (()=>{const nl=d.nas_luefter,c=nl&&nl.system_c;return kachel('Systemtemperatur',c!=null?n(c)+' <span style="font-size:0.875rem;font-weight:400">°C</span>':'–',c!=null?'Gehäuse des NAS':'Datenquelle liefert den Wert noch nicht',c>=70?'bad':c>=60?'warn':'')})()+
-  kachel('CPU Auslastung',s.cpu_pct!=null?n(s.cpu_pct)+' %':'–',`Last ${n(s.last[0],1)} / ${n(s.kerne)} · 5 min ${n(s.last[1],1)} · 15 min ${n(s.last[2],1)} · Druck ${n(s.cpu_druck_pct,0)} %`,s.cpu_pct>=90?'bad':s.cpu_pct>=75?'warn':cc)+
-  kachel('RAM frei',n(s.ram_frei_gib,1)+' GiB','von '+n(s.ram_gesamt_gib,1)+' GiB · Swap '+n(s.swap_belegt_gib,1)+' GiB',s.swap_belegt_gib>4?'warn':'');
+ /* Tafel: je Spalte ein Hauptwert, darunter Zeilen. Balken nur, wo es einen Höchstwert gibt. */
+ const nl=d.nas_luefter&&!d.nas_luefter.fehler?d.nas_luefter:null,nlFehler=d.nas_luefter&&d.nas_luefter.fehler,fehlt='Datenquelle liefert den Wert noch nicht';
+ const wert=(x,e,st=0)=>x==null?'–':n(x,st)+(e?`<small>${e}</small>`:''),anteil=(a,b)=>a!=null&&b>0?a/b*100:null;
+ const zeile=(name,w,o={})=>`<div class="zr" title="${esc(o.tipp||(w==='–'?fehlt:''))}"><div class="zk"><span class="zn">${name}</span><span class="zw ${o.stufe||''}">${w}</span></div>${o.anteil==null?'':`<div class="zm ${o.stufe||''}"><i style="width:${Math.max(0,Math.min(100,o.anteil)).toFixed(1)}%"></i></div>`}</div>`;
+ const spalte=(titel,unter,tippUnter,haupt,zeilen)=>`<div class="card"><div class="l">${titel}</div><div class="zu" title="${esc(tippUnter||unter)}">${esc(unter)||'&nbsp;'}</div><div class="zhaupt ${haupt.stufe||''}" title="${esc(haupt.tipp||'')}"><span class="zg">${haupt.w}</span><span class="ze">${haupt.e||''}</span><span class="zwas">${haupt.was}</span></div>${zeilen.join('')}</div>`;
+ const paar=(a,b)=>a==null?'–':n(a/1e6,1)+' / '+n(b/1e6,1)+'<small>Mio.</small>',kMax=((k.modell||[])[0]||{}).kontext,mac=!!g.kerne;
+ const gpuSpecs=[g.kerne?g.kerne+' GPU-Kerne':'',g.vram_gesamt_mib?Math.round(g.vram_gesamt_mib/1024)+' GB '+(mac?'gemeinsamer Speicher':'VRAM'):'',g.leistung_max_w?'bis '+g.leistung_max_w+' W':'',g.pcie_gen&&g.pcie_breite?'PCIe '+g.pcie_gen+'.0 x'+g.pcie_breite:'',g.treiber?'Treiber '+g.treiber:''].filter(Boolean).join(', ');
+ const cpuName=String(s.cpu_modell||'').replace(/\((R|TM)\)/gi,'').replace(/\s+/g,' ').trim();
+ const cpuSpecs=[s.kerne?n(s.kerne)+' Kerne nutzbar':'',s.ram_gesamt_gib?n(s.ram_gesamt_gib,0)+' GiB RAM':'',s.ram_takt_mts?'RAM-Takt '+n(s.ram_takt_mts)+' MT/s':''].filter(Boolean).join(', ');
+ const modell=spalte('Modell',((k.modell||[])[0]||{}).name||'kein Modell geladen','',
+  {w:rechnet?'arbeitet':n(t.live_aus_tok_s,1),e:rechnet?'':'Tok/s',was:'Ausgabe jetzt',stufe:rechnet||t.live_aus_tok_s>0?'ok':''},[
+  zeile('Kontext',n(t.kontext_token)+(kMax?`<small>von ${n(kMax)}</small>`:''),{anteil:anteil(t.kontext_token,kMax)}),
+  zeile('Letzte Antwort',wert(la.tok_s,'Tok/s',1),{tipp:la.zeit?'um '+la.zeit:''}),
+  zeile('Ø letzte Stunde',bek.length?wert(mw(bek,'aus_tok_s'),'Tok/s',1):'–',{tipp:'letzte '+mins+' min inkl. Leerlauf; nur aktiv Ø '+(akt.length?n(mw(akt,'aus_tok_s'),1):'–')+' (aktiv '+n(st.length?akt.length/st.length*100:0,0)+' % der Zeit)'}),
+  zeile('Einlesen',wert(t.letzte_ein?.tok_s,'Tok/s'),{tipp:n(t.letzte_ein?.token)+' Token'+(st.length?', Ø '+n(mw(st,'ein_tok_s'),0)+' Tok/s':'')}),
+  zeile('Heute ein / aus',paar(t.heute_ein,t.heute_aus),{tipp:n(t.heute_anfragen)+' Anfragen'}),
+  zeile('Gesamt ein / aus',r.gesamt?paar(r.gesamt.ein,r.gesamt.aus):'–',{tipp:r.gesamt&&r.gesamt.seit?n(r.gesamt.anfragen)+' Anfragen seit '+r.gesamt.seit.split('-').reverse().join('.')+' ('+n(r.gesamt.tage)+' Tage, Untergrenze: Ausfälle zählen zu wenig)':''})]);
+ const gpu=spalte('Grafikkarte',g.name?String(g.name).replace(/^NVIDIA /,'').replace(/ Edition$/,''):'',[g.name,gpuSpecs].filter(Boolean).join(': '),
+  g.temp_c!=null?{w:n(g.temp_c),e:'°C',was:'Temperatur',stufe:gc,tipp:'grün unter 72, gelb unter 83, rot ab 83 °C; ab 86 bricht der Proxy ab'}:{w:n(g.auslastung_pct),e:'%',was:'Auslastung'},[
+  zeile('Auslastung',wert(g.auslastung_pct,'%'),{anteil:g.auslastung_pct}),
+  zeile(mac?'Grafikspeicher belegt':'VRAM belegt',g.vram_mib==null?'–':n(g.vram_mib/1024,1)+(g.vram_gesamt_mib?' / '+n(g.vram_gesamt_mib/1024,1):'')+'<small>GB</small>',{anteil:anteil(g.vram_mib,g.vram_gesamt_mib)}),
+  zeile('Lüfter',wert(g.luefter_pct,'%'),{anteil:g.luefter_pct,stufe:g.luefter_pct>=90?'warn':'',tipp:g.luefter_rpm!=null?n(g.luefter_rpm)+' U/min':''}),
+  ...(mac?[]:[zeile('GPU-Takt',wert(g.takt_mhz,'MHz'),{anteil:anteil(g.takt_mhz,g.takt_max_mhz),tipp:g.takt_max_mhz?'bis '+n(g.takt_max_mhz)+' MHz':''}),
+   zeile('VRAM-Takt',wert(g.speichertakt_mhz,'MHz'),{anteil:anteil(g.speichertakt_mhz,g.speichertakt_max_mhz),tipp:g.speichertakt_max_mhz?'bis '+n(g.speichertakt_max_mhz)+' MHz':''})])]);
+ const ramBelegt=s.ram_gesamt_gib!=null&&s.ram_frei_gib!=null?s.ram_gesamt_gib-s.ram_frei_gib:null,cpuStufe=s.cpu_pct>=90?'bad':s.cpu_pct>=75?'warn':cc,cpuC=nl&&nl.cpu_c,cpuRpm=nl&&nl.cpu_rpm;
+ const lastTipp=`Last ${n(s.last[0],1)} auf ${n(s.kerne)} Kernen, 5 min ${n(s.last[1],1)}, 15 min ${n(s.last[2],1)}, Druck ${n(s.cpu_druck_pct,0)} %`;
+ const cpu=spalte('Prozessor',cpuName,[cpuName,cpuSpecs].filter(Boolean).join(': '),
+  cpuC!=null?{w:n(cpuC),e:'°C',was:'Temperatur',stufe:cpuC>=85?'bad':cpuC>=75?'warn':'ok'}:{w:n(s.cpu_pct),e:'%',was:'Auslastung',stufe:cpuStufe,tipp:lastTipp},[
+  ...(cpuC!=null?[zeile('Auslastung',wert(s.cpu_pct,'%'),{anteil:s.cpu_pct,stufe:cpuStufe,tipp:lastTipp})]:[]),
+  zeile('RAM belegt',ramBelegt==null?'–':n(ramBelegt,1)+' / '+n(s.ram_gesamt_gib,1)+'<small>GiB</small>',{anteil:anteil(ramBelegt,s.ram_gesamt_gib),stufe:s.swap_belegt_gib>4?'warn':'',tipp:n(s.ram_frei_gib,1)+' GiB frei, Swap '+n(s.swap_belegt_gib,1)+' GiB'}),
+  zeile('Last',wert(s.last[0],'',1),{anteil:anteil(s.last[0],s.kerne),stufe:cc,tipp:lastTipp}),
+  ...(cpuRpm!=null?[zeile('Lüfter',wert(cpuRpm,'U/min'),{stufe:cpuRpm>=2500?'warn':''})]:[])]);
+ const hatStrom=s.nas_w!=null||s.cpu_w!=null||g.leistung_w!=null||d.nas_luefter;
+ const sr=nl&&(nl.sys_rpm!=null?nl.sys_rpm:nl.rpm),sc=nl&&nl.system_c,stufeL=nl&&nl.stufe&&nl.stufe!=='normal'?nl.stufe:'';
+ const strom=!hatStrom?'':spalte('Strom und Kühlung',nl||s.nas_w!=null?'Gehäuse des Servers':'',s.nas_w_quelle||'',
+  {w:n(s.nas_w!=null?s.nas_w:g.leistung_w,0),e:'W',was:s.nas_w!=null?'gesamt':'Grafikkarte',tipp:s.nas_w!=null?s.nas_w_quelle||'ganzes System':'Gesamtwert liefert die Datenquelle noch nicht'},[
+  zeile('Grafikkarte',wert(g.leistung_w,'W'),{anteil:anteil(g.leistung_w,g.leistung_max_w),tipp:g.leistung_max_w?'bis '+g.leistung_max_w+' W':''}),
+  zeile('Prozessor',wert(s.cpu_w,'W'),{tipp:s.cpu_w==null?'noch ohne Messwert':''}),
+  ...(d.nas_luefter?[zeile('Gehäuse',wert(sc,'°C'),{stufe:sc>=70?'bad':sc>=60?'warn':'',tipp:nlFehler?'Abruf-Fehler: '+nlFehler:''}),
+   zeile('NVMe / Festplatten',nl&&(nl.nvme_c!=null||nl.hdd_c!=null)?n(nl.nvme_c)+' / '+n(nl.hdd_c)+'<small>°C</small>':'–',{tipp:nlFehler?'Abruf-Fehler: '+nlFehler:''}),
+   zeile('Systemlüfter'+(stufeL?` <span class="pill">${esc(stufeL)}</span>`:''),nl?wert(sr,'U/min'):'Fehler',{stufe:nlFehler||stufeL==='warm'||stufeL==='capped'?'warn':stufeL==='notfall'?'bad':'',tipp:nlFehler?'Abruf-Fehler: '+nlFehler:[nl.grund,nl.stand?'Stand '+new Date(nl.stand).toLocaleTimeString('de-DE'):''].filter(Boolean).join(', ')})]:[])]);
+ const kHtml=modell+gpu+cpu+strom;
  if(!kZiehe)kZeichnen(kHtml);
  SPAR=r.ersparnis;sparZeichnen();
  /* Geplanter Test (ki.messung): abgeschaltete Dienste sind Absicht und kein Ausfall, statt ihrer steht eine Zeile */
