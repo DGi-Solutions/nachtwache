@@ -230,7 +230,7 @@ body.kzieht,body.kzieht *{cursor:grabbing!important}
 function messBlock(m){
  if(!m)return '';
  const g=Number(m.gesamt),f=Number(m.fertig),mitBalken=m.gesamt!=null&&m.fertig!=null&&g>0,p=mitBalken?Math.max(0,Math.min(100,f/g*100)):0,seit=Number(m.seit)>0?new Date(m.seit*1000).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):'';
- return `<div class="mess"><div class="mt">${esc(m.text||'Geplanter Test läuft')}</div>${mitBalken?`<div class="mb" role="progressbar" aria-valuemin="0" aria-valuemax="${g}" aria-valuenow="${f}"><i style="width:${p.toFixed(1)}%"></i></div>`:''}${seit?`<div class="ms">seit ${seit} Uhr</div>`:''}</div>`;
+ return `<div class="mess"><div class="mt">${esc(m.text||'Geplanter Test läuft')}</div>${mitBalken?`<div class="mb" role="progressbar" aria-valuemin="0" aria-valuemax="${g}" aria-valuenow="${f}"><i style="width:${p.toFixed(1)}%"></i></div>`:''}${seit?`<div class="ms">läuft seit ${seit} Uhr</div>`:''}</div>`;
 }
 // Modellzeile: eine Meldung ohne belegten Grafikspeicher oder ein belegter Speicher ohne Meldung wird als solche gezeigt
 function modellText(k,g){
@@ -590,11 +590,11 @@ function draw(r){
   kachel('RAM frei',n(s.ram_frei_gib,1)+' GiB','von '+n(s.ram_gesamt_gib,1)+' GiB · Swap '+n(s.swap_belegt_gib,1)+' GiB',s.swap_belegt_gib>4?'warn':'');
  if(!kZiehe)kZeichnen(kHtml);
  SPAR=r.ersparnis;sparZeichnen();
- /* Geplanter Test (ki.messung): abgeschaltete Dienste sind Absicht und kein Ausfall */
+ /* Geplanter Test (ki.messung): abgeschaltete Dienste sind Absicht und kein Ausfall, statt ihrer steht eine Zeile */
  const mg=k.messung&&typeof k.messung==='object'?k.messung:null;
- const dt=x=>mg&&x==='inactive'?'<span class="pill">pausiert für Test</span>':`<span class="pill ${x==='active'?'ok':'bad'}">${esc(x)}</span>`;
- const kiHtml=`<p style="margin:0 0 8px">${k.emergency?'<b class="bad">NOTFALL</b>':'<b class="ok">kein Notfall</b>'}${mg&&k.active_generations==null?'':` · aktiv ${n(k.active_generations)} · wartend ${n(k.queued_generations)}`}</p>${messBlock(mg)}
-  <p style="margin:0 0 8px">${Object.entries(k).filter(([a,b])=>typeof b==='string'&&a!=='engine').map(([a,b])=>esc(a==='ollama'?'KI-Engine'+({strata:' (Strata)',ollama:' (Ollama)',fermion:' (Fermion)'}[k.engine]||''):a)+' '+dt(b)).join(' ')}</p>
+ const dt=x=>`<span class="pill ${x==='active'?'ok':'bad'}">${esc(x)}</span>`;
+ const kiHtml=`<p style="margin:0 0 8px">${k.emergency?'<b class="bad">NOTFALL</b>':'<b class="ok">kein Notfall</b>'}${mg&&k.active_generations==null?'':` · aktiv ${n(k.active_generations)} · wartend ${n(k.queued_generations)}`}</p>${messBlock(mg)}${mg&&Object.values(k).includes('inactive')?`<p style="margin:0 0 8px">${esc(WORKER==='Arbeiter'?'Der Arbeiter':WORKER)} ist aus, solange der Test läuft</p>`:''}
+  <p style="margin:0 0 8px">${Object.entries(k).filter(([a,b])=>typeof b==='string'&&a!=='engine'&&!(mg&&b==='inactive')).map(([a,b])=>esc(a==='ollama'?'KI-Engine'+({strata:' (Strata)',ollama:' (Ollama)',fermion:' (Fermion)'}[k.engine]||''):a)+' '+dt(b)).join(' ')}</p>
   <p style="margin:0" class="s">${modellText(k,d.gpu)}</p>`;
  setz($('ki'),kiHtml);
  nachtBau(d.nacht);

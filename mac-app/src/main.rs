@@ -8,10 +8,10 @@ use objc2::{define_class, msg_send, sel, AllocAnyThread, DefinedClass, MainThrea
 use objc2_app_kit::{
     NSApplication, NSApplicationActivationPolicy, NSApplicationDelegate, NSBackingStoreType, NSColor, NSEventModifierFlags,
     NSFont, NSFontAttributeName, NSFontWeightMedium, NSForegroundColorAttributeName, NSMenu, NSMenuItem, NSStatusBar,
-    NSStatusItem, NSWindow, NSWindowDelegate, NSWindowStyleMask, NSWorkspace,
+    NSRunningApplication, NSStatusItem, NSWindow, NSWindowDelegate, NSWindowStyleMask, NSWorkspace,
 };
 use objc2_foundation::{
-    NSAttributedString, NSDictionary, NSNotification, NSObject, NSObjectProtocol, NSPoint, NSRect, NSSize, NSString, NSTimer,
+    NSAttributedString, NSBundle, NSDictionary, NSNotification, NSObject, NSObjectProtocol, NSPoint, NSRect, NSSize, NSString, NSTimer,
     NSURLRequest, NSURL, NSUserDefaults,
 };
 use objc2_web_kit::{WKNavigationAction, WKUIDelegate, WKWebView, WKWebViewConfiguration, WKWindowFeatures};
@@ -45,6 +45,24 @@ fn port_ermitteln() -> u16 {
         .or_else(|| std::fs::read_to_string(format!("{}/.local/share/nachtwache/port", std::env::var("HOME").ok()?)).ok())
         .and_then(|p| p.trim().parse().ok())
         .unwrap_or(PORT_STANDARD)
+}
+
+/// Nur eine Instanz: beim Start die schon laufenden beenden (etwa wenn der Anmeldedienst neu startet, während das
+/// Fenster offen ist). Gibt true zurück, wenn eine davon ein Fenster hatte, damit die neue es wieder öffnet.
+fn andere_beenden() -> bool {
+    let Some(kennung) = NSBundle::mainBundle().bundleIdentifier() else { return false };
+    let ich = NSRunningApplication::currentApplication();
+    let laufende = NSRunningApplication::runningApplicationsWithBundleIdentifier(&kennung);
+    let mut mit_fenster = false;
+    for i in 0..laufende.count() {
+        let andere = laufende.objectAtIndex(i);
+        if andere.isEqual(Some(&*ich)) {
+            continue;
+        }
+        mit_fenster |= andere.activationPolicy() == NSApplicationActivationPolicy::Regular;
+        andere.terminate();
+    }
+    mit_fenster
 }
 
 struct Werte {
@@ -183,6 +201,7 @@ impl Delegate {
 
     fn einrichten(&self) {
         let mtm = self.mtm();
+        let hatte_fenster = andere_beenden();
         let symbol = NSStatusBar::systemStatusBar().statusItemWithLength(-1.0);
         let menue = NSMenu::new(mtm);
         menue.setAutoenablesItems(false);
@@ -204,7 +223,7 @@ impl Delegate {
         let _ = self.ivars().abrufe.set(empfaenger);
         unsafe { NSTimer::scheduledTimerWithTimeInterval_target_selector_userInfo_repeats(1.0, self, sel!(tick:), None, true) };
 
-        if self.ivars().fenster_beim_start {
+        if self.ivars().fenster_beim_start || hatte_fenster {
             self.zeige_fenster("");
         }
     }
