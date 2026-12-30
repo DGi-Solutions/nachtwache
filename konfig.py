@@ -19,6 +19,7 @@ STANDARD = {
     "erlaubte_hosts": [],
     "prioritaet": {"ausgang": ""},   # leer = Schreibweg „Vorziehen“ aus
     "eingabe": {"ausgang": ""},      # leer = Eingabezeile „Neuer Auftrag / Frage“ aus
+    "luefter_max": {"system": 0, "prozessor": 0},  # Höchstdrehzahl in U/min; 0 = unbekannt, dann kein Füllkreis
     "widget": {"token_sha256": "", "lauschen": ""},   # leer = Widget-Endpunkt aus (siehe docs/widget.md)
 }
 
