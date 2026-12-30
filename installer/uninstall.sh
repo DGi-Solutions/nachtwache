@@ -33,10 +33,19 @@ for l in local.nachtwache-menue local.nachtwache local.nachtwache-demo local.nac
     rm -f "$LA/$l.plist"
   fi
 done
+# Fenster-App in „Programme“: nur entfernen, wenn es wirklich die Nachtwache ist
+if [ -f "$PREFIX/.nachtwache-app" ]; then
+  fapp="$(cat "$PREFIX/.nachtwache-app")"
+  case "$fapp" in
+    */Nachtwache.app)
+      if [ "$(/usr/bin/plutil -extract CFBundleIdentifier raw -o - "$fapp/Contents/Info.plist" 2>/dev/null)" = de.dgi-solutions.nachtwache ]; then rm -rf "$fapp"; fi ;;
+  esac
+  rm -f "$PREFIX/.nachtwache-app"
+fi
 rm -rf "$PREFIX/app" "$PREFIX/menubar"
 # --purge entfernt nur, was der Installer selbst angelegt hat (nie den ganzen Ordner), und danach den leeren Ordner
 if [ "$PURGE" = 1 ]; then
-  rm -rf "$PREFIX/app" "$PREFIX/menubar" "$PREFIX/daten" "$PREFIX/sammler" "$PREFIX/config.json" "$PREFIX/preise.json" "$PREFIX/.nachtwache-install" "$PREFIX/.clawbot-dashboard-install"
+  rm -rf "$PREFIX/app" "$PREFIX/menubar" "$PREFIX/daten" "$PREFIX/sammler" "$PREFIX/config.json" "$PREFIX/preise.json" "$PREFIX/port" "$PREFIX/.nachtwache-install" "$PREFIX/.clawbot-dashboard-install"
   if rmdir "$PREFIX" 2>/dev/null; then echo "Alles entfernt (inkl. Einstellungen und Daten)."
   else echo "Alles Eigene entfernt; $PREFIX enthält weitere, fremde Dateien und bleibt bestehen."; fi
 else echo "Entfernt. Einstellungen und Daten bleiben in $PREFIX (komplett löschen: --purge)."; fi

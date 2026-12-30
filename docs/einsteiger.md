@@ -12,7 +12,7 @@ Nachtwache besteht aus drei Teilen:
 |---|---|
 | **Sammler** | läuft dort, wo Ollama läuft, und schreibt alle 5 Sekunden eine kleine Datei mit den Messwerten |
 | **Dashboard** | zeigt die Messwerte im Browser unter `http://127.0.0.1:8787/` |
-| **Menüleisten-App** | zeigt das Wichtigste oben in der Menüleiste des Mac |
+| **Mac-App** | zeigt die Anzeige in einem eigenen Fenster und das Wichtigste oben in der Menüleiste |
 
 Suchen Sie sich unten den Fall aus, der zu Ihnen passt.
 
@@ -32,7 +32,7 @@ Suchen Sie sich unten den Fall aus, der zu Ihnen passt.
 3. Öffnen Sie `http://127.0.0.1:8787/` im Browser. Nach etwa 10 Sekunden erscheinen die ersten Werte.
    Schicken Sie Ollama eine Frage – das Tempo (Token pro Sekunde) erscheint, während die Antwort geschrieben wird.
 
-Das war es. Sammler, Dashboard und Menüleisten-App starten ab jetzt automatisch, wenn Sie sich anmelden.
+Das war es. Sammler, Dashboard und die Anzeige in der Menüleiste starten ab jetzt automatisch, wenn Sie sich anmelden.
 
 **Was auf dem Mac fehlt:** Temperatur, Stromverbrauch und Lüfter der Grafikkarte zeigt macOS ohne Administratorrechte
 nicht an. Diese Felder bleiben leer; Auslastung und Speicher der Grafikkarte sind zu sehen.

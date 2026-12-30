@@ -4,10 +4,10 @@
 
 Nachtwache ist ein kleines, rein lesendes Dashboard für lokale KI-Arbeiter (Programme, die Aufträge aus einer Warteschlange mit einem lokalen Modell abarbeiten, etwa über Nacht): Es zeigt Auslastung und Temperatur der GPU,
 Tokens pro Sekunde, die Warteschlange der Aufträge (wartend, läuft, fertig, Fehler, zurückgestellt) und rechnet aus,
-was die lokal erzeugten Tokens zu Claude-API-Listenpreisen gekostet hätten. Dazu gibt es eine Menüleisten-App für macOS.
+was die lokal erzeugten Tokens zu Claude-API-Listenpreisen gekostet hätten. Dazu gibt es eine Mac-App mit eigenem Fenster und Kurzanzeige in der Menüleiste.
 
-*English in short: a read-only local web dashboard (Python standard library only, no dependencies) plus a macOS menu-bar
-app. It polls a `status.json` and a job-queue folder (over SSH or locally), stores a short history in SQLite and serves
+*English in short: a read-only local web dashboard (Python standard library only, no dependencies) plus a macOS app
+(window and menu bar). It polls a `status.json` and a job-queue folder (over SSH or locally), stores a short history in SQLite and serves
 everything on `127.0.0.1`. The UI is in German. Try it without any setup: see "Demo" below.*
 
 <p align="center">
@@ -24,11 +24,12 @@ everything on `127.0.0.1`. The UI is in German. Try it without any setup: see "D
 - Nur Python 3 und seine Standardbibliothek, keine Abhängigkeiten, kein Build-Schritt.
 - Nur lesend: Das Dashboard schreibt nichts auf die Quelle. Einzige, ausschaltbare Ausnahme: der Knopf „Vorziehen“ (siehe `prioritaet.ausgang` unten) legt eine kleine Anfragedatei in einen lokalen Ordner; die Warteschlange selbst bleibt unberührt. Ebenso ausschaltbar: die Eingabezeile „Neuer Auftrag“ (`eingabe.ausgang`), die nur eine Anfragedatei ablegt. Es lauscht ausschließlich auf `127.0.0.1`.
 - Quelle per SSH (ein Rechner mit dem Sammler) oder lokal (Dateien auf demselben Rechner, z. B. für die Demo).
+- Kennzahlen zur Grafikkarte (Auslastung, Temperatur, Takt, Speichertakt, belegter Grafikspeicher), zu Prozessor, Systemtemperatur und Leistungsaufnahme, soweit die Quelle sie liefert.
 - Diagramme mit Zeitbereich 30 min bis 7 Tage; der Verlauf wird lokal in SQLite gespeichert (8 Tage).
 - Warteschlange mit Reitern, Projektfilter, Suche, wählbarer Sortierung (nur in der Anzeige), Anheften einzelner Aufträge und Einzelansicht; wieder eingereihte Aufträge gelten nicht als Fehler.
 - Laufender Auftrag mit Zeitbalken und, wenn der Arbeiter es meldet, einem zweiten Balken mit seinem **selbst gemeldeten Fortschritt** (Prozent, ungefähre Restdauer, aktueller Schritt); Format in `docs/datenformat.md`.
 - „Ersparnis“-Rechnung: Gegenwert der lokalen Tokens zu Listenpreisen (`preise.json`), ausdrücklich keine Barersparnis. Das Vergleichsmodell wählt man auf der Seite selbst, in der iPhone-App ab Version 1.1.
-- Menüleisten-App (Swift/AppKit) mit Kurzstatus.
+- Mac-App (in Rust geschrieben, Apple Silicon): eigenes Fenster mit der Anzeige, Symbol in „Programme“ und im Dock, Kurzstatus in der Menüleiste. Für Intel-Macs gibt es die Menüleisten-App (Swift/AppKit).
 - Optional: **Sicherheitsscans mit [OpenHack](https://github.com/openhackai/OpenHack)** mitverfolgen (laufender Scan, letzte Läufe, Befunde nach Schwere) – im Dashboard, in der Menüleisten-App und in der iPhone-App; siehe unten.
 
 **Neu hier?** Die [Anleitung für Einsteiger](docs/einsteiger.md) führt Schritt für Schritt durch die Einrichtung mit Ollama.
@@ -55,15 +56,15 @@ Laden Sie unter [Releases](https://github.com/DGi-Solutions/nachtwache/releases)
 
 Frühere Stände hießen „Clawbot Dashboard“; der Installer übernimmt eine solche Installation samt Einstellungen und Daten und richtet die Dienste neu ein. Der Name des Arbeiters in der Oberfläche lässt sich in `config.json` (`"arbeiter"`) einstellen.
 
-Der Installer legt alles in Ihrem Benutzerordner ab (`~/.local/share/nachtwache`), richtet Dienste für den
-Anmeldezeitpunkt ein (Dashboard, Menüleisten-App, bei `--demo` der Datengenerator, bei `--ollama` der Sammler) und behält bei einem erneuten Lauf Ihre
+Der Installer legt die Dateien in Ihrem Benutzerordner ab (`~/.local/share/nachtwache`), die Mac-App in „Programme“, richtet Dienste für den
+Anmeldezeitpunkt ein (Dashboard, Kurzanzeige in der Menüleiste, bei `--demo` der Datengenerator, bei `--ollama` der Sammler) und behält bei einem erneuten Lauf Ihre
 `config.json`. Optionen: `--port N`, `--no-menubar`, `--prefix ORDNER`, `--no-launchd`. Entfernen: `./uninstall.sh`
 (Einstellungen und Daten bleiben; `--purge` entfernt alles, was der Installer angelegt hat, und danach den leeren Ordner).
 
-Die Menüleisten-App (`Nachtwache.app`) im Release-Archiv ist mit einer **Developer ID signiert und von Apple notarisiert**
-(Hardened Runtime, Ticket angeheftet). Der Installer installiert das mitgelieferte Paket nur, wenn es von genau diesem Team (8CNF936D98) signiert ist und Gatekeeper es akzeptiert;
+Die Mac-App und die Menüleisten-App (jeweils `Nachtwache.app`) im Release-Archiv sind mit einer **Developer ID signiert und von Apple notarisiert**
+(Hardened Runtime, Ticket angeheftet). Der Installer installiert ein mitgeliefertes Paket nur, wenn es von genau diesem Team (8CNF936D98) signiert ist und Gatekeeper es akzeptiert;
 sonst baut er die App aus dem Quelltext. Wer selbst mit eigener Developer ID baut, setzt `NACHTWACHE_TEAM_ID=<Ihre Team-ID>` (leer = Prüfung aus).
-Nachprüfen: `spctl -a -vv ~/.local/share/nachtwache/menubar/Nachtwache.app` und `codesign -dv --verbose=2 …`. Sie ist für Apple Silicon und Intel vorgebaut. Mit `--build-menubar` baut der Installer sie stattdessen aus dem
+Nachprüfen: `spctl -a -vv /Applications/Nachtwache.app` und `codesign -dv --verbose=2 …`. Die Mac-App ist für Apple Silicon vorgebaut, die Menüleisten-App für Apple Silicon und Intel; auf Apple Silicon installiert der Installer die Mac-App. Mit `--build-menubar` baut der Installer stattdessen die Menüleisten-App aus dem
 Quelltext (ad hoc signiert), dafür braucht es einen Swift-Compiler (Xcode-Kommandozeilenwerkzeuge).
 
 Das Release-Archiv selbst bauen: `installer/build-release.sh <Version>`. Ohne Angaben wird die App nur ad hoc signiert. Mit
@@ -91,6 +92,12 @@ Die **Begleit-App Nachtwache für iPhone** ([im App Store](https://apps.apple.co
 2. `preise.json` prüfen (Modell, Preise je 1 Mio. Token, Wechselkurs, Preis des Abos).
 3. Starten: `python3 server.py` und `http://127.0.0.1:8787/` öffnen.
 4. Optional als Dienst: `launchd/dashboard.plist.example` (macOS) anpassen und nach `~/Library/LaunchAgents/` legen.
+
+Mac-App bauen (macOS, Rust mit `cargo`):
+
+```bash
+cd mac-app && cargo build --release && ./target/release/nachtwache
+```
 
 Menüleisten-App bauen (macOS, Swift-Compiler aus den Command Line Tools):
 

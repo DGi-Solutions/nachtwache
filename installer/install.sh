@@ -175,7 +175,31 @@ app_signatur_ok() {   # $1 = App-Paket
   codesign --verify --deep --strict -R="anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = \"$TEAM\"" "$1" >/dev/null 2>&1 \
     && spctl -a -t exec "$1" >/dev/null 2>&1
 }
-if [ "$MENUBAR" = 1 ]; then
+# Fenster-App (Apple Silicon): aus dem Release, nur mit gültiger Signatur. Sonst die Menüleisten-App wie bisher.
+FENSTER=0; FAPP_SRC="$SRC/mac-app/Nachtwache.app"
+if [ "$MENUBAR" = 1 ] && [ "$BUILD_MB" = 0 ] && [ "$(uname -m)" = arm64 ] && [ -d "$FAPP_SRC" ]; then
+  if app_signatur_ok "$FAPP_SRC"; then FENSTER=1
+  else echo "Hinweis: Die mitgelieferte Fenster-App trägt keine gültige Signatur des erwarteten Teams ($TEAM) und wird nicht installiert." >&2; fi
+fi
+ist_nachtwache() { [ "$(/usr/bin/plutil -extract CFBundleIdentifier raw -o - "$1/Contents/Info.plist" 2>/dev/null)" = de.dgi-solutions.nachtwache ]; }
+if [ "$FENSTER" = 1 ]; then
+  ZIEL="$PREFIX/menubar/Nachtwache.app"
+  # nach „Programme“ nur bei der normalen Installation; eigene Zielordner und --no-launchd bleiben in sich geschlossen
+  if [ "$LAUNCHD" = 1 ] && [ "$PREFIX" = "$HOME/.local/share/nachtwache" ]; then
+    for ordner in /Applications "$HOME/Applications"; do
+      mkdir -p "$ordner" 2>/dev/null || true
+      [ -w "$ordner" ] || continue
+      if [ -e "$ordner/Nachtwache.app" ] && ! ist_nachtwache "$ordner/Nachtwache.app"; then continue; fi
+      ZIEL="$ordner/Nachtwache.app"; break
+    done
+  fi
+  mkdir -p "$(dirname "$ZIEL")"
+  rm -rf "$ZIEL"; /usr/bin/ditto "$FAPP_SRC" "$ZIEL"
+  [ "$ZIEL" = "$PREFIX/menubar/Nachtwache.app" ] || rm -rf "$PREFIX/menubar/Nachtwache.app"
+  MBAPP="$ZIEL"; MBEXE="$MBAPP/Contents/MacOS/nachtwache"; MB=1
+  printf '%s\n' "$MBAPP" > "$PREFIX/.nachtwache-app"
+  printf '%s\n' "$PORT" > "$PREFIX/port"
+elif [ "$MENUBAR" = 1 ]; then
   mkdir -p "$PREFIX/menubar"
   RELAPP="$SRC/menubar/Nachtwache.app"
   RELAPP_OK=0
@@ -214,7 +238,9 @@ plist() { # Label, Programm und Argumente; geschrieben mit plistlib (maskiert So
   "$PY" -I - "$LA/$label.plist" "$label" "$CFG" "$PORT" "$APP" "$PREFIX/daten/$label.err" "$@" <<'PYEOF'
 import plistlib, sys
 pfad, label, cfg, port, app, err, *args = sys.argv[1:]
-d = {"Label": label, "ProgramArguments": args, "WorkingDirectory": app, "RunAtLoad": True, "KeepAlive": True,
+# die Menüleiste darf man beenden; neu gestartet wird sie nur nach einem Absturz
+wach = {"SuccessfulExit": False} if label.endswith("-menue") else True
+d = {"Label": label, "ProgramArguments": args, "WorkingDirectory": app, "RunAtLoad": True, "KeepAlive": wach,
      "ProcessType": "Background", "StandardErrorPath": err,
      "EnvironmentVariables": {"NACHTWACHE_CONFIG": cfg, "NACHTWACHE_PORT": port}}
 with open(pfad, "wb") as f:
@@ -227,7 +253,7 @@ if [ "$LAUNCHD" = 1 ]; then
   plist local.nachtwache "$PY" -I "$APP/server.py"
   [ "$DEMO" = 1 ] && plist local.nachtwache-demo "$PY" -I "$APP/demo/erzeuge_demo.py"
   [ "$OLLAMA" = 1 ] && plist local.nachtwache-sammler "$PY" -I "$APP/sammler.py" --ausgabe "$PREFIX/sammler/status.json" ${OPENHACK:+--openhack "$OPENHACK"}
-  [ "$MB" = 1 ] && plist local.nachtwache-menue "$MBEXE"
+  [ "$MB" = 1 ] && plist local.nachtwache-menue "$MBEXE" --nur-menue
   if [ "$CONFIG_READY" = 1 ]; then
     for l in local.nachtwache-sammler local.nachtwache-demo local.nachtwache local.nachtwache-menue; do
       [ -f "$LA/$l.plist" ] || continue
