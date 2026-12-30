@@ -28,6 +28,21 @@ class ClaudeAnteil(unittest.TestCase):
         for feld in ("modell", "heute", "monat", "teile_heute", "teile_monat"):
             self.assertEqual(e[feld], vor[feld], feld)
 
+    def test_anteil_gleich_bei_jedem_vergleichsmodell(self):
+        heute = __import__("datetime").date.today().isoformat()
+        d = {"stand": heute, "claude_verbrauch": {"usd_heute": 10, "usd_monat": 100}}
+        alt = server.tage_laden
+        server.tage_laden = lambda: {heute: {"ein": 2_000_000, "aus": 500_000}}
+        try:
+            e = server.ersparnis(d)
+        finally:
+            server.tage_laden = alt
+        self.assertGreater(len({v["monat"][0] for v in e["vergleiche"]}), 1)   # die Gegenwerte unterscheiden sich
+        for v in e["vergleiche"]:
+            self.assertEqual(v["claude"], e["claude"], v["id"])                # der Anteil nicht
+            self.assertEqual(v["basis_monat"], e["monat"], v["id"])
+        self.assertEqual(e["claude"]["lokal_eur"], e["monat"][0])
+
     def test_vergleich_unbrauchbarer_eintrag(self):
         preise = json.load(open(server.PREISE)); preise["modelle"]["kaputt"] = {"name": "Kaputt"}
         with tempfile.TemporaryDirectory() as d:

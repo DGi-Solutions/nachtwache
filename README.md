@@ -29,7 +29,7 @@ everything on `127.0.0.1`. The UI is in German. Try it without any setup: see "D
 - Warteschlange mit Reitern, Projektfilter, Suche, wählbarer Sortierung (nur in der Anzeige), Anheften einzelner Aufträge und Einzelansicht; wieder eingereihte Aufträge gelten nicht als Fehler.
 - Laufender Auftrag mit Zeitbalken und, wenn der Arbeiter es meldet, einem zweiten Balken mit seinem **selbst gemeldeten Fortschritt** (Prozent, ungefähre Restdauer, aktueller Schritt); Format in `docs/datenformat.md`.
 - „Ersparnis“-Rechnung: Gegenwert der lokalen Tokens zu Listenpreisen (`preise.json`), ausdrücklich keine Barersparnis. Das Vergleichsmodell wählt man auf der Seite selbst, in der iPhone-App ab Version 1.1.
-- Mac-App (in Rust geschrieben, Apple Silicon): eigenes Fenster mit der Anzeige, Symbol in „Programme“ und im Dock, Kurzstatus in der Menüleiste. Für Intel-Macs gibt es die Menüleisten-App (Swift/AppKit).
+- Mac-App (in Rust geschrieben, Apple Silicon): eigenes Fenster mit der Anzeige in einstellbarer Größe (⌘ +, ⌘ −, ⌘ 0), Symbol in „Programme“ und im Dock, Kurzstatus in der Menüleiste. Für Intel-Macs gibt es die Menüleisten-App (Swift/AppKit).
 - Optional: **Sicherheitsscans mit [OpenHack](https://github.com/openhackai/OpenHack)** mitverfolgen (laufender Scan, letzte Läufe, Befunde nach Schwere) – im Dashboard, in der Menüleisten-App und in der iPhone-App; siehe unten.
 
 **Neu hier?** Die [Anleitung für Einsteiger](docs/einsteiger.md) führt Schritt für Schritt durch die Einrichtung mit Ollama.

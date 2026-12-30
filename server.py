@@ -111,7 +111,7 @@ def ersparnis(d):
             th, tm = teile(h["ein"], h["aus"]), teile(ein_m, aus_m)
             hn, ho = th["aus"] + th["ein_cache"], th["aus"] + th["ein_voll"]
             mn, mo = tm["aus"] + tm["ein_cache"], tm["aus"] + tm["ein_voll"]
-            return {"id": kennung, "modell": m["name"], "claude": claude_anteil(d.get("claude_verbrauch"), hn, mn, kurs),
+            return {"id": kennung, "modell": m["name"],
                     "heute": [round(hn, 2), round(ho, 2)], "monat": [round(mn, 2), round(mo, 2)], "teile_heute": th, "teile_monat": tm}
         alle = []
         for kennung, m in c["modelle"].items():
@@ -120,6 +120,12 @@ def ersparnis(d):
             except (KeyError, TypeError, ValueError):
                 if kennung == std: raise
         wahl = next(x for x in alle if x["id"] == std)
+        # Anteile immer mit der Vorauswahl rechnen: Wie viel der lokale Arbeiter übernimmt, hängt nicht vom gewählten Vergleichsmodell ab
+        anteil = claude_anteil(d.get("claude_verbrauch"), wahl["heute"][0], wahl["monat"][0], kurs)
+        if anteil:
+            anteil.update(basis=wahl["modell"], lokal_eur=wahl["monat"][0])
+        for x in alle:
+            x.update(claude=anteil, basis_modell=wahl["modell"], basis_monat=wahl["monat"])
         return dict(wahl, plan_eur=c["plan_eur_pro_monat"], kurs=kurs, monat_seit=erste, tage=len(mon), vergleiche=alle)
     except Exception as e:
         return {"fehler": str(e)[:100]}
