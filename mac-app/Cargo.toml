@@ -1,0 +1,22 @@
+[package]
+name = "nachtwache-mac"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "nachtwache"
+path = "src/main.rs"
+
+[dependencies]
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSURL", "NSURLRequest", "NSObject", "NSArray", "NSDictionary", "NSNotification", "NSTimer", "NSRunLoop", "NSAttributedString", "NSGeometry", "NSProcessInfo", "NSThread"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSRunningApplication", "NSWindow", "NSView", "NSResponder", "NSMenu", "NSMenuItem", "NSStatusBar", "NSStatusItem", "NSStatusBarButton", "NSButton", "NSControl", "NSWorkspace", "NSColor", "NSFont", "NSFontDescriptor", "NSAttributedString", "NSGraphics", "objc2-core-foundation"] }
+objc2-web-kit = { version = "0.3", default-features = false, features = ["std", "objc2-app-kit", "objc2-core-foundation", "WKWebView", "WKWebViewConfiguration", "WKNavigation", "WKNavigationAction", "WKNavigationDelegate", "WKUIDelegate", "WKFrameInfo", "WKWindowFeatures"] }
+serde_json = "1"
+
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1

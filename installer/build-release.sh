@@ -29,29 +29,47 @@ lipo -create "${ARCHS[@]}" -output "$APPB/Contents/MacOS/nachtwache"
 sed "s/@VERSION@/$V/g" menubar/Info.plist.in > "$APPB/Contents/Info.plist"
 echo "Menüleisten-App: $(lipo -info "$APPB/Contents/MacOS/nachtwache" | sed 's/.*are: //')"
 
-STATUS="ad hoc signiert, nicht notarisiert"
-if [ -n "${NACHTWACHE_SIGN_IDENTITY:-}" ]; then
-  codesign --force --sign "$NACHTWACHE_SIGN_IDENTITY" --options runtime --timestamp "$APPB"
-  STATUS="Developer ID signiert"
-  if [ -n "${NACHTWACHE_NOTARY_PROFILE:-}" ]; then
-    ditto -c -k --keepParent "$APPB" "$T/notar.zip"
-    echo "Notarisierung läuft (dauert meist wenige Minuten) …"
-    xcrun notarytool submit "$T/notar.zip" --keychain-profile "$NACHTWACHE_NOTARY_PROFILE" --wait --output-format json > "$T/notar.json"
-    NS="$(plutil -extract status raw -o - "$T/notar.json")"; NID="$(plutil -extract id raw -o - "$T/notar.json")"
-    if [ "$NS" != "Accepted" ]; then
-      echo "Notarisierung abgelehnt ($NS):" >&2; xcrun notarytool log "$NID" --keychain-profile "$NACHTWACHE_NOTARY_PROFILE" >&2 || true; exit 1
+signieren() {   # $1 = App-Paket, $2 = Name für die Meldungen
+  local app="$1" STATUS="ad hoc signiert, nicht notarisiert"
+  if [ -n "${NACHTWACHE_SIGN_IDENTITY:-}" ]; then
+    codesign --force --sign "$NACHTWACHE_SIGN_IDENTITY" --options runtime --timestamp "$app"
+    STATUS="Developer ID signiert"
+    if [ -n "${NACHTWACHE_NOTARY_PROFILE:-}" ]; then
+      rm -f "$T/notar.zip"; ditto -c -k --keepParent "$app" "$T/notar.zip"
+      echo "Notarisierung läuft (dauert meist wenige Minuten) …"
+      xcrun notarytool submit "$T/notar.zip" --keychain-profile "$NACHTWACHE_NOTARY_PROFILE" --wait --output-format json > "$T/notar.json"
+      NS="$(plutil -extract status raw -o - "$T/notar.json")"; NID="$(plutil -extract id raw -o - "$T/notar.json")"
+      if [ "$NS" != "Accepted" ]; then
+        echo "Notarisierung abgelehnt ($NS):" >&2; xcrun notarytool log "$NID" --keychain-profile "$NACHTWACHE_NOTARY_PROFILE" >&2 || true; exit 1
+      fi
+      xcrun stapler staple "$app" >/dev/null
+      xcrun stapler validate "$app" >/dev/null
+      STATUS="Developer ID signiert, notarisiert, Ticket angeheftet"
     fi
-    xcrun stapler staple "$APPB" >/dev/null
-    xcrun stapler validate "$APPB" >/dev/null
-    STATUS="Developer ID signiert, notarisiert, Ticket angeheftet"
+  else
+    codesign --force --sign - "$app"
   fi
+  codesign --verify --deep --strict "$app"
+  echo "$2: $STATUS"
+  if [ -n "${NACHTWACHE_NOTARY_PROFILE:-}" ] && [ -n "${NACHTWACHE_SIGN_IDENTITY:-}" ]; then
+    spctl --assess --type execute -vv "$app" 2>&1 | head -3
+  fi
+}
+signieren "$APPB" "Menüleisten-App"
+
+# Fenster-App (Rust, Apple Silicon): nur wenn cargo vorhanden ist; die Abhängigkeiten stehen in mac-app/Cargo.lock
+mkdir -p "$D/mac-app/src"
+cp mac-app/Cargo.toml mac-app/Cargo.lock mac-app/Info.plist.in mac-app/Nachtwache.icns mac-app/THIRD-PARTY-LICENSES.txt "$D/mac-app/"
+cp mac-app/src/*.rs "$D/mac-app/src/"
+if command -v cargo >/dev/null 2>&1 && [ "$(uname -m)" = arm64 ]; then
+  CARGO_TARGET_DIR="$T/cargo" MACOSX_DEPLOYMENT_TARGET=12.0 cargo build --release --locked --manifest-path mac-app/Cargo.toml
+  FAPP="$D/mac-app/Nachtwache.app"; mkdir -p "$FAPP/Contents/MacOS" "$FAPP/Contents/Resources"
+  cp "$T/cargo/release/nachtwache" "$FAPP/Contents/MacOS/nachtwache"
+  cp mac-app/Nachtwache.icns mac-app/THIRD-PARTY-LICENSES.txt "$FAPP/Contents/Resources/"
+  sed "s/@VERSION@/$V/g" mac-app/Info.plist.in > "$FAPP/Contents/Info.plist"
+  signieren "$FAPP" "Fenster-App"
 else
-  codesign --force --sign - "$APPB"
-fi
-codesign --verify --deep --strict "$APPB"
-echo "Menüleisten-App: $STATUS"
-if [ -n "${NACHTWACHE_NOTARY_PROFILE:-}" ] && [ -n "${NACHTWACHE_SIGN_IDENTITY:-}" ]; then
-  spctl --assess --type execute -vv "$APPB" 2>&1 | head -3
+  echo "Hinweis: Fenster-App nicht gebaut (cargo auf Apple Silicon nötig)."
 fi
 # ditto statt zip: erhält die Struktur des App-Pakets sicher
 ditto -c -k --keepParent "$D" "$OUT/$NAME.zip"

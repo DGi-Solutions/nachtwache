@@ -144,11 +144,11 @@ def gpu_daten_mac():
 def gpu():
     if shutil.which('nvidia-smi'):
         try:
-            o = lauf('nvidia-smi', '--query-gpu=temperature.gpu,utilization.gpu,memory.used,memory.total,power.draw,clocks.sm,fan.speed',
+            o = lauf('nvidia-smi', '--query-gpu=temperature.gpu,utilization.gpu,memory.used,memory.total,power.draw,clocks.sm,fan.speed,clocks.mem',
                      '--format=csv,noheader,nounits').strip().splitlines()[0].split(', ')
             zahl = lambda x, f=int: f(x) if x.strip().replace('.', '', 1).isdigit() else None
             return {**gpu_daten_nvidia(), 'temp_c': zahl(o[0]), 'auslastung_pct': zahl(o[1]), 'vram_mib': zahl(o[2]), 'vram_gesamt_mib': zahl(o[3]),
-                    'leistung_w': zahl(o[4], lambda x: round(float(x), 1)), 'takt_mhz': zahl(o[5]), 'luefter_pct': zahl(o[6])}
+                    'leistung_w': zahl(o[4], lambda x: round(float(x), 1)), 'takt_mhz': zahl(o[5]), 'luefter_pct': zahl(o[6]), 'speichertakt_mhz': zahl(o[7])}
         except Exception as e:
             return {'fehler': str(e)[:80]}
     if MAC:
@@ -191,9 +191,29 @@ def ram_takt():
         return None
 
 
+CPU_MESSUNG = [None]  # letzter Stand aus /proc/stat, die Auslastung ist der Unterschied zum vorigen Abruf
+
+
+def cpu_pct():
+    try:
+        if os.path.exists('/proc/stat'):
+            with open('/proc/stat') as f:
+                w = [int(x) for x in f.readline().split()[1:9]]
+            gesamt, ruhe = sum(w), w[3] + w[4]
+            alt, CPU_MESSUNG[0] = CPU_MESSUNG[0], (gesamt, ruhe)
+            if alt and gesamt > alt[0]:
+                return max(0, min(100, round(100 * (1 - (ruhe - alt[1]) / (gesamt - alt[0])))))
+        elif MAC:
+            summe = sum(float(x.replace(',', '.')) for x in lauf('ps', '-A', '-o', '%cpu=').split())
+            return min(100, round(summe / os.cpu_count()))
+    except Exception:
+        pass
+    return None
+
+
 def system():
     last = [round(x, 2) for x in os.getloadavg()]
-    d = {'last': last, 'kerne': os.cpu_count(), 'cpu_modell': cpu_modell(), 'ram_takt_mts': ram_takt(), 'cpu_druck_pct': None, 'ram_frei_gib': None, 'ram_gesamt_gib': None, 'swap_belegt_gib': None}
+    d = {'last': last, 'cpu_pct': cpu_pct(), 'kerne': os.cpu_count(), 'cpu_modell': cpu_modell(), 'ram_takt_mts': ram_takt(), 'cpu_druck_pct': None, 'ram_frei_gib': None, 'ram_gesamt_gib': None, 'swap_belegt_gib': None}
     try:
         if os.path.exists('/proc/meminfo'):
             mi = {k: int(v.split()[0]) for k, v in (l.split(':', 1) for l in open('/proc/meminfo'))}

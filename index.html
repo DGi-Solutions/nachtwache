@@ -223,6 +223,14 @@ html{font-size:clamp(16px,.75vw + 6px,30px)}
 <details class="card sek" id="s-g3" open><summary>CPU-Last und Druck (<span class="vlt">2 h</span>)</summary><div class="leg"><b style="background:var(--warn)"></b>Last<b style="background:var(--ac2)"></b>Druck %</div><div class="gw" id="w3"><svg id="g3" viewBox="0 0 600 120" preserveAspectRatio="none"></svg><div class="ya"></div><div class="xh"></div><div class="tp"></div></div><div class="ax"><span class="a0">–</span><span class="am"></span><span class="a1">jetzt</span></div></details>
 <footer class="fuss"><span><b>NACHTWACHE</b> · läuft lokal auf diesem Rechner · liest nur, außer dem optionalen Knopf „Vorziehen“</span><a href="https://github.com/DGi-Solutions/nachtwache" target="_blank" rel="noopener noreferrer">Open Source (MIT) auf GitHub</a></footer>
 <script>
+// Modellzeile: eine Meldung ohne belegten Grafikspeicher oder ein belegter Speicher ohne Meldung wird als solche gezeigt
+function modellText(k,g){
+ const m=k.modell||[],v=g&&!g.kerne?g.vram_mib:null,namen=m.map(x=>esc(x.name)+' ('+n(x.kontext)+')').join('<br>');
+ if(m.length&&v!=null&&v<2048)return 'Kein Modell auf der Grafikkarte (gemeldet: '+namen+')';
+ if(m.length)return namen;
+ if(k.laedt||(v!=null&&v>=2048))return 'Grafikspeicher belegt, Modell noch nicht gemeldet (lädt)';
+ return 'kein Modell geladen';
+}
 const $=id=>document.getElementById(id);
 /* Nur Geändertes neu zeichnen: steht schon derselbe Inhalt da, bleibt das Element unberührt. */
 const setz=(el,h)=>{if(el.__h!==h){el.__h=h;el.innerHTML=h}};
@@ -320,7 +328,7 @@ function nachtBau(t){
  wsListe();
 }
 function wsBau(){
- $('ws').innerHTML=`<div id="wsPause"></div><div id="wsLauf"></div><div id="wsTabs" class="tabs"></div><div class="wtools"><div id="wsChips" class="chips"></div><div id="wsZeit" class="seg"></div><select id="wsSort" title="Sortierung der Anzeige (die Queue selbst bleibt unverändert)">${SORTS.map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select><input id="wsQ" type="search" placeholder="Aufträge suchen …" autocomplete="off"><a id="wsJson" target="_blank" title="Dieselbe Auswahl als JSON, z. B. für Auswertungen der KOs">JSON</a></div><div id="wsListe"></div>`;
+ $('ws').innerHTML=`<div id="wsPause"></div><div id="wsLauf"></div><div id="wsTabs" class="tabs"></div><div class="wtools"><div id="wsChips" class="chips"></div><div id="wsZeit" class="seg"></div><select id="wsSort" title="Sortierung der Anzeige (die Queue selbst bleibt unverändert)">${SORTS.map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select><input id="wsQ" type="search" placeholder="Aufträge suchen …" autocomplete="off"><a id="wsJson" target="_blank" title="Dieselbe Auswahl als JSON, z. B. für eigene Auswertungen">JSON</a></div><div id="wsListe"></div>`;
  $('wsQ').addEventListener('input',e=>{UI.q=e.target.value;UI.limit=60;wsListe()});
  $('wsSort').value=UI.sort;
  $('wsSort').addEventListener('change',e=>{UI.sort=e.target.value;UI.limit=60;localStorage.setItem('ws-ui',JSON.stringify({tab:UI.tab,proj:UI.proj,zeit:UI.zeit,sort:UI.sort}));wsListe(true)});
@@ -536,11 +544,15 @@ function draw(r){
   kachel('Einlesen Tok/s (letzte)',n(t.letzte_ein?.tok_s,0),n(t.letzte_ein?.token)+' Token')+
   kachel('Tokens heute',mio(t.heute_ein)+' / '+mio(t.heute_aus),'ein / aus · '+n(t.heute_anfragen)+' Anfragen')+
   kachel('Tokens gesamt',r.gesamt?mio(r.gesamt.ein)+' / '+mio(r.gesamt.aus):'–',r.gesamt&&r.gesamt.seit?'ein / aus · '+n(r.gesamt.anfragen)+' Anfragen · ab '+esc(r.gesamt.seit.split('-').reverse().join('.'))+' ('+n(r.gesamt.tage)+' Tage, Untergrenze: Ausfälle zählen zu wenig)':'')+
-  kachel('Kontext (letzte Anfrage)',n(t.kontext_token),'von '+n((k.modell[0]||{}).kontext)+' Token')+
+  kachel('Kontext (letzte Anfrage)',n(t.kontext_token),'von '+n(((k.modell||[])[0]||{}).kontext)+' Token')+
   gpuKarte(g)+
   cpuKarte(s)+
   kachel('GPU °C',n(g.temp_c)+' °C',`grün <72, gelb <83, rot ≥83; ab 86 bricht der Proxy ab`,gc)+
-  kachel('GPU Auslastung',n(g.auslastung_pct)+' %',`VRAM ${n(g.vram_mib)} / ${n(g.vram_gesamt_mib)} MiB · ${n(g.leistung_w,0)} W · ${n(g.takt_mhz)} MHz`)+
+  kachel('GPU Auslastung',n(g.auslastung_pct)+' %','Grafikprozessor')+
+  (g.kerne&&g.leistung_w==null&&s.cpu_w==null&&s.nas_w==null?'':kachel('Leistungsaufnahme',s.nas_w!=null?n(s.nas_w,0)+' <span style="font-size:0.875rem;font-weight:400">W</span>':'–','GPU '+(g.leistung_w!=null?n(g.leistung_w,0)+' W':'–')+' · CPU '+(s.cpu_w!=null?n(s.cpu_w,0)+' W':'noch ohne Messwert')+(s.nas_w!=null?'<br>Gesamt: '+esc(s.nas_w_quelle||'ganzes System'):'<br>Gesamtwert liefert die Datenquelle noch nicht')))+
+  (g.kerne?'':kachel('GPU-Takt',g.takt_mhz!=null?n(g.takt_mhz)+' <span style="font-size:0.875rem;font-weight:400">MHz</span>':'–',g.takt_max_mhz?'bis '+n(g.takt_max_mhz)+' MHz':'Grafikprozessor'))+
+  (g.kerne?'':kachel('VRAM-Takt',g.speichertakt_mhz!=null?n(g.speichertakt_mhz)+' <span style="font-size:0.875rem;font-weight:400">MHz</span>':'–',g.speichertakt_mhz!=null?(g.speichertakt_max_mhz?'bis '+n(g.speichertakt_max_mhz)+' MHz':'Grafikspeicher'):'Datenquelle liefert den Wert noch nicht'+(g.speichertakt_max_mhz?' · bis '+n(g.speichertakt_max_mhz)+' MHz':'')))+
+  kachel(g.kerne?'Grafikspeicher belegt':'VRAM belegt',g.vram_mib!=null?n(g.vram_mib/1024,1)+' GB':'–',g.vram_mib!=null&&g.vram_gesamt_mib?'von '+n(g.vram_gesamt_mib/1024,1)+' GB · '+n(g.vram_mib/g.vram_gesamt_mib*100,0)+' %':'Datenquelle liefert den Wert noch nicht')+
   kachel('GPU Lüfter',g.luefter_pct!=null?n(g.luefter_pct)+' %':'–',g.luefter_pct!=null?(g.luefter_rpm!=null?n(g.luefter_rpm)+' U/min':''):'Datenquelle liefert den Wert noch nicht',g.luefter_pct>=90?'warn':'')+
   (()=>{const nl=d.nas_luefter;if(!nl)return kachel('Systemlüfter (NAS)','–','Datenquelle liefert den Wert noch nicht');
     if(nl.fehler)return kachel('Systemlüfter (NAS)','–','Abruf-Fehler: '+esc(nl.fehler),'warn');
@@ -549,14 +561,15 @@ function draw(r){
     return `<div class="card" title="${esc(nl.grund||'')}"><div class="l">Systemlüfter (NAS)</div><div class="v ${col}">${n(sr)} <span style="font-size:0.875rem;font-weight:400">U/min</span></div><div class="s"><span class="pill" style="background:${bg}">${esc(nl.stufe)}</span> System ${n(nl.system_c)} °C · NVMe ${n(nl.nvme_c)} °C · HDD ${n(nl.hdd_c)} °C<br>Stand ${new Date(nl.stand).toLocaleTimeString('de-DE')}${nl.grund?' · '+esc(nl.grund):''}</div></div>`})()+
   (()=>{const nl=d.nas_luefter,r=nl&&nl.cpu_rpm;return kachel('CPU-Lüfter',r!=null?n(r)+' <span style="font-size:0.875rem;font-weight:400">U/min</span>':'–',r!=null?'Drehzahl des Prozessorlüfters':'Datenquelle liefert den Wert noch nicht',r>=2500?'warn':'')})()+
   (()=>{const nl=d.nas_luefter,c=nl&&nl.cpu_c;return kachel('CPU-Temperatur',c!=null?n(c)+' <span style="font-size:0.875rem;font-weight:400">°C</span>':'–',c!=null?'Prozessor des NAS':'Datenquelle liefert den Wert noch nicht',c>=85?'bad':c>=75?'warn':'')})()+
-  kachel('CPU-Last',n(s.last[0],1)+' / '+n(s.kerne),`5 min ${n(s.last[1],1)} · 15 min ${n(s.last[2],1)} · Druck ${n(s.cpu_druck_pct,0)} %`,cc)+
+  (()=>{const nl=d.nas_luefter,c=nl&&nl.system_c;return kachel('Systemtemperatur',c!=null?n(c)+' <span style="font-size:0.875rem;font-weight:400">°C</span>':'–',c!=null?'Gehäuse des NAS':'Datenquelle liefert den Wert noch nicht',c>=70?'bad':c>=60?'warn':'')})()+
+  kachel('CPU Auslastung',s.cpu_pct!=null?n(s.cpu_pct)+' %':'–',`Last ${n(s.last[0],1)} / ${n(s.kerne)} · 5 min ${n(s.last[1],1)} · 15 min ${n(s.last[2],1)} · Druck ${n(s.cpu_druck_pct,0)} %`,s.cpu_pct>=90?'bad':s.cpu_pct>=75?'warn':cc)+
   kachel('RAM frei',n(s.ram_frei_gib,1)+' GiB','von '+n(s.ram_gesamt_gib,1)+' GiB · Swap '+n(s.swap_belegt_gib,1)+' GiB',s.swap_belegt_gib>4?'warn':'');
  if(!kZiehe)kZeichnen(kHtml);
  SPAR=r.ersparnis;sparZeichnen();
  const dt=x=>`<span class="pill ${x==='active'?'ok':'bad'}">${esc(x)}</span>`;
  const kiHtml=`<p style="margin:0 0 8px">${k.emergency?'<b class="bad">NOTFALL</b>':'<b class="ok">kein Notfall</b>'} · aktiv ${n(k.active_generations)} · wartend ${n(k.queued_generations)}</p>
-  <p style="margin:0 0 8px">${Object.entries(k).filter(([a,b])=>typeof b==='string'&&a!=='engine').map(([a,b])=>esc(a==='ollama'?'KI-Engine'+({strata:' (Strata)',ollama:' (Ollama)'}[k.engine]||''):a)+' '+dt(b)).join(' ')}</p>
-  <p style="margin:0" class="s">${k.modell.map(m=>esc(m.name)+' ('+n(m.kontext)+')').join('<br>')||'kein Modell geladen'}</p>`;
+  <p style="margin:0 0 8px">${Object.entries(k).filter(([a,b])=>typeof b==='string'&&a!=='engine').map(([a,b])=>esc(a==='ollama'?'KI-Engine'+({strata:' (Strata)',ollama:' (Ollama)',fermion:' (Fermion)'}[k.engine]||''):a)+' '+dt(b)).join(' ')}</p>
+  <p style="margin:0" class="s">${modellText(k,d.gpu)}</p>`;
  setz($('ki'),kiHtml);
  nachtBau(d.nacht);
  const w=d.warteschlange;
@@ -603,6 +616,8 @@ function initKoppeln(){const C=window.CFG||{};if(!C.koppeln)return;
    bis=Date.now()+j.gueltig_s*1000;takt();T=setInterval(takt,1000);$('kplX').focus()}
   catch(e){Z.textContent='nicht erreichbar'}};
  B.addEventListener('click',neu);$('kplN').addEventListener('click',neu);$('kplX').addEventListener('click',zu);
+ // Die Mac-App öffnet die Kopplung über die Adresse mit #koppeln
+ const ausHash=()=>{if(location.hash==='#koppeln'){history.replaceState(null,'',location.pathname+location.search);neu()}};window.addEventListener('hashchange',ausHash);ausHash();
  D.addEventListener('click',e=>{if(e.target===D)zu()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!D.hidden)zu()})}
 initNeu();initKoppeln();tick();setInterval(()=>{if(!document.hidden)tick()},5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});window.addEventListener('focus',tick);
 </script></body></html>
