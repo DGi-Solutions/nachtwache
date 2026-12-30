@@ -12,7 +12,7 @@ use objc2_app_kit::{
 };
 use objc2_foundation::{
     NSAttributedString, NSDictionary, NSNotification, NSObject, NSObjectProtocol, NSPoint, NSRect, NSSize, NSString, NSTimer,
-    NSURLRequest, NSURL,
+    NSURLRequest, NSURL, NSUserDefaults,
 };
 use objc2_web_kit::{WKNavigationAction, WKUIDelegate, WKWebView, WKWebViewConfiguration, WKWindowFeatures};
 use std::cell::{Cell, OnceCell, RefCell};
@@ -20,6 +20,23 @@ use std::sync::mpsc::{channel, Receiver};
 use std::time::Duration;
 
 const PORT_STANDARD: u16 = 8787;
+/// Größe der Anzeige im Fenster: von Haus aus kleiner als im Browser, damit mehr auf einmal zu sehen ist
+const ZOOM_STANDARD: f64 = 0.75;
+const ZOOM_STUFEN: [f64; 12] = [0.5, 0.6, 0.67, 0.75, 0.85, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0];
+
+fn zoom_stufe(jetzt: f64, groesser: bool) -> f64 {
+    let naechste = if groesser {
+        ZOOM_STUFEN.iter().find(|z| **z > jetzt + 0.001)
+    } else {
+        ZOOM_STUFEN.iter().rev().find(|z| **z < jetzt - 0.001)
+    };
+    naechste.copied().unwrap_or(jetzt)
+}
+
+fn zoom_gemerkt() -> f64 {
+    let z = NSUserDefaults::standardUserDefaults().doubleForKey(&NSString::from_str("zoom"));
+    if (ZOOM_STUFEN[0]..=ZOOM_STUFEN[ZOOM_STUFEN.len() - 1]).contains(&z) { z } else { ZOOM_STANDARD }
+}
 
 /// NACHTWACHE_PORT, sonst die vom Installer abgelegte Datei, sonst 8787
 fn port_ermitteln() -> u16 {
@@ -126,6 +143,21 @@ define_class!(
             self.zeige_fenster("#koppeln");
         }
 
+        #[unsafe(method(vergroessern:))]
+        fn vergroessern(&self, _s: Option<&AnyObject>) {
+            self.setze_zoom(zoom_stufe(zoom_gemerkt(), true));
+        }
+
+        #[unsafe(method(verkleinern:))]
+        fn verkleinern(&self, _s: Option<&AnyObject>) {
+            self.setze_zoom(zoom_stufe(zoom_gemerkt(), false));
+        }
+
+        #[unsafe(method(standardGroesse:))]
+        fn standard_groesse(&self, _s: Option<&AnyObject>) {
+            self.setze_zoom(ZOOM_STANDARD);
+        }
+
         #[unsafe(method(neuLaden:))]
         fn neu_laden(&self, _s: Option<&AnyObject>) {
             self.lade("");
@@ -217,7 +249,15 @@ impl Delegate {
                 self.punkt("Alles auswählen", Some(sel!(selectAll:)), "a"),
             ],
         );
-        untermenue("Darstellung", vec![self.eigener_punkt("Neu laden", sel!(neuLaden:), "r")]);
+        untermenue(
+            "Darstellung",
+            vec![
+                self.eigener_punkt("Vergrößern", sel!(vergroessern:), "+"),
+                self.eigener_punkt("Verkleinern", sel!(verkleinern:), "-"),
+                self.eigener_punkt("Standardgröße", sel!(standardGroesse:), "0"),
+                self.eigener_punkt("Neu laden", sel!(neuLaden:), "r"),
+            ],
+        );
         untermenue(
             "Fenster",
             vec![
@@ -273,6 +313,13 @@ impl Delegate {
         }
     }
 
+    fn setze_zoom(&self, zoom: f64) {
+        NSUserDefaults::standardUserDefaults().setDouble_forKey(zoom, &NSString::from_str("zoom"));
+        if let Some(web) = self.ivars().web.borrow().as_ref() {
+            unsafe { web.setPageZoom(zoom) };
+        }
+    }
+
     fn adresse(&self, anhang: &str) -> Option<Retained<NSURL>> {
         NSURL::URLWithString(&NSString::from_str(&format!("http://127.0.0.1:{}/{anhang}", self.ivars().port)))
     }
@@ -313,6 +360,8 @@ impl Delegate {
                 f.setMinSize(NSSize::new(480.0, 400.0));
                 let web = unsafe { WKWebView::initWithFrame_configuration(WKWebView::alloc(mtm), rahmen, &WKWebViewConfiguration::new(mtm)) };
                 unsafe { web.setUIDelegate(Some(ProtocolObject::from_ref(self))) };
+                unsafe { web.setPageZoom(zoom_gemerkt()) };
+                unsafe { web.setAllowsMagnification(true) };
                 f.setContentView(Some(&web));
                 f.setDelegate(Some(ProtocolObject::from_ref(self)));
                 f.center();
@@ -337,4 +386,18 @@ fn main() {
     let delegate = Delegate::new(mtm, port_ermitteln(), !nur_menue);
     app.setDelegate(Some(ProtocolObject::from_ref(&*delegate)));
     app.run();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn zoomstufen() {
+        assert_eq!(zoom_stufe(0.75, true), 0.85);
+        assert_eq!(zoom_stufe(0.75, false), 0.67);
+        assert_eq!(zoom_stufe(0.5, false), 0.5);
+        assert_eq!(zoom_stufe(2.0, true), 2.0);
+        assert!(ZOOM_STUFEN.contains(&ZOOM_STANDARD));
+    }
 }
