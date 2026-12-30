@@ -111,6 +111,17 @@ class Installer(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(la, "local.nachtwache.plist")))
         self.assertIn("bootout", open(logdatei).read())
 
+    def test_app_dienst_laeuft_nicht_gedrosselt(self):
+        # Der Dienst der Mac-App zeigt das Fenster; als "Background" drosselt macOS ihn und die Anzeige ruckelt
+        import plistlib, re, sys, tempfile
+        block = re.search(r"<<'PYEOF'\n(import plistlib.*?)\nPYEOF", open(SKRIPT("install.sh"), encoding="utf-8").read(), re.S).group(1)
+        d = tempfile.mkdtemp()
+        for label, art in (("local.nachtwache", "Background"), ("local.nachtwache-menue", "Interactive")):
+            ziel = os.path.join(d, label + ".plist")
+            r = subprocess.run([sys.executable, "-I", "-c", block, ziel, label, "c", "1", d, "e", "programm"], capture_output=True, text=True, timeout=30)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertEqual(plistlib.load(open(ziel, "rb"))["ProcessType"], art, label)
+
     def test_app_paket_vorlage_ist_gueltig(self):
         import shutil
         if not shutil.which("plutil"): self.skipTest("nur macOS")
@@ -302,7 +313,7 @@ class OllamaSammler(unittest.TestCase):
 class Dateilisten(unittest.TestCase):
     def test_jedes_importierte_modul_wird_installiert_und_ins_release_kopiert(self):
         """Regression: widget.py fehlte einmal in den festen Dateilisten, das Release hätte beim Start abgebrochen."""
-        import re
+        import plistlib, re, sys, tempfile
         eigene = {f[:-3] for f in os.listdir(WURZEL) if f.endswith(".py")}
         quellen = open(os.path.join(WURZEL, "server.py"), encoding="utf-8").read()
         noetig = set()

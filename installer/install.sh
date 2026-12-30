@@ -240,8 +240,10 @@ import plistlib, sys
 pfad, label, cfg, port, app, err, *args = sys.argv[1:]
 # die Menüleiste darf man beenden; neu gestartet wird sie nur nach einem Absturz
 wach = {"SuccessfulExit": False} if label.endswith("-menue") else True
+# Die Mac-App zeigt auch das Fenster: als Hintergrunddienst würde macOS sie so stark drosseln, dass es ruckelt
+art = "Interactive" if label.endswith("-menue") else "Background"
 d = {"Label": label, "ProgramArguments": args, "WorkingDirectory": app, "RunAtLoad": True, "KeepAlive": wach,
-     "ProcessType": "Background", "StandardErrorPath": err,
+     "ProcessType": art, "StandardErrorPath": err,
      "EnvironmentVariables": {"NACHTWACHE_CONFIG": cfg, "NACHTWACHE_PORT": port}}
 with open(pfad, "wb") as f:
     plistlib.dump(d, f)
