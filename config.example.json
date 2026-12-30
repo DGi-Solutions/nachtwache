@@ -20,5 +20,6 @@
   "erlaubte_hosts": [],
   "prioritaet": { "ausgang": "" },
   "eingabe": { "ausgang": "" },
+  "luefter_max": { "system": 0, "prozessor": 0 },
   "widget": { "token_sha256": "", "lauschen": "" }
 }

@@ -220,6 +220,10 @@ html{font-size:clamp(16px,.75vw + 6px,30px)}
 #kacheln .zw small{font-size:.76em;font-weight:400;color:var(--mut);margin-left:.25em}
 #kacheln .zm{height:.38em;border-radius:99px;background:color-mix(in srgb,var(--tx) 10%,transparent);margin-top:.5em;overflow:hidden}
 #kacheln .zm i{display:block;height:100%;border-radius:inherit;background:var(--ac)}#kacheln .zm.warn i{background:var(--warn)}#kacheln .zm.bad i{background:var(--bad)}
+#kacheln .zrr .zk{align-items:center}#kacheln .zrr .zw{display:flex;align-items:center}
+#kacheln .zring{width:2.3em;height:2.3em;margin-left:.6em;transform:rotate(-90deg);flex:none}
+#kacheln .zring circle{fill:none;stroke-width:6;stroke:color-mix(in srgb,var(--tx) 10%,transparent)}
+#kacheln .zring .f{stroke:var(--ac)}#kacheln .zring.warn .f{stroke:var(--warn)}#kacheln .zring.bad .f{stroke:var(--bad)}
 #kReset[hidden]{display:none}
 details.sek>summary,h2{text-transform:none;letter-spacing:.02em;font-size:1.0625rem}
 #spar{font-size:clamp(14px,.86vw,22px)}
@@ -579,8 +583,10 @@ function draw(r){
  const cc=s.last[0]/s.kerne>1?'warn':'';
  /* Tafel: je Spalte ein Hauptwert, darunter Zeilen. Balken nur, wo es einen Höchstwert gibt. */
  const nl=d.nas_luefter&&!d.nas_luefter.fehler?d.nas_luefter:null,nlFehler=d.nas_luefter&&d.nas_luefter.fehler,fehlt='Datenquelle liefert den Wert noch nicht';
- const wert=(x,e,st=0)=>x==null?'–':n(x,st)+(e?`<small>${e}</small>`:''),anteil=(a,b)=>a!=null&&b>0?a/b*100:null;
- const zeile=(name,w,o={})=>`<div class="zr" title="${esc(o.tipp||(w==='–'?fehlt:''))}"><div class="zk"><span class="zn">${name}</span><span class="zw ${o.stufe||''}">${w}</span></div>${o.anteil==null?'':`<div class="zm ${o.stufe||''}"><i style="width:${Math.max(0,Math.min(100,o.anteil)).toFixed(1)}%"></i></div>`}</div>`;
+ const wert=(x,e,st=0)=>x==null?'–':n(x,st)+(e?`<small>${e}</small>`:''),anteil=(a,b)=>a!=null&&b>0?a/b*100:null,anteilL=(p,rpm,max)=>p!=null?p:anteil(rpm,max),lTipp=(rpm,max)=>rpm!=null&&max>0?n(Math.min(100,rpm/max*100),0)+' % von höchstens '+n(max)+' U/min':'';
+ /* Lüfter: Kreis, der sich mit dem Stellwert in Prozent füllt. Ohne Prozentwert kein Kreis, nichts schätzen. */
+ const kreis=(p,st='')=>p==null?'':`<svg class="zring ${st}" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15"/>${p>0?`<circle class="f" cx="18" cy="18" r="15" pathLength="100" stroke-dasharray="${Math.min(100,p).toFixed(1)} 100"/>`:''}</svg>`;
+ const zeile=(name,w,o={})=>`<div class="zr${o.kreis!=null?' zrr':''}" title="${esc(o.tipp||(w==='–'?fehlt:''))}"><div class="zk"><span class="zn">${name}</span><span class="zw ${o.stufe||''}">${w}${kreis(o.kreis,o.stufe)}</span></div>${o.anteil==null?'':`<div class="zm ${o.stufe||''}"><i style="width:${Math.max(0,Math.min(100,o.anteil)).toFixed(1)}%"></i></div>`}</div>`;
  const spalte=(titel,unter,tippUnter,haupt,zeilen)=>`<div class="card"><div class="l">${titel}</div><div class="zu" title="${esc(tippUnter||unter)}">${esc(unter)||'&nbsp;'}</div><div class="zhaupt ${haupt.stufe||''}" title="${esc(haupt.tipp||'')}"><span class="zg">${haupt.w}</span><span class="ze">${haupt.e||''}</span><span class="zwas">${haupt.was}</span></div>${zeilen.join('')}</div>`;
  const paar=(a,b)=>a==null?'–':n(a/1e6,1)+' / '+n(b/1e6,1)+'<small>Mio.</small>',kMax=((k.modell||[])[0]||{}).kontext,mac=!!g.kerne;
  const gpuSpecs=[g.kerne?g.kerne+' GPU-Kerne':'',g.vram_gesamt_mib?Math.round(g.vram_gesamt_mib/1024)+' GB '+(mac?'gemeinsamer Speicher':'VRAM'):'',g.leistung_max_w?'bis '+g.leistung_max_w+' W':'',g.pcie_gen&&g.pcie_breite?'PCIe '+g.pcie_gen+'.0 x'+g.pcie_breite:'',g.treiber?'Treiber '+g.treiber:''].filter(Boolean).join(', ');
@@ -598,7 +604,7 @@ function draw(r){
   g.temp_c!=null?{w:n(g.temp_c),e:'°C',was:'Temperatur',stufe:gc,tipp:'grün unter 72, gelb unter 83, rot ab 83 °C; ab 86 bricht der Proxy ab'}:{w:n(g.auslastung_pct),e:'%',was:'Auslastung'},[
   zeile('Auslastung',wert(g.auslastung_pct,'%'),{anteil:g.auslastung_pct}),
   zeile(mac?'Grafikspeicher belegt':'VRAM belegt',g.vram_mib==null?'–':n(g.vram_mib/1024,1)+(g.vram_gesamt_mib?' / '+n(g.vram_gesamt_mib/1024,1):'')+'<small>GB</small>',{anteil:anteil(g.vram_mib,g.vram_gesamt_mib)}),
-  zeile('Lüfter',wert(g.luefter_pct,'%'),{anteil:g.luefter_pct,stufe:g.luefter_pct>=90?'warn':'',tipp:g.luefter_rpm!=null?n(g.luefter_rpm)+' U/min':''}),
+  zeile('Lüfter',wert(g.luefter_pct,'%'),{kreis:g.luefter_pct,stufe:g.luefter_pct>=90?'warn':'',tipp:g.luefter_rpm!=null?n(g.luefter_rpm)+' U/min':''}),
   ...(mac?[]:[zeile('GPU-Takt',wert(g.takt_mhz,'MHz'),{anteil:anteil(g.takt_mhz,g.takt_max_mhz),tipp:g.takt_max_mhz?'bis '+n(g.takt_max_mhz)+' MHz':''}),
    zeile('VRAM-Takt',wert(g.speichertakt_mhz,'MHz'),{anteil:anteil(g.speichertakt_mhz,g.speichertakt_max_mhz),tipp:g.speichertakt_max_mhz?'bis '+n(g.speichertakt_max_mhz)+' MHz':''})])]);
  const ramBelegt=s.ram_gesamt_gib!=null&&s.ram_frei_gib!=null?s.ram_gesamt_gib-s.ram_frei_gib:null,cpuStufe=s.cpu_pct>=90?'bad':s.cpu_pct>=75?'warn':cc,cpuC=nl&&nl.cpu_c,cpuRpm=nl&&nl.cpu_rpm;
@@ -608,7 +614,7 @@ function draw(r){
   ...(cpuC!=null?[zeile('Auslastung',wert(s.cpu_pct,'%'),{anteil:s.cpu_pct,stufe:cpuStufe,tipp:lastTipp})]:[]),
   zeile('RAM belegt',ramBelegt==null?'–':n(ramBelegt,1)+' / '+n(s.ram_gesamt_gib,1)+'<small>GiB</small>',{anteil:anteil(ramBelegt,s.ram_gesamt_gib),stufe:s.swap_belegt_gib>4?'warn':'',tipp:n(s.ram_frei_gib,1)+' GiB frei, Swap '+n(s.swap_belegt_gib,1)+' GiB'}),
   zeile('Last',wert(s.last[0],'',1),{anteil:anteil(s.last[0],s.kerne),stufe:cc,tipp:lastTipp}),
-  ...(cpuRpm!=null?[zeile('Lüfter',wert(cpuRpm,'U/min'),{stufe:cpuRpm>=2500?'warn':''})]:[])]);
+  ...(cpuRpm!=null?[zeile('Lüfter',wert(cpuRpm,'U/min'),{kreis:anteilL(nl.cpu_pct,cpuRpm,nl.cpu_max_rpm),stufe:cpuRpm>=2500?'warn':'',tipp:lTipp(cpuRpm,nl.cpu_max_rpm)})]:[])]);
  const hatStrom=s.nas_w!=null||s.cpu_w!=null||g.leistung_w!=null||d.nas_luefter;
  const sr=nl&&(nl.sys_rpm!=null?nl.sys_rpm:nl.rpm),sc=nl&&nl.system_c,stufeL=nl&&nl.stufe&&nl.stufe!=='normal'?nl.stufe:'';
  const strom=!hatStrom?'':spalte('Strom und Kühlung',nl||s.nas_w!=null?'Gehäuse des Servers':'',s.nas_w_quelle||'',
@@ -617,7 +623,7 @@ function draw(r){
   zeile('Prozessor',wert(s.cpu_w,'W'),{tipp:s.cpu_w==null?'noch ohne Messwert':''}),
   ...(d.nas_luefter?[zeile('Gehäuse',wert(sc,'°C'),{stufe:sc>=70?'bad':sc>=60?'warn':'',tipp:nlFehler?'Abruf-Fehler: '+nlFehler:''}),
    zeile('NVMe / Festplatten',nl&&(nl.nvme_c!=null||nl.hdd_c!=null)?n(nl.nvme_c)+' / '+n(nl.hdd_c)+'<small>°C</small>':'–',{tipp:nlFehler?'Abruf-Fehler: '+nlFehler:''}),
-   zeile('Systemlüfter'+(stufeL?` <span class="pill">${esc(stufeL)}</span>`:''),nl?wert(sr,'U/min'):'Fehler',{stufe:nlFehler||stufeL==='warm'||stufeL==='capped'?'warn':stufeL==='notfall'?'bad':'',tipp:nlFehler?'Abruf-Fehler: '+nlFehler:[nl.grund,nl.stand?'Stand '+new Date(nl.stand).toLocaleTimeString('de-DE'):''].filter(Boolean).join(', ')})]:[])]);
+   zeile('Systemlüfter'+(stufeL?` <span class="pill">${esc(stufeL)}</span>`:''),nl?wert(sr,'U/min'):'Fehler',{kreis:nl&&anteilL(nl.sys_pct,sr,nl.sys_max_rpm),stufe:nlFehler||stufeL==='warm'||stufeL==='capped'?'warn':stufeL==='notfall'?'bad':'',tipp:nlFehler?'Abruf-Fehler: '+nlFehler:[lTipp(sr,nl.sys_max_rpm),nl.grund,nl.stand?'Stand '+new Date(nl.stand).toLocaleTimeString('de-DE'):''].filter(Boolean).join(', ')})]:[])]);
  const kHtml=modell+gpu+cpu+strom;
  if(!kZiehe)kZeichnen(kHtml);
  SPAR=r.ersparnis;sparZeichnen();

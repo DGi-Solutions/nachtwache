@@ -130,6 +130,16 @@ def ersparnis(d):
     except Exception as e:
         return {"fehler": str(e)[:100]}
 
+def mit_luefter_max(d):
+    """Trägt die Höchstdrehzahlen aus der Konfiguration ein; damit füllt die Seite die Lüfterkreise."""
+    nl = d.get("nas_luefter") if isinstance(d, dict) else None
+    grenzen = konfig.CFG.get("luefter_max")
+    if not isinstance(nl, dict) or not isinstance(grenzen, dict):
+        return d
+    zusatz = {feld: grenzen[name] for feld, name in (("sys_max_rpm", "system"), ("cpu_max_rpm", "prozessor"))
+              if isinstance(grenzen.get(name), (int, float)) and grenzen[name] > 0}
+    return dict(d, nas_luefter=dict(nl, **zusatz)) if zusatz else d
+
 def antwort_fuer(pfad, voller_pfad):
     """Die Daten hinter /status, /api/auftraege, /api/verlauf und /api/auftrag; Seite und App (über /api/app/…) bekommen dasselbe."""
     params = urllib.parse.parse_qs(urllib.parse.urlsplit(voller_pfad).query)
@@ -137,7 +147,7 @@ def antwort_fuer(pfad, voller_pfad):
         with lock:
             st = dict(state)
         if st["daten"]:
-            st["daten"] = verlauf.bereinigt(st["daten"])
+            st["daten"] = mit_luefter_max(verlauf.bereinigt(st["daten"]))
             st["ersparnis"] = ersparnis(st["daten"])
         st["auftraege_heute"] = auftraege.zaehler_heute()
         tg = tage_laden()

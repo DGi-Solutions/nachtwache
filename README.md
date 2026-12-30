@@ -85,6 +85,8 @@ Die **Begleit-App Nachtwache für iPhone** ([im App Store](https://apps.apple.co
    - `prioritaet.ausgang` (optional, standardmäßig leer = aus): Ordner für Anfragen „Vorziehen“. Ist er gesetzt, zeigt jeder wartende Auftrag einen Knopf
      „↑ Vorziehen“; ein Klick legt dort `<Auftrags-ID>.json` ab (`id`, `aktion: "vorziehen"`, `gewuenscht`). Ihr Arbeiter oder ein eigenes Skript liest den Ordner und
      entscheidet; verarbeitete Dateien nach `erledigt/` verschieben, dann bleibt der Hinweis „angefragt“ sichtbar. Nachtwache ändert die Warteschlange nie selbst.
+   - `luefter_max` (optional): Höchstdrehzahl der Gehäuse- und Prozessorlüfter in U/min, z. B. `{"system": 2000, "prozessor": 1800}`. Dann zeigt jeder Lüfter zur Zahl einen Kreis,
+     der sich mit der Drehzahl füllt. Ohne Angabe bleibt es bei der Zahl. Der Grafikkartenlüfter meldet seinen Stand in Prozent und hat den Kreis immer.
    - `eingabe.ausgang` (optional, standardmäßig leer = aus): Ordner für neue Aufträge und Fragen. Ist er gesetzt, erscheint über der Warteschlange die Zeile
      „＋ Neuer Auftrag oder Frage“ (Projekt aus `projekte`, Art „Frage“ oder „Aufgabe“, Text bis 4000 Zeichen, höchstens 10 pro Stunde). Ein Klick auf „Senden“ legt dort
      `e<Datum>-<Uhrzeit>-<Zufall>.json` ab (`id`, `aktion: "neu"`, `projekt`, `typ`, `text`, `gewuenscht`). Ihr Arbeiter oder ein eigenes Skript liest den Ordner, legt den
